@@ -686,3 +686,51 @@
     animation: none;
   }
 }
+
+/* ===== Login Futurista Apple-Style JRS Cargo (GPU transform/opacity) ===== */
+@keyframes jrs-orb-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(36px, -24px, 0) scale(1.08); }
+}
+
+@keyframes jrs-orb-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-30px, 28px, 0) scale(1.06); }
+}
+
+@keyframes jrs-flight-beam {
+  0% { transform: translateX(-100%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(260%); opacity: 0; }
+}
+
+@keyframes jrs-card-enter {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.jrs-orb-a {
+  animation: jrs-orb-drift-a 14s ease-in-out infinite;
+}
+
+.jrs-orb-b {
+  animation: jrs-orb-drift-b 18s ease-in-out infinite;
+}
+
+.jrs-flight-beam {
+  animation: jrs-flight-beam 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.jrs-card-enter {
+  animation: jrs-card-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jrs-orb-a,
+  .jrs-orb-b,
+  .jrs-flight-beam,
+  .jrs-card-enter {
+    animation: none;
+  }
+}
