@@ -40,8 +40,8 @@ export function extractLockerCode(client: {
   const match = combined.match(/\bJRS[-\s]?(\d{3,6})\b/i);
   if (match) return `JRS-${match[1]}`;
   const extra = parseClientAddress(client.address);
-  if (extra.company) {
-    const m2 = extra.company.match(/\bJRS[-\s]?(\d{3,6})\b/i);
+  if (extra.raw_address) {
+    const m2 = extra.raw_address.match(/\bJRS[-\s]?(\d{3,6})\b/i);
     if (m2) return `JRS-${m2[1]}`;
   }
   const shortId = String(client.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(-4).toUpperCase();
