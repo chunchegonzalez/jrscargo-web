@@ -16,9 +16,13 @@ let cachedWorldboxPackages: WorldboxPackageApiItem[] = [];
 let lastCacheTime = 0;
 
 export async function GET() {
-  const apiToken =
-    process.env.TRACKING_API_TOKEN ||
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTgyNiwiZW1haWwiOiJqb3NlZ29uMjAwMEBob3RtYWlsLmNvbSIsInJvbGUiOiJhZG1pbiIsInJvbGVJZCI6MTIsInRlbmFudElkIjoiOWRjZGFlZGItZmZlMS00M2Y3LWI1ZTgtMDMzOGVjYjk4NmQwIiwiY2xpZW50SWQiOjYwODMsImNsaWVudENvZGUiOiJKUlMtMTAwMSIsImlzVG9wTWFzdGVyIjpmYWxzZSwiaXNNYXlvcmlzdGEiOnRydWUsImlhdCI6MTc4NjIzNzE1Mn0.ZLEBwa8iR_wLw59Akpl-PpR_Mwq3h3IBO6XKVi2PZpQ';
+  const apiToken = process.env.TRACKING_API_TOKEN || '';
+  if (!apiToken) {
+    return NextResponse.json(
+      { success: false, error: 'TRACKING_API_TOKEN no está configurado en el servidor.', count: 0, data: [] },
+      { status: 503 }
+    );
+  }
 
   const now = Date.now();
   if (cachedWorldboxPackages.length > 0 && now - lastCacheTime < 60000) {

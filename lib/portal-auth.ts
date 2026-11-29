@@ -1,0 +1,201 @@
+// Portal de Clientes — Autenticación segura con cookies HMAC-SHA256 separadas del panel admin
+// Compatible con Node.js y Next.js Edge Runtime (Web Crypto API)
+
+export const CLIENT_AUTH_COOKIE_NAME = 'jrs_client_auth';
+export const CLIENT_SESSION_MAX_AGE = 6 * 60 * 60; // 6 horas continuas de inactividad
+export const CLIENT_IDLE_TIMEOUT_MS = CLIENT_SESSION_MAX_AGE * 1000;
+
+export const PORTAL_ACCOUNTS_ROW_ID = '__JRS_PORTAL_ACCOUNTS_STATE__';
+export const PORTAL_PREALERTS_ROW_ID = '__JRS_PORTAL_PREALERTS_STATE__';
+
+export interface PortalClientSession {
+  clientId: string;
+  email: string;
+  name: string;
+  lockerCode: string;
+  iat?: number;
+  exp?: number;
+}
+
+export interface PortalClientAccount {
+  clientId: string;
+  email: string;
+  name: string;
+  phone?: string;
+  lockerCode: string;
+  passwordHash: string;
+  activatedAtIso: string;
+  lastLoginAtIso?: string;
+}
+
+export interface PortalAuthToken {
+  tokenHash: string;
+  clientId: string;
+  email: string;
+  name: string;
+  lockerCode: string;
+  purpose: 'activate' | 'reset';
+  expiresAtMs: number;
+  createdAtIso: string;
+}
+
+export interface PortalAccountsState {
+  accounts: Record<string, PortalClientAccount>; // keyed by lowercase email
+  tokens: PortalAuthToken[];
+}
+
+export interface PortalPrealert {
+  id: string;
+  clientId: string;
+  clientEmail: string;
+  clientName: string;
+  lockerCode: string;
+  trackingNumber: string;
+  storeName: string;
+  description: string;
+  declaredValueUsd: number;
+  estimatedWeightLbs: number;
+  warehouse: 'Miami' | 'Madrid' | 'China';
+  invoiceFileName?: string;
+  invoiceFileData?: string;
+  status: 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
+  createdAtIso: string;
+}
+
+function getSecret(): string {
+  return process.env.AUTH_SECRET || 'jrs-cargo-auth-secure-hmac-key-2026-production';
+}
+
+function base64UrlEncode(str: string): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(str, 'utf-8').toString('base64url');
+  }
+  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlDecode(str: string): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(str, 'base64url').toString('utf-8');
+  }
+  const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  return atob(base64);
+}
+
+async function hmacSign(data: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(getSecret() + ':portal-client'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(data));
+  return Array.from(new Uint8Array(signature))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function hmacVerify(data: string, signature: string): Promise<boolean> {
+  const expected = await hmacSign(data);
+  if (expected.length !== signature.length) return false;
+  let result = 0;
+  for (let i = 0; i < expected.length; i++) {
+    result |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  }
+  return result === 0;
+}
+
+export async function sha256Hex(value: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export function generateSecureTokenHex(byteLength = 32): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function createClientSignedCookie(
+  client: Omit<PortalClientSession, 'iat' | 'exp'>
+): Promise<{
+  name: string;
+  value: string;
+  options: {
+    httpOnly: boolean;
+    secure: boolean;
+    path: string;
+    maxAge: number;
+    sameSite: 'lax';
+  };
+}> {
+  const now = Math.floor(Date.now() / 1000);
+  const payloadObj: PortalClientSession = {
+    clientId: client.clientId,
+    email: client.email,
+    name: client.name,
+    lockerCode: client.lockerCode,
+    iat: now,
+    exp: now + CLIENT_SESSION_MAX_AGE,
+  };
+
+  const payload = base64UrlEncode(JSON.stringify(payloadObj));
+  const signature = await hmacSign(payload);
+
+  return {
+    name: CLIENT_AUTH_COOKIE_NAME,
+    value: `${payload}.${signature}`,
+    options: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: CLIENT_SESSION_MAX_AGE,
+      sameSite: 'lax',
+    },
+  };
+}
+
+export async function verifyClientSignedCookie(
+  cookieValue: string | undefined | null
+): Promise<PortalClientSession | null> {
+  if (!cookieValue) return null;
+  try {
+    const dotIndex = cookieValue.lastIndexOf('.');
+    if (dotIndex <= 0) return null;
+
+    const payload = cookieValue.substring(0, dotIndex);
+    const signature = cookieValue.substring(dotIndex + 1);
+    if (signature.length !== 64 || !/^[0-9a-f]+$/i.test(signature)) return null;
+
+    const isValid = await hmacVerify(payload, signature);
+    if (!isValid) return null;
+
+    const decoded = base64UrlDecode(payload);
+    const session = JSON.parse(decoded) as PortalClientSession;
+    if (!session.clientId || !session.email) return null;
+
+    const now = Math.floor(Date.now() / 1000);
+    if (session.exp && typeof session.exp === 'number' && now >= session.exp) {
+      return null;
+    }
+
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+export async function getPortalClientFromRequest(
+  request: Request
+): Promise<PortalClientSession | null> {
+  const cookieHeader = request.headers.get('cookie') || '';
+  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${CLIENT_AUTH_COOKIE_NAME}=([^;]*)`));
+  if (!match) return null;
+  return await verifyClientSignedCookie(decodeURIComponent(match[1]));
+}

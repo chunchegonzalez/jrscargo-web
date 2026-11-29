@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verifySignedCookie, AUTH_COOKIE_NAME } from '@/lib/auth';
+import { verifyClientSignedCookie, CLIENT_AUTH_COOKIE_NAME } from '@/lib/portal-auth';
 import { isMobileAllowed } from '@/lib/mobile-access';
 
 // Explicit public API endpoints that do not require admin authentication
@@ -16,20 +17,65 @@ const PUBLIC_API_ROUTES = [
   '/api/estado-cuenta',
   '/api/exchange-rate',
   '/api/invoices/reminders',
+  '/api/portal/auth',
+];
+
+const PUBLIC_PORTAL_PAGES = [
+  '/portal/login',
+  '/portal/activar',
+  '/portal/recuperar',
+  '/portal/restablecer',
 ];
 
 function isPublicApiRoute(pathname: string): boolean {
   return PUBLIC_API_ROUTES.some(route => pathname === route || pathname.startsWith(route + '/'));
 }
 
+function isPublicPortalPage(pathname: string): boolean {
+  return PUBLIC_PORTAL_PAGES.some(route => pathname === route || pathname.startsWith(route + '/'));
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // 1. Protect Client Portal Pages (/portal/* except login/activar/recuperar/restablecer)
+  if (pathname.startsWith('/portal') && !isPublicPortalPage(pathname)) {
+    const clientCookie = request.cookies.get(CLIENT_AUTH_COOKIE_NAME);
+    const client = await verifyClientSignedCookie(clientCookie?.value);
+
+    if (!client) {
+      const loginUrl = new URL('/portal/login', request.url);
+      if (clientCookie) {
+        loginUrl.searchParams.set('inactive', '1');
+      }
+      const response = NextResponse.redirect(loginUrl);
+      if (clientCookie) {
+        response.cookies.delete(CLIENT_AUTH_COOKIE_NAME);
+      }
+      return response;
+    }
+    return NextResponse.next();
+  }
+
+  // 2. Protect Client Portal API Routes (/api/portal/* except /api/portal/auth/*)
+  if (pathname.startsWith('/api/portal') && !pathname.startsWith('/api/portal/auth')) {
+    const clientCookie = request.cookies.get(CLIENT_AUTH_COOKIE_NAME);
+    const client = await verifyClientSignedCookie(clientCookie?.value);
+    if (!client) {
+      return NextResponse.json(
+        { success: false, error: 'Sesión de cliente requerida.' },
+        { status: 401 }
+      );
+    }
+    return NextResponse.next();
+  }
+
   const authCookie = request.cookies.get(AUTH_COOKIE_NAME);
 
-  // 1. Protect Admin Pages (/admin/* except /admin/login)
+  // 3. Protect Admin Pages (/admin/* except /admin/login)
   if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
     const user = await verifySignedCookie(authCookie?.value);
-    
+
     if (!user) {
       const loginUrl = new URL('/admin/login', request.url);
       if (authCookie) {
@@ -43,10 +89,10 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // 2. Protect API Routes (Default Deny for /api/*)
+  // 4. Protect Admin API Routes (Default Deny for /api/*)
   if (pathname.startsWith('/api') && !isPublicApiRoute(pathname)) {
     const user = await verifySignedCookie(authCookie?.value);
-    
+
     if (!user) {
       return NextResponse.json(
         { success: false, error: 'Acceso no autorizado. Sesión requerida.' },
@@ -55,7 +101,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // 3. JRS Cargo Mobile (demo): solo usuarios autorizados
+  // 5. JRS Cargo Mobile (demo): solo usuarios autorizados
   if (pathname.startsWith('/api/mobile')) {
     const user = await verifySignedCookie(authCookie?.value);
     if (user && !isMobileAllowed(user.username)) {
@@ -71,6 +117,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/portal/:path*',
     '/admin/:path*',
     '/api/:path*',
   ],

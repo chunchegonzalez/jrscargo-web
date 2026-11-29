@@ -1,0 +1,310 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  Home,
+  Package,
+  MapPin,
+  Bell,
+  Building2,
+  User,
+  FileText,
+  LogOut,
+  Menu,
+  X,
+  MessageCircle,
+} from 'lucide-react';
+import { CLIENT_IDLE_TIMEOUT_MS } from '@/lib/portal-auth';
+
+type PortalClient = {
+  clientId: string;
+  email: string;
+  name: string;
+  lockerCode: string;
+};
+
+const PUBLIC_PATHS = ['/portal/login', '/portal/activar', '/portal/recuperar', '/portal/restablecer'];
+
+export default function PortalLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isPublicPage = PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
+
+  const [client, setClient] = useState<PortalClient | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isPublicPage) return;
+
+    const LAST_KEY = 'jrs_portal_last_activity';
+    const HEARTBEAT_MS = 5 * 60 * 1000;
+    let lastHeartbeat = Date.now();
+    let recentActivity = false;
+    let loggingOut = false;
+
+    const getLast = () => {
+      try {
+        const v = Number(localStorage.getItem(LAST_KEY));
+        if (v && !Number.isNaN(v)) return v;
+      } catch {
+        // ignore
+      }
+      return Date.now();
+    };
+
+    try {
+      if (!localStorage.getItem(LAST_KEY)) {
+        localStorage.setItem(LAST_KEY, String(Date.now()));
+      }
+    } catch {
+      // ignore
+    }
+
+    const forceInactive = async () => {
+      if (loggingOut) return;
+      loggingOut = true;
+      try {
+        localStorage.removeItem(LAST_KEY);
+        await fetch('/api/portal/auth/logout', { method: 'POST' });
+      } catch {
+        // ignore
+      }
+      window.location.href = '/portal/login?inactive=1';
+    };
+
+    const checkSession = async () => {
+      if (Date.now() - getLast() >= CLIENT_IDLE_TIMEOUT_MS) {
+        await forceInactive();
+        return;
+      }
+      try {
+        const res = await fetch('/api/portal/auth/me', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.authenticated && data.client) {
+            setClient(data.client);
+          } else {
+            window.location.href = '/portal/login?inactive=1';
+          }
+        } else if (res.status === 401) {
+          window.location.href = '/portal/login?inactive=1';
+        }
+      } catch {
+        // ignore network glitch
+      }
+    };
+
+    const checkIdle = async () => {
+      const now = Date.now();
+      if (now - getLast() >= CLIENT_IDLE_TIMEOUT_MS) {
+        await forceInactive();
+        return;
+      }
+      if (recentActivity && now - lastHeartbeat >= HEARTBEAT_MS) {
+        recentActivity = false;
+        lastHeartbeat = now;
+        try {
+          const res = await fetch('/api/portal/auth/me', { method: 'POST', cache: 'no-store' });
+          if (res.status === 401) window.location.href = '/portal/login?inactive=1';
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    let lastWrite = 0;
+    const onAct = () => {
+      const now = Date.now();
+      recentActivity = true;
+      if (now - lastWrite >= 15000) {
+        lastWrite = now;
+        try {
+          localStorage.setItem(LAST_KEY, String(now));
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
+    events.forEach(ev => window.addEventListener(ev, onAct, { passive: true }));
+
+    checkSession();
+    const t1 = setInterval(checkSession, 2 * 60 * 1000);
+    const t2 = setInterval(checkIdle, 30 * 1000);
+
+    return () => {
+      clearInterval(t1);
+      clearInterval(t2);
+      events.forEach(ev => window.removeEventListener(ev, onAct));
+    };
+  }, [isPublicPage]);
+
+  const handleLogout = async () => {
+    try {
+      localStorage.removeItem('jrs_portal_last_activity');
+    } catch {
+      // ignore
+    }
+    await fetch('/api/portal/auth/logout', { method: 'POST' });
+    router.push('/portal/login');
+    router.refresh();
+  };
+
+  if (isPublicPage) {
+    return <>{children}</>;
+  }
+
+  const navItems = [
+    { href: '/portal', label: 'Inicio', icon: Home, exact: true },
+    { href: '/portal/paquetes', label: 'Mis paquetes', icon: Package, exact: false },
+    { href: '/portal/rastreo', label: 'Rastreo', icon: MapPin, exact: false },
+    { href: '/portal/prealertas', label: 'Prealertas', icon: Bell, exact: false },
+    { href: '/portal/direcciones', label: 'Mis direcciones', icon: Building2, exact: false },
+    { href: '/portal/perfil', label: 'Perfil y soporte', icon: User, exact: false },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F5F7FA] text-slate-900 flex">
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 w-64 bg-[#0B2737] text-white flex flex-col z-50 transform transition-transform duration-300 lg:translate-x-0 ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
+          <Link href="/portal" className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0">
+              <Image src="/logo.png" alt="JRS Cargo" width={26} height={26} className="object-contain" />
+            </div>
+            <div>
+              <p className="font-bold text-sm leading-none tracking-tight">JRS CARGO</p>
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#FACC15] mt-1">
+                Portal Clientes
+              </p>
+            </div>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden p-1.5 text-slate-300 hover:text-white cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Client Badge */}
+        <div className="mx-3 mt-4 p-3 rounded-xl bg-white/[0.06] border border-white/10">
+          <p className="text-xs font-bold text-white truncate">{client?.name || 'Cargando...'}</p>
+          <p className="text-[11px] text-slate-300 truncate mt-0.5">{client?.email || ''}</p>
+          {client?.lockerCode && (
+            <span className="mt-2 inline-flex items-center px-2 py-0.5 rounded-md bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FACC15] text-[10.5px] font-mono font-bold">
+              Casillero: {client.lockerCode}
+            </span>
+          )}
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+          {navItems.map(item => {
+            const Icon = item.icon;
+            const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                  active
+                    ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                    : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                }`}
+              >
+                <Icon size={16} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+
+          {client?.clientId && (
+            <a
+              href={`/estado-cuenta/${encodeURIComponent(client.clientId)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-300 hover:text-white hover:bg-white/[0.06] transition-all"
+            >
+              <FileText size={16} className="text-slate-400" />
+              <span>Mi estado de cuenta</span>
+            </a>
+          )}
+        </nav>
+
+        <div className="p-3 border-t border-white/10 space-y-1.5">
+          <a
+            href="https://wa.me/50672601238?text=Hola%20JRS%20Cargo%2C%20necesito%20ayuda%20en%20el%20portal%20de%20clientes."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/[0.06] transition-colors"
+          >
+            <MessageCircle size={15} />
+            <span>Soporte WhatsApp</span>
+          </a>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-300 hover:bg-red-500/15 transition-colors cursor-pointer"
+          >
+            <LogOut size={15} />
+            <span>Cerrar Sesión</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 lg:pl-64 min-w-0 flex flex-col min-h-screen">
+        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+            >
+              <Menu size={18} />
+            </button>
+            <div>
+              <p className="text-xs font-semibold text-slate-400 leading-none">Portal de Clientes</p>
+              <p className="text-sm font-bold text-[#0B2737] mt-0.5">
+                {client?.name ? `Hola, ${client.name.split(' ')[0]}` : 'JRS Cargo'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/portal/prealertas"
+              className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Bell size={13} className="text-[#FACC15]" />
+              <span className="hidden sm:inline">Nueva prealerta</span>
+              <span className="sm:hidden">Prealertar</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">{children}</main>
+      </div>
+    </div>
+  );
+}

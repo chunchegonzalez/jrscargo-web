@@ -1,0 +1,451 @@
+import nodemailer from 'nodemailer';
+import { getClients, getHeaders, getInventory } from './supabase';
+import { parseClientAddress } from './billing';
+import {
+  PORTAL_ACCOUNTS_ROW_ID,
+  PORTAL_PREALERTS_ROW_ID,
+  PortalAccountsState,
+  PortalClientSession,
+  PortalPrealert,
+} from './portal-auth';
+
+export interface PortalPackageItem {
+  trackingNumber: string;
+  description: string;
+  weight: string;
+  weightUnit: string;
+  originWarehouse: string;
+  statusKey: 'bodega_origen' | 'en_transito' | 'disponible' | 'entregado';
+  statusLabel: string;
+  updatedAt: string;
+  source: 'worldbox' | 'bodega_cr' | 'ambos';
+  images?: Array<{ id?: number | string; url: string }>;
+}
+
+function normalizeStr(v?: string | null): string {
+  return String(v || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+export function extractLockerCode(client: {
+  id?: string;
+  name?: string;
+  address?: string;
+  cedula?: string;
+}): string {
+  const combined = `${client.name || ''} ${client.address || ''}`;
+  const match = combined.match(/\bJRS[-\s]?(\d{3,6})\b/i);
+  if (match) return `JRS-${match[1]}`;
+  const extra = parseClientAddress(client.address);
+  if (extra.company) {
+    const m2 = extra.company.match(/\bJRS[-\s]?(\d{3,6})\b/i);
+    if (m2) return `JRS-${m2[1]}`;
+  }
+  const shortId = String(client.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(-4).toUpperCase();
+  return shortId ? `JRS-${shortId}` : 'JRS-CLIENTE';
+}
+
+export async function loadPortalAccountsState(): Promise<PortalAccountsState> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return { accounts: {}, tokens: [] };
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_ACCOUNTS_ROW_ID)}&limit=1`,
+      { headers: getHeaders(), cache: 'no-store' }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        const raw = rows[0]?.history;
+        const container = Array.isArray(raw) ? raw[0] : raw;
+        if (container && typeof container === 'object') {
+          const now = Date.now();
+          const validTokens = Array.isArray(container.tokens)
+            ? container.tokens.filter((t: { expiresAtMs?: number }) => (t?.expiresAtMs || 0) > now)
+            : [];
+          return {
+            accounts: container.accounts && typeof container.accounts === 'object' ? container.accounts : {},
+            tokens: validTokens,
+          };
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Error loading portal accounts state:', err);
+  }
+  return { accounts: {}, tokens: [] };
+}
+
+export async function savePortalAccountsState(state: PortalAccountsState): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return;
+
+  const now = Date.now();
+  const cleanTokens = (state.tokens || []).filter(t => t.expiresAtMs > now).slice(0, 200);
+
+  const payload = {
+    id: PORTAL_ACCOUNTS_ROW_ID,
+    client: 'SYSTEM_PORTAL_ACCOUNTS',
+    company: 'JRS CARGO',
+    weight: '0 lbs',
+    status: 'Eliminado',
+    history: [
+      {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        accounts: state.accounts || {},
+        tokens: cleanTokens,
+      },
+    ],
+  };
+
+  const checkRes = await fetch(
+    `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_ACCOUNTS_ROW_ID)}&select=id`,
+    { headers: getHeaders(), cache: 'no-store' }
+  );
+  const existing = checkRes.ok ? await checkRes.json() : [];
+
+  if (Array.isArray(existing) && existing.length > 0) {
+    await fetch(
+      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_ACCOUNTS_ROW_ID)}`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify({ status: 'Eliminado', history: payload.history }),
+      }
+    );
+  } else {
+    await fetch(`${url}/rest/v1/local_inventory`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+  }
+}
+
+export async function loadPortalPrealerts(): Promise<PortalPrealert[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return [];
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_PREALERTS_ROW_ID)}&limit=1`,
+      { headers: getHeaders(), cache: 'no-store' }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        const raw = rows[0]?.history;
+        const container = Array.isArray(raw) ? raw[0] : raw;
+        if (container && Array.isArray(container.prealerts)) {
+          return container.prealerts;
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Error loading portal prealerts:', err);
+  }
+  return [];
+}
+
+export async function savePortalPrealerts(prealerts: PortalPrealert[]): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return;
+
+  const payload = {
+    id: PORTAL_PREALERTS_ROW_ID,
+    client: 'SYSTEM_PORTAL_PREALERTS',
+    company: 'JRS CARGO',
+    weight: '0 lbs',
+    status: 'Eliminado',
+    history: [
+      {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        prealerts: prealerts.slice(0, 500),
+      },
+    ],
+  };
+
+  const checkRes = await fetch(
+    `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_PREALERTS_ROW_ID)}&select=id`,
+    { headers: getHeaders(), cache: 'no-store' }
+  );
+  const existing = checkRes.ok ? await checkRes.json() : [];
+
+  if (Array.isArray(existing) && existing.length > 0) {
+    await fetch(
+      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_PREALERTS_ROW_ID)}`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify({ status: 'Eliminado', history: payload.history }),
+      }
+    );
+  } else {
+    await fetch(`${url}/rest/v1/local_inventory`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+  }
+}
+
+export async function findClientInDirectory(identifier: string): Promise<{
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  lockerCode: string;
+} | null> {
+  const clean = normalizeStr(identifier);
+  if (!clean) return null;
+
+  const clients = (await getClients()) as Array<{
+    id?: string;
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    cedula?: string;
+  }>;
+
+  for (const c of clients || []) {
+    const cEmail = normalizeStr(c.email);
+    if (!cEmail || cEmail.includes('pendiente@')) continue;
+    const locker = extractLockerCode(c);
+    if (cEmail === clean || normalizeStr(locker) === clean) {
+      return {
+        id: String(c.id || ''),
+        name: String(c.name || 'Cliente').trim(),
+        email: String(c.email || '').trim().toLowerCase(),
+        phone: c.phone ? String(c.phone).trim() : '',
+        lockerCode: locker,
+      };
+    }
+  }
+  return null;
+}
+
+export async function sendPortalAuthEmail(opts: {
+  to: string;
+  clientName: string;
+  purpose: 'activate' | 'reset';
+  resetUrl: string;
+}): Promise<void> {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASSWORD;
+  if (!smtpUser || !smtpPass) {
+    throw new Error('El servicio de correo SMTP no está configurado en el servidor.');
+  }
+
+  const firstName = (opts.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
+  const isActivate = opts.purpose === 'activate';
+  const title = isActivate ? 'Activa tu cuenta en JRS Cargo' : 'Restablece tu contraseña';
+  const intro = isActivate
+    ? 'Tu cuenta en el nuevo Portal de Clientes de JRS Cargo está lista para activarse. Haz clic en el botón para establecer tu contraseña personal.'
+    : 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en el Portal de Clientes de JRS Cargo.';
+  const ctaText = isActivate ? 'Activar mi cuenta' : 'Crear nueva contraseña';
+
+  const html = `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
+<body style="margin:0;padding:24px 12px;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#ffffff;border:1px solid #dbe4ee;border-radius:12px;overflow:hidden;">
+    <tr><td align="center" bgcolor="#0B2737" style="padding:18px 24px;background-color:#0B2737;border-bottom:4px solid #F59E0B;">
+      <div style="display:inline-block;background-color:#ffffff;padding:6px 14px;border-radius:8px;">
+        <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="34" style="height:34px;width:auto;display:block;border:0;" />
+      </div>
+    </td></tr>
+    <tr><td style="padding:28px 30px;background-color:#ffffff;">
+      <h1 style="margin:0 0 18px;text-align:center;font-size:22px;font-weight:800;color:#0B2737;">${title}</h1>
+      <p style="margin:0 0 10px;font-size:15.5px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
+      <p style="margin:0 0 22px;font-size:14.5px;color:#334155;line-height:1.65;">${intro}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td align="center">
+          <a href="${opts.resetUrl}" target="_blank" style="display:inline-block;padding:14px 30px;background-color:#0B2737;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;border-radius:8px;">${ctaText} &rarr;</a>
+        </td></tr>
+      </table>
+      <p style="margin:20px 0 0;font-size:12.5px;color:#64748b;line-height:1.55;text-align:center;">
+        Este enlace es personal y vence en <strong>30 minutos</strong>. Si no solicitaste este correo, puedes ignorarlo de forma segura.
+      </p>
+    </td></tr>
+    <tr><td style="padding:0 30px 22px;background-color:#ffffff;border-bottom:4px solid #F59E0B;">
+      <div style="border-top:1px solid #e2e8f0;padding-top:16px;text-align:center;font-size:12px;color:#64748b;">
+        <strong style="color:#0B2737;">JRS CARGO S.A.</strong><br/>San Pablo de Heredia, Costa Rica &middot; +506 7260-1238
+      </div>
+    </td></tr>
+  </table>
+</body></html>`;
+
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+
+  await transporter.sendMail({
+    from: `"JRS Cargo" <${smtpUser}>`,
+    to: opts.to,
+    subject: `${title} - JRS Cargo`,
+    text: `Hola, ${firstName}:\n\n${intro}\n\n${ctaText}: ${opts.resetUrl}\n\nEste enlace vence en 30 minutos.\n\nJRS CARGO S.A.`,
+    html,
+  });
+}
+
+function matchesClientOwner(
+  session: PortalClientSession,
+  candidateName?: string | null,
+  candidateCode?: string | null
+): boolean {
+  const sCode = normalizeStr(session.lockerCode);
+  const cCode = normalizeStr(candidateCode);
+  if (sCode && cCode && sCode !== 'jrs-cliente' && cCode === sCode) {
+    return true;
+  }
+
+  const sName = normalizeStr(session.name);
+  const cName = normalizeStr(candidateName);
+  if (!sName || !cName) return false;
+  if (cName === sName) return true;
+
+  // Match when all meaningful words (>= 3 chars) of the client's name appear in candidateName
+  const tokens = sName.split(/\s+/).filter(t => t.length >= 3);
+  if (tokens.length >= 2 && tokens.every(t => cName.includes(t))) {
+    return true;
+  }
+  return false;
+}
+
+function classifyPackageStatus(
+  localStatus?: string | null,
+  wbStatus?: string | null
+): { key: PortalPackageItem['statusKey']; label: string } {
+  const local = normalizeStr(localStatus);
+  if (local.includes('entregad')) return { key: 'entregado', label: 'Entregado' };
+  if (local && local !== 'eliminado') return { key: 'disponible', label: 'Disponible en Bodega CR' };
+
+  const wb = normalizeStr(wbStatus);
+  if (wb.includes('entregad')) return { key: 'entregado', label: 'Entregado' };
+  if (wb.includes('transito') || wb.includes('vuelo') || wb.includes('manifiesto') || wb.includes('aduana') || wb.includes('embarcad')) {
+    return { key: 'en_transito', label: 'En tránsito hacia CR' };
+  }
+  return { key: 'bodega_origen', label: 'En bodega origen' };
+}
+
+export async function getClientOwnedPackages(session: PortalClientSession): Promise<{
+  packages: PortalPackageItem[];
+  apiWarning?: string;
+}> {
+  const apiToken = process.env.TRACKING_API_TOKEN || '';
+  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+
+  let apiWarning: string | undefined;
+
+  const [wbPackages, localInventory] = await Promise.all([
+    (async () => {
+      if (!apiToken) {
+        apiWarning = 'La conexión con la API de paquetes no está configurada en el servidor.';
+        return [];
+      }
+      try {
+        const res = await fetch(`${apiBase}/packages`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+        if (!res.ok) {
+          apiWarning = `La API externa respondió con estado ${res.status}. Mostrando registros locales disponibles.`;
+          return [];
+        }
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      } catch {
+        apiWarning = 'No fue posible conectar con la API externa en este momento. Mostrando registros locales.';
+        return [];
+      }
+    })(),
+    getInventory().catch(() => []),
+  ]);
+
+  const byTracking = new Map<string, PortalPackageItem>();
+
+  // 1. Add Worldbox packages strictly belonging to this authenticated client
+  for (const pkg of wbPackages as Array<Record<string, unknown>>) {
+    const trk = String(pkg.trackingNumber || '').trim();
+    if (!trk) continue;
+    const ownerMatches =
+      matchesClientOwner(session, String(pkg.clientName || ''), String(pkg.clientCode || '')) ||
+      matchesClientOwner(session, String(pkg.consignatario || ''), String(pkg.clientCode || ''));
+    if (!ownerMatches) continue;
+
+    const statusInfo = classifyPackageStatus(null, String(pkg.status || pkg.lastStatus || ''));
+    const originRaw = String(pkg.originWarehouse || pkg.originCountry || pkg.origin || 'Miami');
+    const weightVal = pkg.weight !== undefined && pkg.weight !== null ? String(pkg.weight) : '—';
+    const weightUnit = String(pkg.weightUnit || 'lb');
+
+    byTracking.set(trk.toUpperCase(), {
+      trackingNumber: trk,
+      description: String(pkg.description || 'Paquete internacional').trim(),
+      weight: weightVal,
+      weightUnit,
+      originWarehouse: originRaw,
+      statusKey: statusInfo.key,
+      statusLabel: statusInfo.label,
+      updatedAt: String(pkg.updatedAt || pkg.createdAt || ''),
+      source: 'worldbox',
+      images: Array.isArray(pkg.images)
+        ? (pkg.images as Array<{ id?: number | string; url: string }>)
+        : undefined,
+    });
+  }
+
+  // 2. Merge / overlay local Bodega CR inventory records strictly belonging to this client
+  for (const item of (localInventory || []) as Array<Record<string, unknown>>) {
+    const status = String(item.status || '');
+    if (status === 'Eliminado') continue;
+    const trk = String(item.id || '').trim();
+    if (!trk || trk.startsWith('__JRS_')) continue;
+
+    const existing = byTracking.get(trk.toUpperCase());
+    const ownerMatches =
+      Boolean(existing) ||
+      matchesClientOwner(session, String(item.client || ''), String(item.company || ''));
+    if (!ownerMatches) continue;
+
+    const statusInfo = classifyPackageStatus(status, null);
+    if (existing) {
+      existing.statusKey = statusInfo.key;
+      existing.statusLabel = statusInfo.label;
+      existing.source = 'ambos';
+      existing.updatedAt = String(item.updated_at || item.created_at || existing.updatedAt);
+    } else {
+      byTracking.set(trk.toUpperCase(), {
+        trackingNumber: trk,
+        description: String(item.notes || 'Paquete en Bodega CR').trim(),
+        weight: String(item.weight || '—'),
+        weightUnit: '',
+        originWarehouse: 'Bodega CR',
+        statusKey: statusInfo.key,
+        statusLabel: statusInfo.label,
+        updatedAt: String(item.updated_at || item.created_at || ''),
+        source: 'bodega_cr',
+      });
+    }
+  }
+
+  const list = Array.from(byTracking.values()).sort((a, b) => {
+    const ta = Date.parse(a.updatedAt || '') || 0;
+    const tb = Date.parse(b.updatedAt || '') || 0;
+    return tb - ta;
+  });
+
+  return { packages: list, apiWarning };
+}

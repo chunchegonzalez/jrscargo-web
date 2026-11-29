@@ -313,7 +313,13 @@ export async function GET(request: Request) {
   const rawNumber = searchParams.get('number');
   const isListReq = searchParams.get('list') === 'true' || searchParams.get('all') === 'true';
 
-  const apiToken = process.env.TRACKING_API_TOKEN || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTgyNiwiZW1haWwiOiJqb3NlZ29uMjAwMEBob3RtYWlsLmNvbSIsInJvbGUiOiJhZG1pbiIsInJvbGVJZCI6MTIsInRlbmFudElkIjoiOWRjZGFlZGItZmZlMS00M2Y3LWI1ZTgtMDMzOGVjYjk4NmQwIiwiY2xpZW50SWQiOjYwODMsImNsaWVudENvZGUiOiJKUlMtMTAwMSIsImlzVG9wTWFzdGVyIjpmYWxzZSwiaXNNYXlvcmlzdGEiOnRydWUsImlhdCI6MTc4NjIzNzE1Mn0.ZLEBwa8iR_wLw59Akpl-PpR_Mwq3h3IBO6XKVi2PZpQ";
+  const apiToken = process.env.TRACKING_API_TOKEN || '';
+  if (!apiToken) {
+    return NextResponse.json(
+      { error: 'Servicio de rastreo no configurado en el servidor.' },
+      { status: 503 }
+    );
+  }
 
   if (!apiToken) {
     return NextResponse.json({ error: 'System configuration error' }, { status: 500 });

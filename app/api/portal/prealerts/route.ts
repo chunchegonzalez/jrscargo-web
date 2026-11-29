@@ -1,0 +1,150 @@
+import { NextResponse } from 'next/server';
+import { getPortalClientFromRequest, PortalPrealert } from '@/lib/portal-auth';
+import { loadPortalPrealerts, savePortalPrealerts } from '@/lib/portal-data';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+  try {
+    const client = await getPortalClientFromRequest(request);
+    if (!client) {
+      return NextResponse.json(
+        { success: false, error: 'Sesión de cliente requerida.' },
+        { status: 401 }
+      );
+    }
+
+    const all = await loadPortalPrealerts();
+    const mine = all.filter(
+      p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()
+    );
+
+    return NextResponse.json({ success: true, prealerts: mine });
+  } catch (err) {
+    console.error('GET /api/portal/prealerts error:', err);
+    return NextResponse.json(
+      { success: false, error: 'No se pudieron cargar tus prealertas.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const client = await getPortalClientFromRequest(request);
+    if (!client) {
+      return NextResponse.json(
+        { success: false, error: 'Sesión de cliente requerida.' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const trackingNumber = String(body.trackingNumber || '').trim();
+    const storeName = String(body.storeName || '').trim();
+    const description = String(body.description || '').trim();
+    const declaredValueUsd = Number(body.declaredValueUsd) || 0;
+    const estimatedWeightLbs = Number(body.estimatedWeightLbs) || 0;
+    const warehouse: 'Miami' | 'Madrid' | 'China' =
+      body.warehouse === 'Madrid' || body.warehouse === 'China' ? body.warehouse : 'Miami';
+
+    if (!trackingNumber || trackingNumber.length < 5) {
+      return NextResponse.json(
+        { success: false, error: 'Ingresa un número de tracking válido (mínimo 5 caracteres).' },
+        { status: 400 }
+      );
+    }
+    if (!storeName || !description) {
+      return NextResponse.json(
+        { success: false, error: 'Completa la tienda/proveedor y la descripción del contenido.' },
+        { status: 400 }
+      );
+    }
+    if (declaredValueUsd <= 0) {
+      return NextResponse.json(
+        { success: false, error: 'Ingresa un valor declarado mayor a $0.' },
+        { status: 400 }
+      );
+    }
+
+    const invoiceFileName =
+      typeof body.invoiceFileName === 'string' ? body.invoiceFileName.trim().slice(0, 140) : undefined;
+    const invoiceFileData =
+      typeof body.invoiceFileData === 'string' && body.invoiceFileData.length <= 450_000
+        ? body.invoiceFileData
+        : undefined;
+
+    const all = await loadPortalPrealerts();
+    const newPrealert: PortalPrealert = {
+      id: `pre-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      clientId: client.clientId,
+      clientEmail: client.email,
+      clientName: client.name,
+      lockerCode: client.lockerCode,
+      trackingNumber,
+      storeName,
+      description,
+      declaredValueUsd: Math.round(declaredValueUsd * 100) / 100,
+      estimatedWeightLbs: Math.round(estimatedWeightLbs * 100) / 100,
+      warehouse,
+      invoiceFileName,
+      invoiceFileData,
+      status: 'Registrada',
+      createdAtIso: new Date().toISOString(),
+    };
+
+    const next = [newPrealert, ...all];
+    await savePortalPrealerts(next);
+
+    const mine = next.filter(
+      p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()
+    );
+
+    return NextResponse.json({ success: true, prealert: newPrealert, prealerts: mine }, { status: 201 });
+  } catch (err) {
+    console.error('POST /api/portal/prealerts error:', err);
+    return NextResponse.json(
+      { success: false, error: 'No se pudo registrar la prealerta.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const client = await getPortalClientFromRequest(request);
+    if (!client) {
+      return NextResponse.json(
+        { success: false, error: 'Sesión de cliente requerida.' },
+        { status: 401 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = String(searchParams.get('id') || '').trim();
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'ID de prealerta requerido.' }, { status: 400 });
+    }
+
+    const all = await loadPortalPrealerts();
+    const target = all.find(p => p.id === id);
+    if (
+      !target ||
+      (target.clientId !== client.clientId &&
+        target.clientEmail.toLowerCase() !== client.email.toLowerCase())
+    ) {
+      return NextResponse.json({ success: false, error: 'Prealerta no encontrada.' }, { status: 404 });
+    }
+
+    const next = all.filter(p => p.id !== id);
+    await savePortalPrealerts(next);
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('DELETE /api/portal/prealerts error:', err);
+    return NextResponse.json(
+      { success: false, error: 'No se pudo eliminar la prealerta.' },
+      { status: 500 }
+    );
+  }
+}
