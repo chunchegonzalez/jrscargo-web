@@ -43,11 +43,15 @@ export default function PortalRastreoPage() {
             : [];
         setResult({
           trackingNumber: data.trackingNumber || clean,
-          statusLabel: pkg.status || data.localItem?.status || 'Registrado',
-          weight: pkg.weight || data.localItem?.weight || '—',
-          origin: pkg.origin || 'Bodega Internacional',
+          statusLabel: pkg.statusLabel || pkg.status || data.localItem?.status || 'Registrado',
+          weight: pkg.weight !== undefined && pkg.weight !== null ? `${pkg.weight} ${pkg.weightUnit || ''}`.trim() : data.localItem?.weight || '—',
+          origin: pkg.originWarehouse || pkg.origin || 'Bodega Internacional',
           timeline,
-          images: Array.isArray(pkg.images) ? pkg.images : undefined,
+          images: Array.isArray(pkg.fotos)
+            ? pkg.fotos
+            : Array.isArray(pkg.images)
+              ? pkg.images
+              : undefined,
         });
       } else {
         setError(data.error || 'No encontramos información para ese número de guía.');

@@ -16,7 +16,11 @@ let cachedWorldboxPackages: WorldboxPackageApiItem[] = [];
 let lastCacheTime = 0;
 
 export async function GET() {
-  const apiToken = process.env.TRACKING_API_TOKEN || '';
+  const apiToken = (process.env.TRACKING_API_TOKEN || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
   if (!apiToken) {
     return NextResponse.json(
       { success: false, error: 'TRACKING_API_TOKEN no está configurado en el servidor.', count: 0, data: [] },

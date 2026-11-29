@@ -313,7 +313,11 @@ export async function GET(request: Request) {
   const rawNumber = searchParams.get('number');
   const isListReq = searchParams.get('list') === 'true' || searchParams.get('all') === 'true';
 
-  const apiToken = process.env.TRACKING_API_TOKEN || '';
+  const apiToken = (process.env.TRACKING_API_TOKEN || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
   if (!apiToken) {
     return NextResponse.json(
       { error: 'Servicio de rastreo no configurado en el servidor.' },
@@ -498,7 +502,22 @@ export async function GET(request: Request) {
       }
 
       console.error('Tracking API error:', res.status, await res.text());
-      return NextResponse.json({ error: 'Tracking API responded with an error' }, { status: res.status });
+      if (res.status === 404) {
+        return NextResponse.json(
+          { error: 'No encontramos ese número de guía en el sistema. Verifica que esté bien escrito o intenta nuevamente más tarde.' },
+          { status: 404 }
+        );
+      }
+      if (res.status === 401 || res.status === 403) {
+        return NextResponse.json(
+          { error: 'La API de rastreo rechazó la autenticación (401/403). Verifica que TRACKING_API_TOKEN en Vercel sea el token válido sin espacios extra.' },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json(
+        { error: `El servicio de rastreo respondió con error (${res.status}). Intenta nuevamente en unos minutos.` },
+        { status: res.status }
+      );
     }
 
     const data = await res.json();

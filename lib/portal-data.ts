@@ -341,7 +341,11 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
   packages: PortalPackageItem[];
   apiWarning?: string;
 }> {
-  const apiToken = process.env.TRACKING_API_TOKEN || '';
+  const apiToken = (process.env.TRACKING_API_TOKEN || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
   const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
 
   let apiWarning: string | undefined;
