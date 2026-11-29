@@ -381,6 +381,32 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
 
   const byTracking = new Map<string, PortalPackageItem>();
 
+  const PORTAL_MIN_DATE_MS = Date.parse('2026-11-01T00:00:00-06:00');
+
+  const extractBestDate = (obj: Record<string, unknown>): string => {
+    const keys = [
+      'updatedAt',
+      'createdAt',
+      'receivedAt',
+      'entryDate',
+      'date',
+      'fecha',
+      'fechaIngreso',
+      'fechaRegistro',
+      'updated_at',
+      'created_at',
+      'received_date',
+    ];
+    for (const k of keys) {
+      const v = obj[k];
+      if (typeof v === 'string' && v.trim()) {
+        const ms = Date.parse(v.trim());
+        if (!Number.isNaN(ms)) return v.trim();
+      }
+    }
+    return '';
+  };
+
   // 1. Add Worldbox packages strictly belonging to this authenticated client
   for (const pkg of wbPackages as Array<Record<string, unknown>>) {
     const trk = String(pkg.trackingNumber || '').trim();
@@ -403,7 +429,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       originWarehouse: originRaw,
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
-      updatedAt: String(pkg.updatedAt || pkg.createdAt || ''),
+      updatedAt: extractBestDate(pkg),
       source: 'worldbox',
       images: Array.isArray(pkg.images)
         ? (pkg.images as Array<{ id?: number | string; url: string }>)
@@ -425,11 +451,12 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     if (!ownerMatches) continue;
 
     const statusInfo = classifyPackageStatus(status, null);
+    const localDate = extractBestDate(item);
     if (existing) {
       existing.statusKey = statusInfo.key;
       existing.statusLabel = statusInfo.label;
       existing.source = 'ambos';
-      existing.updatedAt = String(item.updated_at || item.created_at || existing.updatedAt);
+      existing.updatedAt = localDate || existing.updatedAt;
     } else {
       byTracking.set(trk.toUpperCase(), {
         trackingNumber: trk,
@@ -439,17 +466,24 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
         originWarehouse: 'Bodega CR',
         statusKey: statusInfo.key,
         statusLabel: statusInfo.label,
-        updatedAt: String(item.updated_at || item.created_at || ''),
+        updatedAt: localDate,
         source: 'bodega_cr',
       });
     }
   }
 
-  const list = Array.from(byTracking.values()).sort((a, b) => {
-    const ta = Date.parse(a.updatedAt || '') || 0;
-    const tb = Date.parse(b.updatedAt || '') || 0;
-    return tb - ta;
-  });
+  // Solo mostrar paquetes de noviembre 2026 en adelante
+  const list = Array.from(byTracking.values())
+    .filter(pkg => {
+      const ms = Date.parse(pkg.updatedAt || '');
+      if (Number.isNaN(ms)) return false;
+      return ms >= PORTAL_MIN_DATE_MS;
+    })
+    .sort((a, b) => {
+      const ta = Date.parse(a.updatedAt || '') || 0;
+      const tb = Date.parse(b.updatedAt || '') || 0;
+      return tb - ta;
+    });
 
   return { packages: list, apiWarning };
 }

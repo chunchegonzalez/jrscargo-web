@@ -219,7 +219,7 @@ export default function PortalDashboardPage() {
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-[#0B2737]">Paquetes recientes</h2>
-            <p className="text-xs text-slate-500">Últimos movimientos asociados a tu casillero</p>
+            <p className="text-xs text-slate-500">Movimientos asociados a tu casillero desde noviembre 2026</p>
           </div>
           <div className="flex items-center gap-2">
             <button
