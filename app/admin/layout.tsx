@@ -13,6 +13,7 @@ import {
   isAdminOrPro,
   isFullAccessUser,
   isMasterUser,
+  SESSION_IDLE_TIMEOUT_MS,
 } from '@/lib/auth';
 
 function getAdminPageTitle(pathname: string): string {
@@ -139,37 +140,148 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, []);
 
   useEffect(() => {
-    if (!isLoginPage) {
-      const checkSession = async () => {
+    if (isLoginPage) return;
+
+    const LAST_ACTIVITY_KEY = 'jrs_last_activity_at';
+    const HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000; // Renovar cookie en servidor cada 5 min si hubo actividad real
+    let lastHeartbeatAt = Date.now();
+    let hasRecentActivity = false;
+    let isLoggingOut = false;
+
+    const getLastActivity = (): number => {
+      try {
+        const stored = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+        if (stored && !Number.isNaN(stored)) return stored;
+      } catch {
+        // ignore
+      }
+      return Date.now();
+    };
+
+    const recordActivity = () => {
+      const now = Date.now();
+      hasRecentActivity = true;
+      try {
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
+      } catch {
+        // ignore
+      }
+    };
+
+    // Inicializar marca de actividad si no existe
+    try {
+      if (!localStorage.getItem(LAST_ACTIVITY_KEY)) {
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+      }
+    } catch {
+      // ignore
+    }
+
+    const forceInactiveLogout = async () => {
+      if (isLoggingOut) return;
+      isLoggingOut = true;
+      try {
+        localStorage.removeItem(LAST_ACTIVITY_KEY);
+        localStorage.removeItem('jrs_device_quick_access');
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } catch {
+        // ignore
+      }
+      window.location.href = '/admin/login?inactive=1';
+    };
+
+    const checkSession = async () => {
+      const idleMs = Date.now() - getLastActivity();
+      if (idleMs >= SESSION_IDLE_TIMEOUT_MS) {
+        await forceInactiveLogout();
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.authenticated) {
+            setCurrentUser(data.user);
+          } else {
+            window.location.href = '/admin/login?inactive=1';
+          }
+        } else if (res.status === 401) {
+          window.location.href = '/admin/login?inactive=1';
+        }
+      } catch {
+        // Ignore network glitch
+      }
+    };
+
+    const checkInactivityAndHeartbeat = async () => {
+      const now = Date.now();
+      const idleMs = now - getLastActivity();
+      if (idleMs >= SESSION_IDLE_TIMEOUT_MS) {
+        await forceInactiveLogout();
+        return;
+      }
+
+      // Solo renovar la cookie de 6h en el servidor si el usuario interactuó realmente
+      if (hasRecentActivity && now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+        hasRecentActivity = false;
+        lastHeartbeatAt = now;
         try {
-          const res = await fetch('/api/auth/me', { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.authenticated) {
-              setCurrentUser(data.user);
-            } else {
-              // Session invalid or logged out
-              window.location.href = '/admin/login?expired=1';
-            }
-          } else if (res.status === 401) {
-            window.location.href = '/admin/login?expired=1';
+          const res = await fetch('/api/auth/me', { method: 'POST', cache: 'no-store' });
+          if (res.status === 401) {
+            window.location.href = '/admin/login?inactive=1';
           }
         } catch {
           // Ignore network glitch
         }
-      };
+      }
+    };
 
+    // Throttle de eventos de actividad del usuario (máximo 1 escritura cada 15s)
+    let lastRecorded = 0;
+    const onUserActivity = () => {
+      const now = Date.now();
+      if (now - lastRecorded >= 15000) {
+        lastRecorded = now;
+        recordActivity();
+      } else {
+        hasRecentActivity = true;
+      }
+    };
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+      'click',
+    ];
+    activityEvents.forEach(ev => window.addEventListener(ev, onUserActivity, { passive: true }));
+
+    checkSession();
+    const sessionTimer = setInterval(checkSession, 2 * 60 * 1000);
+    const idleTimer = setInterval(checkInactivityAndHeartbeat, 30 * 1000);
+    const onFocus = () => {
+      checkInactivityAndHeartbeat();
       checkSession();
-      // Periodically check session (every 2 minutes) and on window focus
-      const timer = setInterval(checkSession, 2 * 60 * 1000);
-      const onFocus = () => checkSession();
-      window.addEventListener('focus', onFocus);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkInactivityAndHeartbeat();
+        checkSession();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
 
-      return () => {
-        clearInterval(timer);
-        window.removeEventListener('focus', onFocus);
-      };
-    }
+    return () => {
+      clearInterval(sessionTimer);
+      clearInterval(idleTimer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      activityEvents.forEach(ev => window.removeEventListener(ev, onUserActivity));
+    };
   }, [isLoginPage]);
 
   const fullAccess = isFullAccessUser(currentUser);
@@ -243,6 +355,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [isLoginPage, currentUser, fullAccess]);
 
   const handleLogout = async () => {
+    try {
+      localStorage.removeItem('jrs_last_activity_at');
+      localStorage.removeItem('jrs_device_quick_access');
+    } catch {
+      // ignore
+    }
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/admin/login');
   };

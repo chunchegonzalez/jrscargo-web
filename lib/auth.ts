@@ -2,7 +2,8 @@
 // Compatible with Node.js and Next.js Edge Runtime (Web Crypto API)
 
 const AUTH_COOKIE_NAME = 'jrs_admin_auth';
-const SESSION_MAX_AGE = 365 * 24 * 60 * 60; // Persistent session (365 days) until manual logout
+const SESSION_MAX_AGE = 6 * 60 * 60; // 6 horas continuas de inactividad
+const SESSION_IDLE_TIMEOUT_MS = SESSION_MAX_AGE * 1000;
 
 function getSecret(): string {
   return process.env.AUTH_SECRET || 'jrs-cargo-auth-secure-hmac-key-2026-production';
@@ -201,4 +202,4 @@ export function canAccessAdminPath(
   return false;
 }
 
-export { AUTH_COOKIE_NAME, SESSION_MAX_AGE };
+export { AUTH_COOKIE_NAME, SESSION_MAX_AGE, SESSION_IDLE_TIMEOUT_MS };

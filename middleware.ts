@@ -32,6 +32,9 @@ export async function middleware(request: NextRequest) {
     
     if (!user) {
       const loginUrl = new URL('/admin/login', request.url);
+      if (authCookie) {
+        loginUrl.searchParams.set('inactive', '1');
+      }
       const response = NextResponse.redirect(loginUrl);
       if (authCookie) {
         response.cookies.delete(AUTH_COOKIE_NAME);
