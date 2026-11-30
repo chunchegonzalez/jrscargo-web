@@ -14,12 +14,14 @@ import {
   AlertCircle,
   ArrowUpRight,
   UserCheck,
+  KeyRound,
 } from 'lucide-react';
 
 export default function PortalLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberCredentials, setRememberCredentials] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -33,6 +35,15 @@ export default function PortalLoginPage() {
       if (params.get('inactive') === '1') {
         setError('Tu sesión se cerró automáticamente por inactividad. Ingresa de nuevo.');
       }
+      try {
+        const savedEmail = localStorage.getItem('jrs_portal_saved_email');
+        if (savedEmail) {
+          setEmail(savedEmail);
+          setRememberCredentials(true);
+        }
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
@@ -42,17 +53,35 @@ export default function PortalLoginPage() {
     setError('');
 
     try {
+      const cleanEmail = email.trim();
       const res = await fetch('/api/portal/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: cleanEmail, password, remember: rememberCredentials }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
         try {
           localStorage.setItem('jrs_portal_last_activity', String(Date.now()));
+          if (rememberCredentials) {
+            localStorage.setItem('jrs_portal_saved_email', cleanEmail);
+            // Guardar de forma cifrada en el gestor de contraseñas del navegador (Chrome / Edge / Safari)
+            const w = window as unknown as {
+              PasswordCredential?: new (data: { id: string; password: string; name?: string }) => Credential;
+            };
+            if (typeof w.PasswordCredential === 'function' && navigator.credentials?.store) {
+              const cred = new w.PasswordCredential({
+                id: cleanEmail,
+                password,
+                name: data.client?.name || cleanEmail,
+              });
+              await navigator.credentials.store(cred).catch(() => {});
+            }
+          } else {
+            localStorage.removeItem('jrs_portal_saved_email');
+          }
         } catch {
-          // ignore
+          // ignore storage errors
         }
         router.push('/portal');
         router.refresh();
@@ -107,7 +136,7 @@ export default function PortalLoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
             <div className="space-y-1">
               <label htmlFor="portal-email" className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
                 Correo electrónico
@@ -116,9 +145,10 @@ export default function PortalLoginPage() {
                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   id="portal-email"
+                  name="username"
                   type="email"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="tucorreo@ejemplo.com"
@@ -128,21 +158,23 @@ export default function PortalLoginPage() {
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <label htmlFor="portal-pass" className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Contraseña
                 </label>
                 <Link
                   href="/portal/recuperar"
-                  className="text-[11px] font-semibold text-[#12435E] hover:underline"
+                  className="text-[11px] font-semibold text-[#12435E] hover:underline inline-flex items-center gap-1"
                 >
-                  ¿Olvidaste tu contraseña?
+                  <KeyRound size={11} />
+                  <span>Cambiar u olvidé mi contraseña</span>
                 </Link>
               </div>
               <div className="relative">
                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   id="portal-pass"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
@@ -160,6 +192,17 @@ export default function PortalLoginPage() {
                 </button>
               </div>
             </div>
+
+            {/* Recordar usuario y contraseña (gestor cifrado del navegador) */}
+            <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberCredentials}
+                onChange={e => setRememberCredentials(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E]"
+              />
+              <span className="font-medium">Recordar usuario y contraseña en este navegador</span>
+            </label>
 
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800 font-medium">
