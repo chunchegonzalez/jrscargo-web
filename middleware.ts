@@ -22,6 +22,7 @@ const PUBLIC_API_ROUTES = [
 
 const PUBLIC_PORTAL_PAGES = [
   '/portal/login',
+  '/portal/registro',
   '/portal/activar',
   '/portal/recuperar',
   '/portal/restablecer',

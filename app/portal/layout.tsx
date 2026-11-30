@@ -26,7 +26,7 @@ type PortalClient = {
   lockerCode: string;
 };
 
-const PUBLIC_PATHS = ['/portal/login', '/portal/activar', '/portal/recuperar', '/portal/restablecer'];
+const PUBLIC_PATHS = ['/portal/login', '/portal/registro', '/portal/activar', '/portal/recuperar', '/portal/restablecer'];
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

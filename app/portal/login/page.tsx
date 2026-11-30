@@ -221,21 +221,31 @@ export default function PortalLoginPage() {
             </button>
           </form>
 
-          {/* Activación para clientes existentes */}
-          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2">
-            <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
-              <UserCheck size={15} className="text-amber-600" />
-              ¿Ya eres cliente de JRS Cargo?
-            </p>
-            <p className="text-[11.5px] text-slate-600 leading-relaxed">
-              Si es tu primera vez en el nuevo portal, activa tu cuenta con tu correo registrado para crear tu contraseña segura.
-            </p>
+          {/* Crear cuenta nueva + Activación para clientes existentes */}
+          <div className="space-y-3">
             <Link
-              href="/portal/activar"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#0B2737] hover:text-[#12435E] underline"
+              href="/portal/registro"
+              className="w-full h-11 rounded-xl bg-white hover:bg-slate-50 border-2 border-[#0B2737]/15 hover:border-[#0B2737]/40 text-[#0B2737] font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2"
             >
-              Activar mi cuenta ahora →
+              <span>¿Nuevo en JRS Cargo? Crear una cuenta</span>
+              <ArrowRight size={15} className="text-[#F59E0B]" />
             </Link>
+
+            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1.5">
+              <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
+                <UserCheck size={15} className="text-amber-600" />
+                ¿Ya eres cliente de JRS Cargo?
+              </p>
+              <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                Si ya tienes casillero y es tu primera vez en este portal, activa tu acceso con tu correo registrado.
+              </p>
+              <Link
+                href="/portal/activar"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#0B2737] hover:text-[#12435E] underline"
+              >
+                Activar mi cuenta ahora →
+              </Link>
+            </div>
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
