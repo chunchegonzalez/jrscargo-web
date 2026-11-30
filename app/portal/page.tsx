@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Package,
   Plane,
@@ -14,6 +13,18 @@ import {
   AlertTriangle,
   RefreshCw,
   ArrowRight,
+  Copy,
+  Check,
+  X,
+  Truck,
+  MapPin,
+  Warehouse,
+  Calendar,
+  Image as ImageIcon,
+  MessageCircle,
+  AlertCircle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 type PackageItem = {
@@ -35,8 +46,116 @@ type Summary = {
   entregado: number;
 };
 
+type TimelineEvent = {
+  date: string;
+  status: string;
+  description?: string;
+  icon?: string;
+};
+
+type InlineTrackingResult = {
+  status: 'SUCCESS' | 'NOT_FOUND';
+  trackingNumber: string;
+  error?: string;
+  pkg?: {
+    tracking: string;
+    statusLabel: string;
+    weight: string | number;
+    weightUnit?: string;
+    description?: string;
+    origin?: string;
+    serviceType?: string;
+    fotos?: Array<{ id?: number | string; url: string }>;
+  };
+  timeline: TimelineEvent[];
+};
+
+function formatCrShortDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('es-CR', {
+    timeZone: 'America/Costa_Rica',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+}
+
+function formatCrFullDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('es-CR', {
+    timeZone: 'America/Costa_Rica',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d);
+}
+
+function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
+  activeStep: number; // 0: Recibido, 1: En tránsito, 2: Disponible CR, 3: Entregado
+  stepDates: [string, string, string, string];
+} {
+  const s = (statusLabel || '').toLowerCase();
+  let activeStep = 0;
+
+  if (s.includes('entregad') && !s.includes('por entregar') && !s.includes('disponible')) {
+    activeStep = 3;
+  } else if (
+    s.includes('por entregar') ||
+    s.includes('disponible') ||
+    s.includes('bodega cr') ||
+    s.includes('costa rica') ||
+    s.includes('reparto')
+  ) {
+    activeStep = 2;
+  } else if (
+    s.includes('tránsito') ||
+    s.includes('transito') ||
+    s.includes('vuelo') ||
+    s.includes('camino') ||
+    s.includes('aduana') ||
+    s.includes('manifiesto')
+  ) {
+    activeStep = 1;
+  }
+
+  const dates: [string, string, string, string] = ['', '', '', ''];
+  // Timeline is usually newest-first; scan oldest-first to capture each stage's date
+  const ordered = [...(timeline || [])].reverse();
+  for (const ev of ordered) {
+    const t = `${ev.status || ''} ${ev.description || ''}`.toLowerCase();
+    const dStr = formatCrShortDate(ev.date);
+    if (!dStr) continue;
+    if (t.includes('entregad') && !t.includes('por entregar') && !t.includes('disponible')) {
+      dates[3] = dStr;
+      activeStep = Math.max(activeStep, 3);
+    } else if (t.includes('por entregar') || t.includes('disponible') || t.includes('bodega cr') || t.includes('costa rica')) {
+      dates[2] = dStr;
+      activeStep = Math.max(activeStep, 2);
+    } else if (t.includes('tránsito') || t.includes('transito') || t.includes('vuelo') || t.includes('camino') || t.includes('aduana')) {
+      dates[1] = dStr;
+      activeStep = Math.max(activeStep, 1);
+    } else if (!dates[0]) {
+      dates[0] = dStr;
+    }
+  }
+
+  if (!dates[0] && ordered.length > 0) {
+    dates[0] = formatCrShortDate(ordered[0].date);
+  }
+
+  return { activeStep, stepDates: dates };
+}
+
 export default function PortalDashboardPage() {
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState<Summary>({
     total: 0,
@@ -47,7 +166,14 @@ export default function PortalDashboardPage() {
   });
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [apiWarning, setApiWarning] = useState('');
+
+  // Inline real-time tracking state (never redirects away)
   const [quickTracking, setQuickTracking] = useState('');
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingResult, setTrackingResult] = useState<InlineTrackingResult | null>(null);
+  const [showFullTimeline, setShowFullTimeline] = useState(true);
+  const [copiedTracking, setCopiedTracking] = useState(false);
+  const trackingCardRef = useRef<HTMLDivElement>(null);
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -70,48 +196,437 @@ export default function PortalDashboardPage() {
     loadDashboard();
   }, []);
 
+  const searchTrackingInline = async (rawNumber: string) => {
+    const clean = rawNumber.trim();
+    if (!clean) return;
+    setQuickTracking(clean);
+    setTrackingLoading(true);
+    setTrackingResult(null);
+
+    try {
+      const res = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+
+      if (res.ok && data && (data.status === 'SUCCESS' || data.rawData?.package)) {
+        const p = data.rawData?.package || {};
+        const timeline: TimelineEvent[] = Array.isArray(data.rawData?.timeline)
+          ? data.rawData.timeline
+          : [];
+        const originText = String(p.originWarehouse || p.origin || '').toLowerCase();
+        const descText = String(p.description || '').toLowerCase();
+        const isMaritime = originText.includes('marit') || descText.includes('marit');
+
+        setTrackingResult({
+          status: 'SUCCESS',
+          trackingNumber: data.trackingNumber || p.tracking || clean,
+          pkg: {
+            tracking: p.tracking || data.trackingNumber || clean,
+            statusLabel: p.statusLabel || p.status || data.localItem?.status || 'En Bodega Miami',
+            weight: p.weight ?? data.localItem?.weight ?? '—',
+            weightUnit: p.weightUnit || 'lbs',
+            description: p.description || '',
+            origin: p.originWarehouse || p.origin || 'Bodega Miami',
+            serviceType: isMaritime ? 'Marítimo' : 'Aéreo',
+            fotos: Array.isArray(p.fotos) ? p.fotos : Array.isArray(p.images) ? p.images : [],
+          },
+          timeline,
+        });
+        setShowFullTimeline(true);
+      } else {
+        setTrackingResult({
+          status: 'NOT_FOUND',
+          trackingNumber: clean,
+          error: data.error || 'Aún no encontramos este número de guía en nuestras bodegas.',
+          timeline: [],
+        });
+      }
+
+      setTimeout(() => {
+        trackingCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    } catch {
+      setTrackingResult({
+        status: 'NOT_FOUND',
+        trackingNumber: clean,
+        error: 'No se pudo consultar el servicio de rastreo en este momento.',
+        timeline: [],
+      });
+    } finally {
+      setTrackingLoading(false);
+    }
+  };
+
   const handleQuickTrack = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickTracking.trim()) return;
-    router.push(`/portal/rastreo?number=${encodeURIComponent(quickTracking.trim())}`);
+    searchTrackingInline(quickTracking);
+  };
+
+  const handleCopyTracking = async (trk: string) => {
+    try {
+      await navigator.clipboard.writeText(trk);
+      setCopiedTracking(true);
+      setTimeout(() => setCopiedTracking(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
+  const renderEventIcon = (iconName?: string, statusText?: string) => {
+    const s = (statusText || '').toLowerCase();
+    if (s.includes('entregad') && !s.includes('por entregar')) return <CheckCircle2 size={15} />;
+    if (s.includes('por entregar') || s.includes('disponible')) return <MapPin size={15} />;
+    if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Truck size={15} />;
+    if (s.includes('bodega') || s.includes('recibido')) return <Warehouse size={15} />;
+    if (iconName === 'plane') return <Plane size={15} />;
+    return <Package size={15} />;
   };
 
   return (
     <div className="space-y-6">
-      {/* Cabecera y buscador rápido de rastreo */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#0B2737] via-[#12435E] to-[#0B2737] p-5 sm:p-6 text-white shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FACC15]">
-              Resumen de tu cuenta
-            </p>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight mt-1">
-              Tus envíos en tiempo real
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Rastrea tus guías, registra prealertas y consulta tus direcciones de casillero.
-            </p>
+      {/* ==================== HERO DE RASTREO EN TIEMPO REAL ==================== */}
+      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#061520] via-[#0B2737] to-[#12435E] text-white shadow-[0_18px_45px_-20px_rgba(11,39,55,0.65)] border border-white/10">
+        {/* Franja superior tricolor del logo JRS Cargo */}
+        <div className="flex h-1 w-full">
+          <div className="w-[54%] bg-[#12435E]" />
+          <div className="w-[28%] bg-[#F59E0B]" />
+          <div className="w-[18%] bg-[#EF4444]" />
+        </div>
+
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#F59E0B]/12 blur-[90px]" />
+
+        <div className="relative z-10 p-5 sm:p-7 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-2 mb-1.5">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#FACC15]">
+                  Resumen de tu cuenta
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-semibold text-emerald-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Tiempo Real
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                Tus envíos en tiempo real
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+                Rastrea cualquier guía aquí mismo sin salir del portal, registra prealertas y consulta tus casilleros.
+              </p>
+            </div>
           </div>
-          <form onSubmit={handleQuickTrack} className="flex gap-2 w-full md:w-auto md:min-w-[340px]">
+
+          {/* Buscador integrado */}
+          <form onSubmit={handleQuickTrack} className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 value={quickTracking}
                 onChange={e => setQuickTracking(e.target.value)}
-                placeholder="Rastrear número de guía..."
-                className="w-full h-11 pl-10 pr-3 rounded-xl bg-white text-slate-900 text-xs sm:text-sm font-medium placeholder:text-slate-400 outline-none"
+                placeholder="Ingresa o pega tu número de tracking..."
+                className="w-full h-12 pl-11 pr-10 rounded-2xl bg-white text-[#0B2737] font-mono font-bold text-sm placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 shadow-sm outline-none focus:ring-4 focus:ring-[#F59E0B]/25 transition-all"
               />
+              {quickTracking && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickTracking('');
+                    setTrackingResult(null);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  title="Limpiar búsqueda"
+                >
+                  <X size={16} />
+                </button>
+              )}
             </div>
             <button
               type="submit"
-              className="h-11 px-4 rounded-xl bg-[#F59E0B] hover:bg-[#FACC15] text-[#0B2737] text-xs font-extrabold transition-colors cursor-pointer shrink-0"
+              disabled={trackingLoading || !quickTracking.trim()}
+              className="h-12 px-6 rounded-2xl bg-[#F59E0B] hover:bg-[#FACC15] text-[#0B2737] text-sm font-extrabold shadow-md transition-all inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shrink-0"
             >
-              Rastrear
+              {trackingLoading ? (
+                <>
+                  <RefreshCw size={15} className="animate-spin" />
+                  <span>Buscando...</span>
+                </>
+              ) : (
+                <>
+                  <Search size={15} />
+                  <span>Rastrear ahora</span>
+                </>
+              )}
             </button>
           </form>
         </div>
       </div>
+
+      {/* ==================== RESULTADO DE RASTREO EN VIVO (AQUÍ MISMO, ESTILO PRO 4 PASOS) ==================== */}
+      {(trackingLoading || trackingResult) && (
+        <div
+          ref={trackingCardRef}
+          className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_12px_36px_-14px_rgba(11,39,55,0.12)] overflow-hidden transition-all"
+        >
+          {trackingLoading ? (
+            <div className="p-8 flex flex-col items-center justify-center gap-3 text-center">
+              <div className="w-9 h-9 border-[3px] border-slate-200 border-t-[#0B2737] rounded-full animate-spin" />
+              <p className="text-sm font-bold text-[#0B2737]">Consultando guía en tiempo real...</p>
+              <p className="text-xs font-mono text-slate-400">{quickTracking}</p>
+            </div>
+          ) : trackingResult?.status === 'NOT_FOUND' ? (
+            <div className="p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                  <AlertCircle size={20} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#0B2737]">
+                    Guía <span className="font-mono">{trackingResult.trackingNumber}</span> aún no registrada
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    {trackingResult.error || 'El registro puede tardar entre 24 y 72 horas desde la entrega en bodega.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={`https://wa.me/50672601238?text=${encodeURIComponent(
+                    `Hola JRS Cargo, deseo consultar por la guía: ${trackingResult.trackingNumber}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <MessageCircle size={14} />
+                  <span>Consultar WhatsApp</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setTrackingResult(null)}
+                  className="h-9 w-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                  title="Cerrar"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          ) : trackingResult?.status === 'SUCCESS' && trackingResult.pkg ? (
+            (() => {
+              const p = trackingResult.pkg!;
+              const { activeStep, stepDates } = computeTrackingStep(p.statusLabel, trackingResult.timeline);
+              const steps = [
+                { label: 'Recibido', date: stepDates[0], icon: Package },
+                { label: 'En tránsito', date: stepDates[1], icon: Plane },
+                { label: 'Disponible en CR', date: stepDates[2], icon: Truck },
+                { label: 'Entregado', date: stepDates[3], icon: CheckCircle2 },
+              ];
+              const progressPct = Math.round((activeStep / (steps.length - 1)) * 100);
+              const weightNum = parseFloat(String(p.weight));
+              const weightFormatted = !Number.isNaN(weightNum)
+                ? (p.weightUnit || 'lbs').toLowerCase().includes('kg')
+                  ? `${weightNum} kg (${(weightNum * 2.20462).toFixed(2)} lbs)`
+                  : `${weightNum} lbs (${(weightNum * 0.453592).toFixed(2)} kg)`
+                : String(p.weight || '—');
+
+              return (
+                <div>
+                  {/* Cabecera de la tarjeta de tracking */}
+                  <div className="px-5 sm:px-7 py-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                        Número de Tracking
+                      </p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-lg sm:text-2xl font-mono font-black text-[#0B2737] tracking-tight truncate">
+                          {p.tracking}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyTracking(p.tracking)}
+                          className="h-8 w-8 rounded-lg border border-slate-200 hover:border-[#0B2737] text-slate-400 hover:text-[#0B2737] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                          title="Copiar tracking"
+                        >
+                          {copiedTracking ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#0B2737]/[0.06] border border-[#0B2737]/15 text-[#12435E] text-xs font-bold">
+                        <Plane size={13} />
+                        {p.serviceType || 'Aéreo'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-amber-50 border border-amber-200/90 text-amber-900 text-xs font-bold">
+                        <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+                        {p.statusLabel}
+                      </span>
+                      <span className="inline-flex items-center h-8 px-3 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold tabular-nums">
+                        {weightFormatted}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTrackingResult(null)}
+                        className="h-8 w-8 rounded-full border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-50 flex items-center justify-center cursor-pointer ml-1"
+                        title="Cerrar vista de rastreo"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Stepper horizontal dinámico de 4 pasos */}
+                  <div className="px-5 sm:px-8 py-7 bg-gradient-to-b from-slate-50/60 to-white">
+                    <div className="relative">
+                      {/* Barra de conexión de fondo + progreso activo */}
+                      <div className="hidden sm:block absolute top-6 left-[12.5%] right-[12.5%] h-[3px] bg-slate-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#0B2737] via-[#12435E] to-[#F59E0B] transition-all duration-700 ease-out rounded-full"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 sm:gap-3 relative z-10">
+                        {steps.map((step, idx) => {
+                          const Icon = step.icon;
+                          const isCompleted = idx < activeStep;
+                          const isCurrent = idx === activeStep;
+                          return (
+                            <div key={step.label} className="flex flex-col items-center text-center">
+                              <div
+                                className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
+                                  isCurrent
+                                    ? 'bg-[#0B2737] text-[#FACC15] ring-[6px] ring-[#0B2737]/12 shadow-md scale-105'
+                                    : isCompleted
+                                      ? 'bg-[#12435E] text-white shadow-xs'
+                                      : 'bg-white text-slate-400 border-2 border-slate-200'
+                                }`}
+                              >
+                                <Icon size={20} />
+                              </div>
+                              <p
+                                className={`mt-2.5 text-xs sm:text-[13px] font-bold ${
+                                  isCurrent || isCompleted ? 'text-[#0B2737]' : 'text-slate-400'
+                                }`}
+                              >
+                                {step.label}
+                              </p>
+                              <p
+                                className={`text-[11px] mt-0.5 tabular-nums ${
+                                  isCurrent
+                                    ? 'text-[#12435E] font-semibold'
+                                    : isCompleted
+                                      ? 'text-slate-500'
+                                      : 'text-slate-400'
+                                }`}
+                              >
+                                {step.date || (isCompleted ? 'Completado' : 'Pendiente')}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Detalle expandible de eventos + fotos */}
+                  <div className="border-t border-slate-100 px-5 sm:px-7 py-4 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
+                        <span>
+                          <strong className="text-[#0B2737]">Origen:</strong> {p.origin}
+                        </span>
+                        {p.description && (
+                          <span>
+                            <strong className="text-[#0B2737]">Contenido:</strong> {p.description}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowFullTimeline(v => !v)}
+                        className="text-xs font-bold text-[#12435E] hover:text-[#0B2737] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>
+                          {showFullTimeline ? 'Ocultar historial' : `Ver historial (${trackingResult.timeline.length})`}
+                        </span>
+                        {showFullTimeline ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                    </div>
+
+                    {showFullTimeline && (
+                      <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div className="lg:col-span-2 space-y-3">
+                          {trackingResult.timeline.length > 0 ? (
+                            <div className="relative border-l-2 border-slate-200/80 ml-3 pl-5 space-y-3">
+                              {trackingResult.timeline.map((ev, i) => (
+                                <div key={i} className="relative">
+                                  <span
+                                    className={`absolute -left-[27px] top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-2xs ${
+                                      i === 0 ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
+                                    }`}
+                                  >
+                                    {renderEventIcon(ev.icon, ev.status)}
+                                  </span>
+                                  <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
+                                    <p className={`text-xs sm:text-sm font-bold ${i === 0 ? 'text-[#0B2737]' : 'text-slate-700'}`}>
+                                      {ev.status}
+                                    </p>
+                                    {ev.description &&
+                                      ev.description.trim().toLowerCase() !== ev.status.trim().toLowerCase() && (
+                                        <p className="text-xs text-slate-500 mt-0.5">{ev.description}</p>
+                                      )}
+                                    {ev.date && (
+                                      <p className="text-[11px] font-semibold text-slate-400 mt-1 inline-flex items-center gap-1">
+                                        <Calendar size={11} />
+                                        {formatCrFullDate(ev.date)}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-slate-400">Sin eventos adicionales registrados.</p>
+                          )}
+                        </div>
+
+                        {p.fotos && p.fotos.length > 0 && (
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+                              <ImageIcon size={13} className="text-[#12435E]" />
+                              Evidencia fotográfica
+                            </p>
+                            <div className="grid grid-cols-2 gap-2">
+                              {p.fotos.map((f, idx) => (
+                                <a
+                                  key={f.id ?? idx}
+                                  href={f.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-50"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={f.url}
+                                    alt={`Foto ${idx + 1}`}
+                                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()
+          ) : null}
+        </div>
+      )}
 
       {apiWarning && (
         <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
@@ -120,17 +635,20 @@ export default function PortalDashboardPage() {
         </div>
       )}
 
-      {/* 4 KPI Cards */}
+      {/* ==================== 4 KPI CARDS ==================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <Link
           href="/portal/paquetes?estado=bodega_origen"
-          className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-[#12435E]/40 transition-all shadow-2xs"
+          className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#0B2737]/40 hover:shadow-md transition-all relative overflow-hidden"
         >
+          <div className="absolute top-0 inset-x-0 h-1 bg-[#0B2737]/80" />
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">En bodega</span>
-            <Clock size={16} className="text-[#12435E]" />
+            <span className="w-8 h-8 rounded-xl bg-[#0B2737]/[0.07] text-[#0B2737] flex items-center justify-center">
+              <Clock size={16} />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-[#0B2737] tabular-nums mt-2">
+          <p className="text-3xl font-black text-[#0B2737] tabular-nums mt-2.5">
             {loading ? '—' : summary.bodega_origen}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">Miami / Madrid / China</p>
@@ -138,13 +656,16 @@ export default function PortalDashboardPage() {
 
         <Link
           href="/portal/paquetes?estado=en_transito"
-          className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-amber-400/60 transition-all shadow-2xs"
+          className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#F59E0B]/60 hover:shadow-md transition-all relative overflow-hidden"
         >
+          <div className="absolute top-0 inset-x-0 h-1 bg-[#F59E0B]" />
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">En tránsito</span>
-            <Plane size={16} className="text-amber-500" />
+            <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Plane size={16} />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-amber-600 tabular-nums mt-2">
+          <p className="text-3xl font-black text-amber-600 tabular-nums mt-2.5">
             {loading ? '—' : summary.en_transito}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">En camino a Costa Rica</p>
@@ -152,13 +673,16 @@ export default function PortalDashboardPage() {
 
         <Link
           href="/portal/paquetes?estado=disponible"
-          className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-emerald-400/60 transition-all shadow-2xs"
+          className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-emerald-400/70 hover:shadow-md transition-all relative overflow-hidden"
         >
+          <div className="absolute top-0 inset-x-0 h-1 bg-emerald-500" />
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Disponibles CR</span>
-            <Package size={16} className="text-emerald-600" />
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <Package size={16} />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-emerald-700 tabular-nums mt-2">
+          <p className="text-3xl font-black text-emerald-700 tabular-nums mt-2.5">
             {loading ? '—' : summary.disponible}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">Listos para entrega</p>
@@ -166,55 +690,58 @@ export default function PortalDashboardPage() {
 
         <Link
           href="/portal/paquetes?estado=entregado"
-          className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-slate-300 transition-all shadow-2xs"
+          className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-slate-300 hover:shadow-md transition-all relative overflow-hidden"
         >
+          <div className="absolute top-0 inset-x-0 h-1 bg-slate-300" />
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregados</span>
-            <CheckCircle2 size={16} className="text-slate-500" />
+            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+              <CheckCircle2 size={16} />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-slate-800 tabular-nums mt-2">
+          <p className="text-3xl font-black text-slate-800 tabular-nums mt-2.5">
             {loading ? '—' : summary.entregado}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">Historial completado</p>
         </Link>
       </div>
 
-      {/* Accesos rápidos */}
+      {/* ==================== ACCESOS RÁPIDOS ==================== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <Link
           href="/portal/prealertas"
-          className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-[#0B2737]/40 transition-all flex items-center justify-between group"
+          className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#0B2737]/40 hover:shadow-sm transition-all flex items-center justify-between group"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Bell size={18} />
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0">
+              <Bell size={19} />
             </div>
             <div>
               <p className="text-sm font-bold text-[#0B2737]">Registrar Prealerta</p>
-              <p className="text-xs text-slate-500">Avisa antes de que tu paquete llegue a bodega</p>
+              <p className="text-xs text-slate-500 mt-0.5">Avisa antes de que tu paquete llegue a bodega</p>
             </div>
           </div>
-          <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] transition-colors" />
+          <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] group-hover:translate-x-0.5 transition-all" />
         </Link>
 
         <Link
           href="/portal/direcciones"
-          className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-[#0B2737]/40 transition-all flex items-center justify-between group"
+          className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#0B2737]/40 hover:shadow-sm transition-all flex items-center justify-between group"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#0B2737]/10 text-[#0B2737] flex items-center justify-center shrink-0">
-              <Building2 size={18} />
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#0B2737]/[0.08] border border-[#0B2737]/10 text-[#0B2737] flex items-center justify-center shrink-0">
+              <Building2 size={19} />
             </div>
             <div>
               <p className="text-sm font-bold text-[#0B2737]">Mis Direcciones de Casillero</p>
-              <p className="text-xs text-slate-500">Miami, Madrid y China con tu código personal</p>
+              <p className="text-xs text-slate-500 mt-0.5">Miami, Madrid y China con tu código personal</p>
             </div>
           </div>
-          <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] transition-colors" />
+          <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] group-hover:translate-x-0.5 transition-all" />
         </Link>
       </div>
 
-      {/* Paquetes recientes */}
+      {/* ==================== PAQUETES RECIENTES (CLIC CARGA RASTREO AQUÍ MISMO) ==================== */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -245,16 +772,17 @@ export default function PortalDashboardPage() {
           <div className="p-8 text-center space-y-2">
             <p className="text-sm font-semibold text-slate-700">Aún no tienes paquetes registrados</p>
             <p className="text-xs text-slate-500">
-              Cuando compres en línea, crea una prealerta o rastrea tu guía directamente.
+              Cuando compres en línea, crea una prealerta o rastrea tu guía directamente arriba.
             </p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
             {packages.slice(0, 6).map(pkg => (
-              <Link
+              <button
                 key={pkg.trackingNumber}
-                href={`/portal/rastreo?number=${encodeURIComponent(pkg.trackingNumber)}`}
-                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 transition-colors"
+                type="button"
+                onClick={() => searchTrackingInline(pkg.trackingNumber)}
+                className="w-full text-left px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/90 transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
                   <p className="font-mono text-xs font-bold text-[#0B2737] truncate">
@@ -278,7 +806,7 @@ export default function PortalDashboardPage() {
                 >
                   {pkg.statusLabel}
                 </span>
-              </Link>
+              </button>
             ))}
           </div>
         )}
