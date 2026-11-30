@@ -45,6 +45,7 @@ export async function POST() {
       email: client.email,
       name: client.name,
       lockerCode: client.lockerCode,
+      role: client.role,
     });
     const res = NextResponse.json({ authenticated: true, refreshed: true }, { status: 200 });
     res.cookies.set({

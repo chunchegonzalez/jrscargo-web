@@ -1,10 +1,28 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Bell, Plus, Trash2, CheckCircle2, AlertCircle, Upload, FileText } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Bell,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  Upload,
+  FileText,
+  Search,
+  Download,
+  User,
+  RefreshCw,
+} from 'lucide-react';
+
+type PrealertStatus = 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
 
 type Prealert = {
   id: string;
+  clientId?: string;
+  clientEmail?: string;
+  clientName?: string;
+  lockerCode?: string;
   trackingNumber: string;
   storeName: string;
   description: string;
@@ -12,17 +30,26 @@ type Prealert = {
   estimatedWeightLbs: number;
   warehouse: 'Miami' | 'Madrid' | 'China';
   invoiceFileName?: string;
-  status: string;
+  invoiceFileData?: string;
+  status: PrealertStatus;
   createdAtIso: string;
 };
 
 export default function PortalPrealertasPage() {
   const [prealerts, setPrealerts] = useState<Prealert[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [updatingId, setUpdatingId] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  // Filters (especially useful for admin)
+  const [search, setSearch] = useState('');
+  const [warehouseFilter, setWarehouseFilter] = useState<'all' | 'Miami' | 'Madrid' | 'China'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | PrealertStatus>('all');
+
+  // Form state
   const [trackingNumber, setTrackingNumber] = useState('');
   const [storeName, setStoreName] = useState('');
   const [description, setDescription] = useState('');
@@ -39,6 +66,7 @@ export default function PortalPrealertasPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setPrealerts(Array.isArray(data.prealerts) ? data.prealerts : []);
+        setIsAdmin(Boolean(data.isAdmin));
       }
     } catch {
       // ignore
@@ -93,7 +121,11 @@ export default function PortalPrealertasPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setPrealerts(Array.isArray(data.prealerts) ? data.prealerts : []);
+        if (isAdmin) {
+          await loadPrealerts();
+        } else {
+          setPrealerts(Array.isArray(data.prealerts) ? data.prealerts : []);
+        }
         setTrackingNumber('');
         setStoreName('');
         setDescription('');
@@ -125,13 +157,69 @@ export default function PortalPrealertasPage() {
     }
   };
 
+  const handleStatusChange = async (id: string, status: PrealertStatus) => {
+    setUpdatingId(id);
+    try {
+      const res = await fetch('/api/portal/prealerts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.prealerts)) {
+        setPrealerts(data.prealerts);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setUpdatingId('');
+    }
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return prealerts.filter(p => {
+      if (warehouseFilter !== 'all' && p.warehouse !== warehouseFilter) return false;
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        p.trackingNumber.toLowerCase().includes(q) ||
+        p.storeName.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        (p.clientName || '').toLowerCase().includes(q) ||
+        (p.clientEmail || '').toLowerCase().includes(q)
+      );
+    });
+  }, [prealerts, search, warehouseFilter, statusFilter]);
+
+  const statusBadgeClass = (st: string) => {
+    if (st === 'Recibida en Bodega') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (st === 'Cancelada') return 'bg-red-50 text-red-700 border-red-200';
+    return 'bg-amber-50 text-amber-800 border-amber-200';
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Prealertas</h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Registra tus compras antes de que lleguen a nuestras bodegas para agilizar el procesamiento.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">
+            {isAdmin ? 'Prealertas de Clientes' : 'Prealertas'}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            {isAdmin
+              ? 'Vista administrativa: revisa las prealertas registradas por todos los clientes, descarga facturas y actualiza su estado.'
+              : 'Registra tus compras antes de que lleguen a nuestras bodegas para agilizar el procesamiento.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={loadPrealerts}
+          disabled={loading}
+          className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
+        >
+          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+          <span>Actualizar</span>
+        </button>
       </div>
 
       {/* Formulario */}
@@ -273,52 +361,147 @@ export default function PortalPrealertasPage() {
 
       {/* Listado */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100">
-          <h2 className="text-sm font-bold text-[#0B2737]">Mis prealertas registradas ({prealerts.length})</h2>
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-[#0B2737]">
+            {isAdmin ? `Todas las prealertas (${filtered.length})` : `Mis prealertas registradas (${filtered.length})`}
+          </h2>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder={isAdmin ? 'Buscar cliente, tracking o tienda...' : 'Buscar tracking o tienda...'}
+                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-52"
+              />
+            </div>
+
+            <select
+              value={warehouseFilter}
+              onChange={e => setWarehouseFilter(e.target.value as 'all' | 'Miami' | 'Madrid' | 'China')}
+              className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
+            >
+              <option value="all">Todas las bodegas</option>
+              <option value="Miami">Miami</option>
+              <option value="Madrid">Madrid</option>
+              <option value="China">China</option>
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value as 'all' | PrealertStatus)}
+              className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
+            >
+              <option value="all">Todos los estados</option>
+              <option value="Registrada">Registrada</option>
+              <option value="Recibida en Bodega">Recibida en Bodega</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+          </div>
         </div>
 
         {loading ? (
           <div className="p-8 text-center text-xs text-slate-400">Cargando prealertas...</div>
-        ) : prealerts.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-400">
-            Aún no has registrado ninguna prealerta.
+            No se encontraron prealertas con los filtros actuales.
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {prealerts.map(p => (
+            {filtered.map(p => (
               <div
                 key={p.id}
-                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                className="px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-xs font-bold text-[#0B2737]">{p.trackingNumber}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                       {p.warehouse}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${statusBadgeClass(
+                        p.status
+                      )}`}
+                    >
                       {p.status}
                     </span>
+                    {p.createdAtIso && (
+                      <span className="text-[11px] text-slate-400">
+                        {new Date(p.createdAtIso).toLocaleDateString('es-CR', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-600 mt-1">
-                    <strong>{p.storeName}</strong> &middot; {p.description} &middot; Valor: ${p.declaredValueUsd.toFixed(2)}
+
+                  {isAdmin && (p.clientName || p.clientEmail) && (
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-[#12435E] font-semibold">
+                      <User size={12} className="shrink-0" />
+                      <span>{p.clientName || 'Cliente'}</span>
+                      {p.clientEmail && <span className="text-slate-400 font-normal">({p.clientEmail})</span>}
+                      {p.clientName && (
+                        <span className="text-[10.5px] font-mono bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded">
+                          JRS CARGO {p.clientName}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-xs text-slate-600">
+                    <strong>{p.storeName}</strong> &middot; {p.description} &middot; Valor: $
+                    {Number(p.declaredValueUsd || 0).toFixed(2)}
                     {p.estimatedWeightLbs > 0 ? ` · ${p.estimatedWeightLbs} lb` : ''}
                   </p>
+
                   {p.invoiceFileName && (
-                    <p className="text-[11px] text-[#12435E] inline-flex items-center gap-1 mt-0.5">
-                      <FileText size={11} />
-                      <span>Factura: {p.invoiceFileName}</span>
-                    </p>
+                    <div className="flex items-center gap-2">
+                      {p.invoiceFileData ? (
+                        <a
+                          href={p.invoiceFileData}
+                          download={p.invoiceFileName}
+                          className="text-[11px] font-semibold text-[#12435E] hover:underline inline-flex items-center gap-1"
+                        >
+                          <Download size={11} />
+                          <span>Descargar factura: {p.invoiceFileName}</span>
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-[#12435E] inline-flex items-center gap-1">
+                          <FileText size={11} />
+                          <span>Factura: {p.invoiceFileName}</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(p.id)}
-                  className="h-8 px-2.5 rounded-lg border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 text-xs inline-flex items-center gap-1 self-start sm:self-center cursor-pointer"
-                >
-                  <Trash2 size={13} />
-                  <span>Eliminar</span>
-                </button>
+
+                <div className="flex items-center gap-2 self-start lg:self-center shrink-0">
+                  {isAdmin && (
+                    <select
+                      value={p.status}
+                      disabled={updatingId === p.id}
+                      onChange={e => handleStatusChange(p.id, e.target.value as PrealertStatus)}
+                      className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-[#12435E] outline-none cursor-pointer disabled:opacity-50"
+                    >
+                      <option value="Registrada">Registrada</option>
+                      <option value="Recibida en Bodega">Recibida en Bodega</option>
+                      <option value="Cancelada">Cancelada</option>
+                    </select>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(p.id)}
+                    className="h-8 px-2.5 rounded-lg border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 text-xs inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 size={13} />
+                    <span>Eliminar</span>
+                  </button>
+                </div>
               </div>
             ))}
           </div>

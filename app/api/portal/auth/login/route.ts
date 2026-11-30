@@ -68,11 +68,15 @@ export async function POST(request: Request) {
       // Non-critical
     }
 
+    const resolvedRole =
+      account.role || (account.email.toLowerCase() === 'info@jrscargocr.com' ? 'admin' : 'client');
+
     const cookie = await createClientSignedCookie({
       clientId: account.clientId,
       email: account.email,
       name: account.name,
       lockerCode: account.lockerCode,
+      role: resolvedRole,
     });
 
     const response = NextResponse.json(
@@ -83,6 +87,7 @@ export async function POST(request: Request) {
           email: account.email,
           name: account.name,
           lockerCode: account.lockerCode,
+          role: resolvedRole,
         },
       },
       { status: 200 }

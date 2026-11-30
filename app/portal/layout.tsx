@@ -16,14 +16,21 @@ import {
   Menu,
   X,
   MessageCircle,
+  Plane,
+  Users,
+  Inbox,
+  ShieldAlert,
+  ClipboardList,
+  ShieldCheck,
 } from 'lucide-react';
-import { CLIENT_IDLE_TIMEOUT_MS } from '@/lib/portal-auth';
+import { CLIENT_IDLE_TIMEOUT_MS, PORTAL_ADMIN_EMAIL } from '@/lib/portal-auth';
 
 type PortalClient = {
   clientId: string;
   email: string;
   name: string;
   lockerCode: string;
+  role?: 'client' | 'admin';
 };
 
 const PUBLIC_PATHS = ['/portal/login', '/portal/registro', '/portal/activar', '/portal/recuperar', '/portal/restablecer'];
@@ -162,13 +169,25 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     return <>{children}</>;
   }
 
+  const isAdmin =
+    client?.role === 'admin' ||
+    (client?.email || '').toLowerCase() === PORTAL_ADMIN_EMAIL;
+
   const navItems = [
     { href: '/portal', label: 'Inicio', icon: Home, exact: true },
     { href: '/portal/paquetes', label: 'Mis paquetes', icon: Package, exact: false },
     { href: '/portal/rastreo', label: 'Rastreo', icon: MapPin, exact: false },
-    { href: '/portal/prealertas', label: 'Prealertas', icon: Bell, exact: false },
+    { href: '/portal/prealertas', label: isAdmin ? 'Prealertas (Todas)' : 'Prealertas', icon: Bell, exact: false },
     { href: '/portal/direcciones', label: 'Mis direcciones', icon: Building2, exact: false },
-    { href: '/portal/perfil', label: 'Perfil y soporte', icon: User, exact: false },
+    { href: '/portal/perfil', label: 'Mi perfil', icon: User, exact: false },
+  ];
+
+  const adminNavItems = [
+    { href: '/portal/transito', label: 'Tránsito (Aéreo / Marítimo)', icon: Plane },
+    { href: '/portal/clientes', label: 'Clientes', icon: Users },
+    { href: '/portal/recepciones', label: 'Recepciones', icon: Inbox },
+    { href: '/portal/retenciones', label: 'Retenciones', icon: ShieldAlert },
+    { href: '/portal/manifiestos', label: 'Manifiestos', icon: ClipboardList },
   ];
 
   return (
@@ -209,7 +228,15 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
         {/* Client Badge */}
         <div className="mx-3 mt-4 p-3 rounded-xl bg-white/[0.06] border border-white/10">
-          <p className="text-xs font-bold text-white truncate">{client?.name || 'Cargando...'}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-white truncate">{client?.name || 'Cargando...'}</p>
+            {isAdmin && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-[9.5px] font-bold uppercase tracking-wider text-[#FACC15] shrink-0">
+                <ShieldCheck size={10} />
+                Admin
+              </span>
+            )}
+          </div>
           <p className="text-[11px] text-slate-300 truncate mt-0.5">{client?.email || ''}</p>
         </div>
 
@@ -233,7 +260,33 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             );
           })}
 
-          {client?.clientId && (
+          {isAdmin && (
+            <div className="pt-3 mt-3 border-t border-white/10 space-y-1">
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FACC15]/80">
+                Administración
+              </p>
+              {adminNavItems.map(item => {
+                const Icon = item.icon;
+                const active = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                      active
+                        ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                        : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <Icon size={16} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {client?.clientId && !isAdmin && (
             <a
               href={`/estado-cuenta/${encodeURIComponent(client.clientId)}`}
               target="_blank"

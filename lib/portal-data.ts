@@ -3,23 +3,58 @@ import { getClients, getHeaders, getInventory } from './supabase';
 import { parseClientAddress } from './billing';
 import {
   PORTAL_ACCOUNTS_ROW_ID,
+  PORTAL_ADMIN_EMAIL,
+  PORTAL_OPS_ROW_ID,
   PORTAL_PREALERTS_ROW_ID,
   PortalAccountsState,
   PortalClientSession,
+  PortalOpsState,
   PortalPrealert,
 } from './portal-auth';
 
+// Hash PBKDF2-SHA256 inicial para la cuenta administradora info@jrscargocr.com (nunca en texto plano)
+const DEFAULT_PORTAL_ADMIN_HASH =
+  '100000:a34cdffafdb999c707c3eaba0f6a4cfaca7290b110c4acdf71a917790f5472b9:98af04b9756f0e6e42ef70ea2a6ce881516ae164c87e22d6394660e76f3081b1f4546c6e6577e5d60464ab470e4b0c5611a235f0d6566ba5a87764027636ab0d';
+
 export interface PortalPackageItem {
   trackingNumber: string;
+  clientName?: string;
+  clientCode?: string;
   description: string;
   weight: string;
   weightUnit: string;
   originWarehouse: string;
+  serviceType: 'Aéreo' | 'Marítimo';
+  manifestCode?: string;
+  manifestAwb?: string;
   statusKey: 'bodega_origen' | 'en_transito' | 'disponible' | 'entregado';
   statusLabel: string;
   updatedAt: string;
   source: 'worldbox' | 'bodega_cr' | 'ambos';
   images?: Array<{ id?: number | string; url: string }>;
+}
+
+export function detectPackageServiceType(
+  origin?: string | null,
+  description?: string | null,
+  service?: string | null,
+  weightUnit?: string | null
+): 'Aéreo' | 'Marítimo' {
+  const combined = `${origin || ''} ${description || ''} ${service || ''} ${weightUnit || ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (
+    combined.includes('marit') ||
+    combined.includes('ocean') ||
+    combined.includes('barco') ||
+    combined.includes('ft3') ||
+    combined.includes('pie') ||
+    combined.includes('sea')
+  ) {
+    return 'Marítimo';
+  }
+  return 'Aéreo';
 }
 
 function normalizeStr(v?: string | null): string {
@@ -48,9 +83,30 @@ export function extractLockerCode(client: {
   return shortId ? `JRS-${shortId}` : 'JRS-CLIENTE';
 }
 
+function ensurePortalAdminAccount(state: PortalAccountsState): PortalAccountsState {
+  const accounts = { ...(state.accounts || {}) };
+  if (!accounts[PORTAL_ADMIN_EMAIL]) {
+    accounts[PORTAL_ADMIN_EMAIL] = {
+      clientId: 'admin-jrs-portal',
+      email: PORTAL_ADMIN_EMAIL,
+      name: 'JRS Cargo Administración',
+      lockerCode: 'JRS CARGO ADMIN',
+      role: 'admin',
+      passwordHash: DEFAULT_PORTAL_ADMIN_HASH,
+      activatedAtIso: new Date().toISOString(),
+    };
+  } else if (accounts[PORTAL_ADMIN_EMAIL].role !== 'admin') {
+    accounts[PORTAL_ADMIN_EMAIL] = {
+      ...accounts[PORTAL_ADMIN_EMAIL],
+      role: 'admin',
+    };
+  }
+  return { ...state, accounts };
+}
+
 export async function loadPortalAccountsState(): Promise<PortalAccountsState> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  if (!url) return { accounts: {}, tokens: [] };
+  if (!url) return ensurePortalAdminAccount({ accounts: {}, tokens: [] });
 
   try {
     const res = await fetch(
@@ -67,17 +123,17 @@ export async function loadPortalAccountsState(): Promise<PortalAccountsState> {
           const validTokens = Array.isArray(container.tokens)
             ? container.tokens.filter((t: { expiresAtMs?: number }) => (t?.expiresAtMs || 0) > now)
             : [];
-          return {
+          return ensurePortalAdminAccount({
             accounts: container.accounts && typeof container.accounts === 'object' ? container.accounts : {},
             tokens: validTokens,
-          };
+          });
         }
       }
     }
   } catch (err) {
     console.error('Error loading portal accounts state:', err);
   }
-  return { accounts: {}, tokens: [] };
+  return ensurePortalAdminAccount({ accounts: {}, tokens: [] });
 }
 
 export async function savePortalAccountsState(state: PortalAccountsState): Promise<void> {
@@ -423,10 +479,20 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
 
     byTracking.set(trk.toUpperCase(), {
       trackingNumber: trk,
+      clientName: String(pkg.clientName || pkg.consignatario || '').trim(),
+      clientCode: String(pkg.clientCode || '').trim(),
       description: String(pkg.description || 'Paquete internacional').trim(),
       weight: weightVal,
       weightUnit,
       originWarehouse: originRaw,
+      serviceType: detectPackageServiceType(
+        originRaw,
+        String(pkg.description || ''),
+        String(pkg.serviceType || pkg.service || ''),
+        weightUnit
+      ),
+      manifestCode: pkg.manifestCode ? String(pkg.manifestCode) : undefined,
+      manifestAwb: pkg.manifestAwb ? String(pkg.manifestAwb) : undefined,
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
       updatedAt: extractBestDate(pkg),
@@ -460,10 +526,12 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     } else {
       byTracking.set(trk.toUpperCase(), {
         trackingNumber: trk,
+        clientName: String(item.client || '').trim(),
         description: String(item.notes || 'Paquete en Bodega CR').trim(),
         weight: String(item.weight || '—'),
         weightUnit: '',
         originWarehouse: 'Bodega CR',
+        serviceType: detectPackageServiceType(String(item.company || ''), String(item.notes || ''), '', String(item.weight || '')),
         statusKey: statusInfo.key,
         statusLabel: statusInfo.label,
         updatedAt: localDate,
@@ -484,6 +552,214 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       const tb = Date.parse(b.updatedAt || '') || 0;
       return tb - ta;
     });
+
+  return { packages: list, apiWarning };
+}
+
+export async function loadPortalOpsState(): Promise<PortalOpsState> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return { retentions: [], manifests: [] };
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_OPS_ROW_ID)}&limit=1`,
+      { headers: getHeaders(), cache: 'no-store' }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        const raw = rows[0]?.history;
+        const container = Array.isArray(raw) ? raw[0] : raw;
+        if (container && typeof container === 'object') {
+          return {
+            retentions: Array.isArray(container.retentions) ? container.retentions : [],
+            manifests: Array.isArray(container.manifests) ? container.manifests : [],
+          };
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Error loading portal ops state:', err);
+  }
+  return { retentions: [], manifests: [] };
+}
+
+export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return;
+
+  const payload = {
+    id: PORTAL_OPS_ROW_ID,
+    client: 'SYSTEM_PORTAL_OPS',
+    company: 'JRS CARGO',
+    weight: '0 lbs',
+    status: 'Eliminado',
+    history: [
+      {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        retentions: (state.retentions || []).slice(0, 300),
+        manifests: (state.manifests || []).slice(0, 200),
+      },
+    ],
+  };
+
+  const checkRes = await fetch(
+    `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_OPS_ROW_ID)}&select=id`,
+    { headers: getHeaders(), cache: 'no-store' }
+  );
+  const existing = checkRes.ok ? await checkRes.json() : [];
+
+  if (Array.isArray(existing) && existing.length > 0) {
+    await fetch(
+      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_OPS_ROW_ID)}`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify({ status: 'Eliminado', history: payload.history }),
+      }
+    );
+  } else {
+    await fetch(`${url}/rest/v1/local_inventory`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+  }
+}
+
+export async function getAllPortalPackagesForAdmin(): Promise<{
+  packages: PortalPackageItem[];
+  apiWarning?: string;
+}> {
+  const apiToken = (process.env.TRACKING_API_TOKEN || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+
+  let apiWarning: string | undefined;
+
+  const [wbPackages, localInventory] = await Promise.all([
+    (async () => {
+      if (!apiToken) {
+        apiWarning = 'TRACKING_API_TOKEN no está configurado en el servidor.';
+        return [];
+      }
+      try {
+        const res = await fetch(`${apiBase}/packages`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+        if (!res.ok) {
+          apiWarning = `La API externa respondió con estado ${res.status}.`;
+          return [];
+        }
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      } catch {
+        apiWarning = 'No fue posible conectar con la API externa en este momento.';
+        return [];
+      }
+    })(),
+    getInventory().catch(() => []),
+  ]);
+
+  const extractDate = (obj: Record<string, unknown>): string => {
+    for (const k of [
+      'updatedAt',
+      'createdAt',
+      'receivedAt',
+      'entryDate',
+      'date',
+      'fecha',
+      'updated_at',
+      'created_at',
+      'received_date',
+    ]) {
+      const v = obj[k];
+      if (typeof v === 'string' && v.trim() && !Number.isNaN(Date.parse(v.trim()))) {
+        return v.trim();
+      }
+    }
+    return '';
+  };
+
+  const byTracking = new Map<string, PortalPackageItem>();
+
+  for (const pkg of wbPackages as Array<Record<string, unknown>>) {
+    const trk = String(pkg.trackingNumber || '').trim();
+    if (!trk) continue;
+    const statusInfo = classifyPackageStatus(null, String(pkg.status || pkg.lastStatus || ''));
+    const originRaw = String(pkg.originWarehouse || pkg.originCountry || pkg.origin || 'Miami');
+    const weightVal = pkg.weight !== undefined && pkg.weight !== null ? String(pkg.weight) : '—';
+    const weightUnit = String(pkg.weightUnit || 'lb');
+
+    byTracking.set(trk.toUpperCase(), {
+      trackingNumber: trk,
+      clientName: String(pkg.clientName || pkg.consignatario || 'Sin cliente').trim(),
+      clientCode: String(pkg.clientCode || '').trim(),
+      description: String(pkg.description || 'Paquete internacional').trim(),
+      weight: weightVal,
+      weightUnit,
+      originWarehouse: originRaw,
+      serviceType: detectPackageServiceType(
+        originRaw,
+        String(pkg.description || ''),
+        String(pkg.serviceType || pkg.service || ''),
+        weightUnit
+      ),
+      manifestCode: pkg.manifestCode ? String(pkg.manifestCode) : undefined,
+      manifestAwb: pkg.manifestAwb ? String(pkg.manifestAwb) : undefined,
+      statusKey: statusInfo.key,
+      statusLabel: statusInfo.label,
+      updatedAt: extractDate(pkg),
+      source: 'worldbox',
+    });
+  }
+
+  for (const item of (localInventory || []) as Array<Record<string, unknown>>) {
+    const status = String(item.status || '');
+    if (status === 'Eliminado') continue;
+    const trk = String(item.id || '').trim();
+    if (!trk || trk.startsWith('__JRS_')) continue;
+
+    const existing = byTracking.get(trk.toUpperCase());
+    const statusInfo = classifyPackageStatus(status, null);
+    const localDate = extractDate(item);
+
+    if (existing) {
+      existing.statusKey = statusInfo.key;
+      existing.statusLabel = statusInfo.label;
+      existing.source = 'ambos';
+      existing.updatedAt = localDate || existing.updatedAt;
+    } else {
+      byTracking.set(trk.toUpperCase(), {
+        trackingNumber: trk,
+        clientName: String(item.client || 'Sin cliente').trim(),
+        description: String(item.notes || 'Paquete en Bodega CR').trim(),
+        weight: String(item.weight || '—'),
+        weightUnit: '',
+        originWarehouse: 'Bodega CR',
+        serviceType: detectPackageServiceType(String(item.company || ''), String(item.notes || ''), '', String(item.weight || '')),
+        statusKey: statusInfo.key,
+        statusLabel: statusInfo.label,
+        updatedAt: localDate,
+        source: 'bodega_cr',
+      });
+    }
+  }
+
+  const list = Array.from(byTracking.values()).sort((a, b) => {
+    const ta = Date.parse(a.updatedAt || '') || 0;
+    const tb = Date.parse(b.updatedAt || '') || 0;
+    return tb - ta;
+  });
 
   return { packages: list, apiWarning };
 }

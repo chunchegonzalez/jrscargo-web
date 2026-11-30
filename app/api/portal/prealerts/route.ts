@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getPortalClientFromRequest, PortalPrealert } from '@/lib/portal-auth';
+import { getPortalClientFromRequest, PORTAL_ADMIN_EMAIL, PortalPrealert } from '@/lib/portal-auth';
 import { loadPortalPrealerts, savePortalPrealerts } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
+
+function isAdminSession(client: { role?: string; email: string }): boolean {
+  return client.role === 'admin' || client.email.toLowerCase() === PORTAL_ADMIN_EMAIL;
+}
 
 export async function GET(request: Request) {
   try {
@@ -15,11 +19,14 @@ export async function GET(request: Request) {
     }
 
     const all = await loadPortalPrealerts();
-    const mine = all.filter(
-      p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()
-    );
+    const isAdmin = isAdminSession(client);
+    const list = isAdmin
+      ? all
+      : all.filter(
+          p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()
+        );
 
-    return NextResponse.json({ success: true, prealerts: mine });
+    return NextResponse.json({ success: true, prealerts: list, isAdmin });
   } catch (err) {
     console.error('GET /api/portal/prealerts error:', err);
     return NextResponse.json(
@@ -128,9 +135,11 @@ export async function DELETE(request: Request) {
 
     const all = await loadPortalPrealerts();
     const target = all.find(p => p.id === id);
+    const isAdmin = isAdminSession(client);
     if (
       !target ||
-      (target.clientId !== client.clientId &&
+      (!isAdmin &&
+        target.clientId !== client.clientId &&
         target.clientEmail.toLowerCase() !== client.email.toLowerCase())
     ) {
       return NextResponse.json({ success: false, error: 'Prealerta no encontrada.' }, { status: 404 });
@@ -144,6 +153,52 @@ export async function DELETE(request: Request) {
     console.error('DELETE /api/portal/prealerts error:', err);
     return NextResponse.json(
       { success: false, error: 'No se pudo eliminar la prealerta.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const client = await getPortalClientFromRequest(request);
+    if (!client) {
+      return NextResponse.json(
+        { success: false, error: 'Sesión requerida.' },
+        { status: 401 }
+      );
+    }
+    if (!isAdminSession(client)) {
+      return NextResponse.json(
+        { success: false, error: 'Solo administradores pueden actualizar el estado de prealertas.' },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const id = String(body.id || '').trim();
+    const status = body.status as PortalPrealert['status'];
+
+    if (!id || !['Registrada', 'Recibida en Bodega', 'Cancelada'].includes(status)) {
+      return NextResponse.json(
+        { success: false, error: 'ID o estado de prealerta inválido.' },
+        { status: 400 }
+      );
+    }
+
+    const all = await loadPortalPrealerts();
+    const idx = all.findIndex(p => p.id === id);
+    if (idx === -1) {
+      return NextResponse.json({ success: false, error: 'Prealerta no encontrada.' }, { status: 404 });
+    }
+
+    all[idx] = { ...all[idx], status };
+    await savePortalPrealerts(all);
+
+    return NextResponse.json({ success: true, prealert: all[idx], prealerts: all });
+  } catch (err) {
+    console.error('PATCH /api/portal/prealerts error:', err);
+    return NextResponse.json(
+      { success: false, error: 'No se pudo actualizar la prealerta.' },
       { status: 500 }
     );
   }

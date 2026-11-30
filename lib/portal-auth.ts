@@ -7,12 +7,17 @@ export const CLIENT_IDLE_TIMEOUT_MS = CLIENT_SESSION_MAX_AGE * 1000;
 
 export const PORTAL_ACCOUNTS_ROW_ID = '__JRS_PORTAL_ACCOUNTS_STATE__';
 export const PORTAL_PREALERTS_ROW_ID = '__JRS_PORTAL_PREALERTS_STATE__';
+export const PORTAL_OPS_ROW_ID = '__JRS_PORTAL_OPS_STATE__';
+export const PORTAL_ADMIN_EMAIL = 'info@jrscargocr.com';
+
+export type PortalRole = 'client' | 'admin';
 
 export interface PortalClientSession {
   clientId: string;
   email: string;
   name: string;
   lockerCode: string;
+  role?: PortalRole;
   iat?: number;
   exp?: number;
 }
@@ -23,9 +28,39 @@ export interface PortalClientAccount {
   name: string;
   phone?: string;
   lockerCode: string;
+  role?: PortalRole;
   passwordHash: string;
   activatedAtIso: string;
   lastLoginAtIso?: string;
+}
+
+export interface PortalRetention {
+  id: string;
+  trackingNumber: string;
+  clientName: string;
+  serviceType: 'Aéreo' | 'Marítimo';
+  reason: string;
+  notes?: string;
+  status: 'Retenido' | 'Liberado';
+  createdAtIso: string;
+  releasedAtIso?: string;
+}
+
+export interface PortalManifest {
+  id: string;
+  code: string;
+  awb?: string;
+  serviceType: 'Aéreo' | 'Marítimo';
+  origin: 'Miami' | 'Madrid' | 'China';
+  status: 'En tránsito' | 'En aduana' | 'Recibido CR' | 'Cerrado';
+  packageCount: number;
+  notes?: string;
+  createdAtIso: string;
+}
+
+export interface PortalOpsState {
+  retentions: PortalRetention[];
+  manifests: PortalManifest[];
 }
 
 export interface PortalAuthToken {
@@ -141,6 +176,7 @@ export async function createClientSignedCookie(
     email: client.email,
     name: client.name,
     lockerCode: client.lockerCode,
+    role: client.role || (client.email.toLowerCase() === PORTAL_ADMIN_EMAIL ? 'admin' : 'client'),
     iat: now,
     exp: now + CLIENT_SESSION_MAX_AGE,
   };
