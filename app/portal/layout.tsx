@@ -211,11 +211,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         <div className="mx-3 mt-4 p-3 rounded-xl bg-white/[0.06] border border-white/10">
           <p className="text-xs font-bold text-white truncate">{client?.name || 'Cargando...'}</p>
           <p className="text-[11px] text-slate-300 truncate mt-0.5">{client?.email || ''}</p>
-          {client?.name && (
-            <span className="mt-2 inline-flex items-center px-2 py-0.5 rounded-md bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FACC15] text-[10.5px] font-mono font-bold truncate max-w-full">
-              JRS CARGO {client.name}
-            </span>
-          )}
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">

@@ -133,17 +133,11 @@ export default function PortalDireccionesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Mis Direcciones de Casillero</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Usa exactamente estos datos al realizar tus compras en Miami, China o Madrid.
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0B2737] text-white text-xs font-semibold shadow-2xs w-fit">
-          <span className="text-slate-300">Tu casillero:</span>
-          <span className="font-mono font-bold text-[#FACC15]">{clientDisplayName}</span>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Mis Direcciones de Casillero</h1>
+        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          Usa exactamente estos datos al realizar tus compras en Miami, China o Madrid.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
