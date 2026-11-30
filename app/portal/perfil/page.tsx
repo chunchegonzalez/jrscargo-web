@@ -104,8 +104,10 @@ export default function PortalPerfilPage() {
               <p className="font-semibold text-slate-800 mt-0.5">{client?.email || '—'}</p>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-              <p className="text-[10.5px] font-bold uppercase text-slate-400">Código de casillero</p>
-              <p className="font-mono font-bold text-[#0B2737] mt-0.5">{client?.lockerCode || '—'}</p>
+              <p className="text-[10.5px] font-bold uppercase text-slate-400">Nombre de casillero</p>
+              <p className="font-mono font-bold text-[#0B2737] mt-0.5">
+                {client?.name ? `JRS CARGO ${client.name}` : '—'}
+              </p>
             </div>
           </div>
 
