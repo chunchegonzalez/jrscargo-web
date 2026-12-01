@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 const SITE = 'https://www.jrscargocr.com';
-const REGISTER_URL = 'https://worldboxcr.com/jrscargo/register';
+const REGISTER_URL = '/portal/registro';
 
 export const metadata: Metadata = {
   title: 'JRS CARGO CR - Casillero',

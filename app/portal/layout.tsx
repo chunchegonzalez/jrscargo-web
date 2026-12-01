@@ -21,6 +21,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { CLIENT_IDLE_TIMEOUT_MS, isPortalAdminSession } from '@/lib/portal-auth';
+import { useLanguage } from '@/context/LanguageContext';
 
 type PortalClient = {
   clientId: string;
@@ -35,35 +36,44 @@ const PUBLIC_PATHS = ['/portal/login', '/portal/registro', '/portal/activar', '/
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { language, setLanguage } = useLanguage();
+  const isEn = language === 'en';
   const isPublicPage = PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
 
   const [client, setClient] = useState<PortalClient | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [greeting, setGreeting] = useState('Buenos días');
+  const [greetingHour, setGreetingHour] = useState<number>(10);
 
   useEffect(() => {
-    const computeGreeting = () => {
+    const computeHour = () => {
       try {
         const hourStr = new Intl.DateTimeFormat('en-US', {
           timeZone: 'America/Costa_Rica',
           hour: '2-digit',
           hour12: false,
         }).format(new Date());
-        const hour = parseInt(hourStr, 10);
-        if (hour >= 5 && hour < 12) return 'Buenos días';
-        if (hour >= 12 && hour < 18) return 'Buenas tardes';
-        return 'Buenas noches';
+        return parseInt(hourStr, 10);
       } catch {
-        const h = new Date().getHours();
-        if (h >= 5 && h < 12) return 'Buenos días';
-        if (h >= 12 && h < 18) return 'Buenas tardes';
-        return 'Buenas noches';
+        return new Date().getHours();
       }
     };
-    setGreeting(computeGreeting());
-    const id = setInterval(() => setGreeting(computeGreeting()), 5 * 60 * 1000);
+    setGreetingHour(computeHour());
+    const id = setInterval(() => setGreetingHour(computeHour()), 5 * 60 * 1000);
     return () => clearInterval(id);
   }, []);
+
+  const greeting =
+    greetingHour >= 5 && greetingHour < 12
+      ? isEn
+        ? 'Good morning'
+        : 'Buenos días'
+      : greetingHour >= 12 && greetingHour < 18
+      ? isEn
+        ? 'Good afternoon'
+        : 'Buenas tardes'
+      : isEn
+      ? 'Good evening'
+      : 'Buenas noches';
 
   useEffect(() => {
     setMobileOpen(false);
@@ -194,19 +204,19 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const isAdmin = isPortalAdminSession(client);
 
   const clientNavItems = [
-    { href: '/portal', label: 'Inicio', icon: Home, exact: true },
-    { href: '/portal/paquetes', label: 'Mis paquetes', icon: Package, exact: false },
-    { href: '/portal/rastreo', label: 'Rastreo', icon: MapPin, exact: false },
-    { href: '/portal/prealertas', label: 'Prealertas', icon: Bell, exact: false },
-    { href: '/portal/direcciones', label: 'Mis direcciones', icon: Building2, exact: false },
-    { href: '/portal/perfil', label: 'Mi perfil', icon: User, exact: false },
+    { href: '/portal', label: isEn ? 'Home' : 'Inicio', icon: Home, exact: true },
+    { href: '/portal/paquetes', label: isEn ? 'My Packages' : 'Mis paquetes', icon: Package, exact: false },
+    { href: '/portal/rastreo', label: isEn ? 'Tracking' : 'Rastreo', icon: MapPin, exact: false },
+    { href: '/portal/prealertas', label: isEn ? 'Pre-alerts' : 'Prealertas', icon: Bell, exact: false },
+    { href: '/portal/direcciones', label: isEn ? 'My Addresses' : 'Mis direcciones', icon: Building2, exact: false },
+    { href: '/portal/perfil', label: isEn ? 'My Profile' : 'Mi perfil', icon: User, exact: false },
   ];
 
   const adminNavItems = [
-    { href: '/portal', label: 'Resumen y Estadísticas', icon: Home, exact: true },
-    { href: '/portal/transito', label: 'Tránsito (Aéreo / Marítimo)', icon: Plane, exact: false },
-    { href: '/portal/prealertas', label: 'Prealertas de Clientes', icon: Bell, exact: false },
-    { href: '/portal/clientes', label: 'Clientes y Solicitudes', icon: Users, exact: false },
+    { href: '/portal', label: isEn ? 'Overview & Stats' : 'Resumen y Estadísticas', icon: Home, exact: true },
+    { href: '/portal/transito', label: isEn ? 'In Transit (Air / Ocean)' : 'Tránsito (Aéreo / Marítimo)', icon: Plane, exact: false },
+    { href: '/portal/prealertas', label: isEn ? 'Client Pre-alerts' : 'Prealertas de Clientes', icon: Bell, exact: false },
+    { href: '/portal/clientes', label: isEn ? 'Clients & Requests' : 'Clientes y Solicitudes', icon: Users, exact: false },
   ];
 
   return (
@@ -240,12 +250,18 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                         : 'bg-white/15 text-slate-200'
                     }`}
                   >
-                    {isAdmin ? 'Admin' : 'Cliente'}
+                    {isAdmin ? 'Admin' : isEn ? 'Client' : 'Cliente'}
                   </span>
                 )}
               </div>
               <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#FACC15] mt-1">
-                {isAdmin ? 'Portal Administrativo' : 'Portal Clientes'}
+                {isAdmin
+                  ? isEn
+                    ? 'Admin Portal'
+                    : 'Portal Administrativo'
+                  : isEn
+                  ? 'Client Portal'
+                  : 'Portal Clientes'}
               </p>
             </div>
           </Link>
@@ -317,7 +333,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                     size={16}
                     className={pathname.startsWith('/portal/estado-cuenta') ? 'text-[#FACC15]' : 'text-slate-400'}
                   />
-                  <span>Mi estado de cuenta</span>
+                  <span>{isEn ? 'My Account Statement' : 'Mi estado de cuenta'}</span>
                 </Link>
               )}
             </>
@@ -333,7 +349,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/[0.06] transition-colors"
             >
               <MessageCircle size={15} />
-              <span>Soporte WhatsApp</span>
+              <span>{isEn ? 'WhatsApp Support' : 'Soporte WhatsApp'}</span>
             </a>
           )}
           <button
@@ -342,7 +358,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-300 hover:bg-red-500/15 transition-colors cursor-pointer"
           >
             <LogOut size={15} />
-            <span>Cerrar Sesión</span>
+            <span>{isEn ? 'Sign Out' : 'Cerrar Sesión'}</span>
           </button>
         </div>
       </aside>
@@ -362,7 +378,13 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <p className="text-[11px] sm:text-xs font-semibold text-slate-400 leading-none">
-                  {isAdmin ? 'Portal Administrativo' : 'Portal de Clientes'}
+                  {isAdmin
+                    ? isEn
+                      ? 'Admin Portal'
+                      : 'Portal Administrativo'
+                    : isEn
+                    ? 'Client Portal'
+                    : 'Portal de Clientes'}
                 </p>
                 {client && (
                   <span
@@ -373,7 +395,13 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                     }`}
                   >
                     {isAdmin && <ShieldCheck size={10} />}
-                    {isAdmin ? 'Administrador' : 'Cliente'}
+                    {isAdmin
+                      ? isEn
+                        ? 'Administrator'
+                        : 'Administrador'
+                      : isEn
+                      ? 'Client'
+                      : 'Cliente'}
                   </span>
                 )}
               </div>
@@ -386,14 +414,38 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Selector de idioma ES / EN sincronizado con jrscargocr.com */}
+            <div className="inline-flex items-center bg-slate-100 rounded-full p-0.5 border border-slate-200 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setLanguage('es')}
+                className={`px-2 py-1 rounded-full transition-colors cursor-pointer ${
+                  language === 'es' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-[#0B2737]'
+                }`}
+                title="Español"
+              >
+                ES
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-2 py-1 rounded-full transition-colors cursor-pointer ${
+                  language === 'en' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-[#0B2737]'
+                }`}
+                title="English"
+              >
+                EN
+              </button>
+            </div>
+
             {isAdmin ? (
               <Link
                 href="/portal/clientes"
                 className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Users size={13} className="text-[#FACC15]" />
-                <span className="hidden sm:inline">Clientes y Solicitudes</span>
-                <span className="sm:hidden">Clientes</span>
+                <span className="hidden sm:inline">{isEn ? 'Clients & Requests' : 'Clientes y Solicitudes'}</span>
+                <span className="sm:hidden">{isEn ? 'Clients' : 'Clientes'}</span>
               </Link>
             ) : (
               <Link
@@ -401,8 +453,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Bell size={13} className="text-[#FACC15]" />
-                <span className="hidden sm:inline">Nueva prealerta</span>
-                <span className="sm:hidden">Prealertar</span>
+                <span className="hidden sm:inline">{isEn ? 'New Pre-alert' : 'Nueva prealerta'}</span>
+                <span className="sm:hidden">{isEn ? 'Pre-alert' : 'Prealertar'}</span>
               </Link>
             )}
           </div>

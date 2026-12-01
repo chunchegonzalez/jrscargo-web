@@ -441,7 +441,7 @@ export default function HowItWorks() {
               {/* Derecha: Botones "Crear casillero" y "Calcular mi envío" */}
               <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full lg:w-auto shrink-0">
                 <a
-                  href="https://worldboxcr.com/jrscargo/register"
+                  href="/portal/registro"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto h-10 px-5 rounded-xl bg-gradient-to-r from-[#FFC44D] to-[#FFB020] hover:brightness-105 text-[#0B2737] font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98]"

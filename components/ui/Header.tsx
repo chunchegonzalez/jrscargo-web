@@ -279,21 +279,17 @@ export default function Header() {
             </div>
 
             {/* Iniciar sesión */}
-            <a
-              href="https://worldboxcr.com/jrscargo/login"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/portal/login"
               className="inline-flex items-center gap-2 px-3.5 py-2 text-[14px] font-bold text-slate-700 hover:text-brand-blue rounded-full hover:bg-slate-100/70 transition-colors"
             >
               <UserCircle size={19} className="text-slate-500" />
               <span>{t.nav.login}</span>
-            </a>
+            </Link>
 
             {/* Crear mi casillero */}
-            <a
-              href="https://worldboxcr.com/jrscargo/register"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/portal/registro"
               className="relative group inline-flex items-center gap-2 bg-brand-blue hover:bg-[#0c2f42] text-white font-bold text-[14px] px-5 py-2.5 rounded-full shadow-sm hover:shadow transition-all"
             >
               {isHalloween && (
@@ -303,7 +299,7 @@ export default function Header() {
               )}
               <PackageOpen size={18} className="text-brand-yellow" />
               <span>{t.nav.register}</span>
-            </a>
+            </Link>
           </div>
 
           {/* Mobile Right Controls */}
@@ -405,26 +401,18 @@ export default function Header() {
 
               {/* Action Buttons in Mobile Drawer */}
               <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                <a
-                  href="https://worldboxcr.com/jrscargo/login"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    setTimeout(() => setIsMobileMenuOpen(false), 200);
-                  }}
+                <Link
+                  href="/portal/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
                   className="flex items-center justify-center gap-2 w-full py-3 px-4 text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-xl transition-colors cursor-pointer select-none"
                 >
                   <UserCircle size={19} className="text-slate-600" />
                   <span>{t.nav.login}</span>
-                </a>
+                </Link>
 
-                <a
-                  href="https://worldboxcr.com/jrscargo/register"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    setTimeout(() => setIsMobileMenuOpen(false), 200);
-                  }}
+                <Link
+                  href="/portal/registro"
+                  onClick={() => setIsMobileMenuOpen(false)}
                   className="relative group flex items-center justify-center gap-2 w-full py-3.5 px-4 text-sm font-bold text-white bg-brand-blue hover:bg-[#0c2f42] active:bg-[#092230] rounded-xl shadow-md transition-colors cursor-pointer select-none"
                 >
                   {isHalloween && (
@@ -434,7 +422,7 @@ export default function Header() {
                   )}
                   <PackageOpen size={19} className="text-brand-yellow" />
                   <span>{t.nav.register}</span>
-                </a>
+                </Link>
 
                 {/* Direct WhatsApp help link */}
                 <a

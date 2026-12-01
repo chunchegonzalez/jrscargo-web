@@ -640,13 +640,11 @@ export default function ChatBotWidget() {
           }
 
           // Highlight locker creation link
-          if (line.includes('worldboxcr.com/jrscargo/register')) {
+          if (line.includes('jrscargocr.com/portal/registro') || line.includes('worldboxcr.com/jrscargo/register')) {
             return (
               <div key={idx} className="my-2">
                 <a
-                  href="https://worldboxcr.com/jrscargo/register"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/portal/registro"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-yellow text-brand-blue font-bold rounded-xl text-xs hover:bg-brand-yellow/90 transition-transform active:scale-95 shadow-sm"
                 >
                   <ExternalLink size={14} /> {t.footer.createLocker}

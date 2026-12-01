@@ -265,7 +265,7 @@ export default function PrimeBigDealPopup() {
 
             {/* Botón Secundario: Abrir mi casillero gratis */}
             <a
-              href="https://worldboxcr.com/jrscargo/register"
+              href="/portal/registro"
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleClose}

@@ -18,6 +18,7 @@ import {
   UserCheck,
   PauseCircle,
 } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 type PrealertStatus = 'Registrada' | 'Procesada' | 'Recibida en Bodega' | 'Cancelada';
 type PrealertServiceType = 'Aéreo' | 'Marítimo';
@@ -45,6 +46,8 @@ type Prealert = {
 };
 
 export default function PortalPrealertasPage() {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [prealerts, setPrealerts] = useState<Prealert[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -227,11 +230,15 @@ export default function PortalPrealertasPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">
-            {isAdmin ? 'Prealertas de Clientes' : 'Prealertas'}
+            {isAdmin ? (isEn ? 'Client Pre-alerts' : 'Prealertas de Clientes') : isEn ? 'Pre-alerts' : 'Prealertas'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             {isAdmin
-              ? 'Vista administrativa: revisa las prealertas registradas por todos los clientes, descarga facturas y actualiza su estado.'
+              ? isEn
+                ? 'Admin view: review pre-alerts submitted by all clients, download invoices, and update status.'
+                : 'Vista administrativa: revisa las prealertas registradas por todos los clientes, descarga facturas y actualiza su estado.'
+              : isEn
+              ? 'Register your purchases before they arrive at our warehouses to speed up processing.'
               : 'Registra tus compras antes de que lleguen a nuestras bodegas para agilizar el procesamiento.'}
           </p>
         </div>
@@ -242,7 +249,7 @@ export default function PortalPrealertasPage() {
           className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          <span>Actualizar</span>
+          <span>{isEn ? 'Refresh' : 'Actualizar'}</span>
         </button>
       </div>
 
@@ -297,70 +304,70 @@ export default function PortalPrealertasPage() {
         >
         <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
           <Bell size={16} className="text-amber-500" />
-          Nueva prealerta de paquete
+          {isEn ? 'New package pre-alert' : 'Nueva prealerta de paquete'}
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Número de tracking *
+              {isEn ? 'Tracking number *' : 'Número de tracking *'}
             </label>
             <input
               type="text"
               required
               value={trackingNumber}
               onChange={e => setTrackingNumber(e.target.value)}
-              placeholder="Ej: 1Z999AA10123456784"
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              placeholder={isEn ? 'e.g. 1Z999AA10123456784' : 'Ej: 1Z999AA10123456784'}
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm font-mono font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Tienda o proveedor *
+              {isEn ? 'Store / Vendor *' : 'Tienda o proveedor *'}
             </label>
             <input
               type="text"
               required
               value={storeName}
               onChange={e => setStoreName(e.target.value)}
-              placeholder="Ej: Amazon, SHEIN, eBay..."
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              placeholder={isEn ? 'e.g. Amazon, SHEIN, eBay...' : 'Ej: Amazon, SHEIN, eBay...'}
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Bodega de destino *
+              {isEn ? 'Destination warehouse *' : 'Bodega de destino *'}
             </label>
             <select
               value={warehouse}
               onChange={e => setWarehouse(e.target.value as 'Miami' | 'Madrid' | 'China')}
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             >
               <option value="Miami">Miami (USA)</option>
-              <option value="Madrid">Madrid (España)</option>
+              <option value="Madrid">{isEn ? 'Madrid (Spain)' : 'Madrid (España)'}</option>
               <option value="China">China</option>
             </select>
           </div>
 
           <div className="sm:col-span-2 lg:col-span-1">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Descripción del contenido *
+              {isEn ? 'Content description *' : 'Descripción del contenido *'}
             </label>
             <input
               type="text"
               required
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="Ej: Ropa deportiva, audífonos..."
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              placeholder={isEn ? 'e.g. Sportswear, headphones...' : 'Ej: Ropa deportiva, audífonos...'}
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Valor declarado (USD) *
+              {isEn ? 'Declared value (USD) *' : 'Valor declarado (USD) *'}
             </label>
             <input
               type="number"
@@ -370,13 +377,13 @@ export default function PortalPrealertasPage() {
               value={declaredValueUsd}
               onChange={e => setDeclaredValueUsd(e.target.value)}
               placeholder="0.00"
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Peso estimado (lb)
+              {isEn ? 'Estimated weight (lb)' : 'Peso estimado (lb)'}
             </label>
             <input
               type="number"
@@ -384,14 +391,14 @@ export default function PortalPrealertasPage() {
               min="0"
               value={estimatedWeightLbs}
               onChange={e => setEstimatedWeightLbs(e.target.value)}
-              placeholder="Opcional"
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              placeholder={isEn ? 'Optional' : 'Opcional'}
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Tipo de envío *
+              {isEn ? 'Shipping method *' : 'Tipo de envío *'}
             </label>
             <div className="grid grid-cols-2 gap-1 p-1 h-10 rounded-xl bg-slate-100 border border-slate-200">
               {(['Aéreo', 'Marítimo'] as const).map(opt => {
@@ -412,7 +419,7 @@ export default function PortalPrealertasPage() {
                     ) : (
                       <Ship size={13} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
                     )}
-                    <span>{opt}</span>
+                    <span>{opt === 'Aéreo' ? (isEn ? 'Air' : 'Aéreo') : isEn ? 'Maritime' : 'Marítimo'}</span>
                   </button>
                 );
               })}
@@ -421,15 +428,17 @@ export default function PortalPrealertasPage() {
 
           <div className="sm:col-span-2">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-              Otro consignatario
+              {isEn ? 'Other consignee' : 'Otro consignatario'}
             </label>
             <input
               type="text"
               value={otherConsignee}
               onChange={e => setOtherConsignee(e.target.value)}
-              placeholder="Opcional, si va a nombre de otra persona"
+              placeholder={
+                isEn ? 'Optional, if addressed to another person' : 'Opcional, si va a nombre de otra persona'
+              }
               maxLength={120}
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
         </div>
@@ -457,15 +466,19 @@ export default function PortalPrealertasPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#0B2737]">
-                  Retener Paquete
+                  {isEn ? 'Hold Package' : 'Retener Paquete'}
                 </span>
                 <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">
-                  Opcional
+                  {isEn ? 'Optional' : 'Opcional'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
                 {holdPackage
-                  ? 'Activado: mantendremos este paquete retenido en bodega hasta que nos indiques despacharlo.'
+                  ? isEn
+                    ? 'Enabled: we will hold this package at the warehouse until you ask us to dispatch it.'
+                    : 'Activado: mantendremos este paquete retenido en bodega hasta que nos indiques despacharlo.'
+                  : isEn
+                  ? 'Enable this option if you want us to hold the package at the warehouse before shipping to Costa Rica.'
                   : 'Activa esta opción si deseas retener el paquete en bodega antes de enviarlo hacia Costa Rica.'}
               </p>
             </div>
@@ -484,7 +497,13 @@ export default function PortalPrealertasPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <label className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
             <Upload size={14} className="text-[#12435E]" />
-            <span>{invoiceFileName ? `Factura: ${invoiceFileName}` : 'Adjuntar factura (PDF o imagen, opcional)'}</span>
+            <span>
+              {invoiceFileName
+                ? `${isEn ? 'Invoice' : 'Factura'}: ${invoiceFileName}`
+                : isEn
+                ? 'Attach invoice (PDF or image, optional)'
+                : 'Adjuntar factura (PDF o imagen, opcional)'}
+            </span>
             <input
               type="file"
               accept="application/pdf,image/png,image/jpeg,image/webp"
@@ -499,7 +518,15 @@ export default function PortalPrealertasPage() {
             className="h-10 px-5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
           >
             <Plus size={15} className="text-[#FACC15]" />
-            <span>{submitting ? 'Registrando...' : 'Registrar Prealerta'}</span>
+            <span>
+              {submitting
+                ? isEn
+                  ? 'Submitting...'
+                  : 'Registrando...'
+                : isEn
+                ? 'Register Pre-alert'
+                : 'Registrar Prealerta'}
+            </span>
           </button>
         </div>
 

@@ -24,6 +24,7 @@ import {
   ChevronUp,
   ArrowUpDown,
 } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 type PackageItem = {
   trackingNumber: string;
@@ -97,6 +98,8 @@ function formatFullDate(iso?: string): string {
 }
 
 export default function PortalPaquetesPage() {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -300,11 +303,15 @@ export default function PortalPaquetesPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#0B2737] tracking-tight">
-            {isAdmin ? 'Todos los Paquetes' : 'Mis Paquetes'}
+            {isAdmin ? (isEn ? 'All Packages' : 'Todos los Paquetes') : isEn ? 'My Packages' : 'Mis Paquetes'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             {isAdmin
-              ? 'Vista administrativa completa con todos los paquetes registrados en Worldbox.'
+              ? isEn
+                ? 'Full admin view of all registered packages.'
+                : 'Vista administrativa completa con todos los paquetes registrados en Worldbox.'
+              : isEn
+              ? 'View your shipments, filter by date or shipping type, and tap any package for details.'
               : 'Consulta tus envíos, filtra por fecha o modalidad y toca cualquier paquete para ver su detalle.'}
           </p>
         </div>
@@ -316,7 +323,7 @@ export default function PortalPaquetesPage() {
             className="h-9 px-3.5 rounded-xl bg-white border border-slate-200/90 text-slate-700 hover:border-[#0B2737]/40 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer transition-colors"
           >
             <Download size={13} />
-            <span>Exportar CSV</span>
+            <span>{isEn ? 'Export CSV' : 'Exportar CSV'}</span>
           </button>
 
           <button
@@ -325,7 +332,7 @@ export default function PortalPaquetesPage() {
             className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin text-[#FACC15]' : 'text-[#FACC15]'} />
-            <span>Actualizar</span>
+            <span>{isEn ? 'Refresh' : 'Actualizar'}</span>
           </button>
         </div>
       </div>
@@ -343,16 +350,16 @@ export default function PortalPaquetesPage() {
         <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 overflow-x-auto">
           {(isAdmin
             ? [
-                { id: 'todos', label: 'Todos', count: packages.length },
-                { id: 'bodega_origen', label: 'En Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
-                { id: 'en_transito', label: 'En Tránsito a CR', count: packages.filter(p => p.statusKey === 'en_transito').length },
+                { id: 'todos', label: isEn ? 'All' : 'Todos', count: packages.length },
+                { id: 'bodega_origen', label: isEn ? 'Miami Warehouse' : 'En Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
+                { id: 'en_transito', label: isEn ? 'In Transit to CR' : 'En Tránsito a CR', count: packages.filter(p => p.statusKey === 'en_transito').length },
               ]
             : [
-                { id: 'todos', label: 'Todos', count: packages.length },
-                { id: 'bodega_origen', label: 'Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
-                { id: 'en_transito', label: 'En Tránsito', count: packages.filter(p => p.statusKey === 'en_transito').length },
-                { id: 'disponible', label: 'Bodega Central', count: packages.filter(p => p.statusKey === 'disponible').length },
-                { id: 'entregado', label: 'Entregados', count: packages.filter(p => p.statusKey === 'entregado').length },
+                { id: 'todos', label: isEn ? 'All' : 'Todos', count: packages.length },
+                { id: 'bodega_origen', label: isEn ? 'Miami Warehouse' : 'Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
+                { id: 'en_transito', label: isEn ? 'In Transit' : 'En Tránsito', count: packages.filter(p => p.statusKey === 'en_transito').length },
+                { id: 'disponible', label: isEn ? 'Central Warehouse' : 'Bodega Central', count: packages.filter(p => p.statusKey === 'disponible').length },
+                { id: 'entregado', label: isEn ? 'Delivered' : 'Entregados', count: packages.filter(p => p.statusKey === 'entregado').length },
               ]
           ).map(tab => {
             const active = statusFilter === tab.id;
@@ -388,7 +395,11 @@ export default function PortalPaquetesPage() {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Buscar por número de tracking, contenido o bodega..."
+              placeholder={
+                isEn
+                  ? 'Search by tracking number, contents, or warehouse...'
+                  : 'Buscar por número de tracking, contenido o bodega...'
+              }
               className="w-full h-9 pl-10 pr-3 rounded-xl bg-slate-50 border border-slate-200/90 text-base sm:text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#12435E] outline-none transition-colors"
             />
           </div>
@@ -406,7 +417,19 @@ export default function PortalPaquetesPage() {
                 >
                   {svc === 'Aéreo' && <Plane size={11} className={serviceFilter === svc ? 'text-[#FACC15]' : 'text-amber-500'} />}
                   {svc === 'Marítimo' && <Ship size={11} className={serviceFilter === svc ? 'text-[#FACC15]' : 'text-[#12435E]'} />}
-                  <span>{svc === 'all' ? 'Todos' : svc}</span>
+                  <span>
+                    {svc === 'all'
+                      ? isEn
+                        ? 'All'
+                        : 'Todos'
+                      : svc === 'Aéreo'
+                      ? isEn
+                        ? 'Air'
+                        : 'Aéreo'
+                      : isEn
+                      ? 'Maritime'
+                      : 'Marítimo'}
+                  </span>
                 </button>
               ))}
             </div>
@@ -415,10 +438,10 @@ export default function PortalPaquetesPage() {
               type="button"
               onClick={() => setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'))}
               className="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Cambiar orden por fecha"
+              title={isEn ? 'Sort by date' : 'Cambiar orden por fecha'}
             >
               <ArrowUpDown size={13} className="text-[#12435E]" />
-              <span>{sortDir === 'desc' ? 'Recientes' : 'Antiguos'}</span>
+              <span>{sortDir === 'desc' ? (isEn ? 'Newest' : 'Recientes') : isEn ? 'Oldest' : 'Antiguos'}</span>
             </button>
 
             <button
@@ -431,7 +454,7 @@ export default function PortalPaquetesPage() {
               }`}
             >
               <SlidersHorizontal size={13} className={showFilters || activeFilterCount > 0 ? 'text-[#FACC15]' : ''} />
-              <span>Fechas</span>
+              <span>{isEn ? 'Dates' : 'Fechas'}</span>
               {activeFilterCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-[#0B2737] text-[10px] font-black leading-none">
                   {activeFilterCount}
@@ -446,7 +469,7 @@ export default function PortalPaquetesPage() {
           <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
             <div>
               <label className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Fecha desde
+                {isEn ? 'From date' : 'Fecha desde'}
               </label>
               <input
                 type="date"
@@ -458,7 +481,7 @@ export default function PortalPaquetesPage() {
 
             <div>
               <label className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Fecha hasta
+                {isEn ? 'To date' : 'Fecha hasta'}
               </label>
               <input
                 type="date"
@@ -470,16 +493,16 @@ export default function PortalPaquetesPage() {
 
             <div>
               <label className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                Bodega de origen
+                {isEn ? 'Origin warehouse' : 'Bodega de origen'}
               </label>
               <select
                 value={originFilter}
                 onChange={e => setOriginFilter(e.target.value as typeof originFilter)}
                 className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 outline-none"
               >
-                <option value="all">Todas las bodegas</option>
+                <option value="all">{isEn ? 'All warehouses' : 'Todas las bodegas'}</option>
                 <option value="Miami">Miami, Florida</option>
-                <option value="Madrid">Madrid, España</option>
+                <option value="Madrid">{isEn ? 'Madrid, Spain' : 'Madrid, España'}</option>
                 <option value="China">China</option>
               </select>
             </div>
@@ -491,7 +514,7 @@ export default function PortalPaquetesPage() {
                 disabled={activeFilterCount === 0}
                 className="h-9 px-3.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Limpiar filtros
+                {isEn ? 'Clear filters' : 'Limpiar filtros'}
               </button>
             </div>
           </div>
@@ -502,11 +525,13 @@ export default function PortalPaquetesPage() {
       <div className="md:hidden space-y-2.5">
         {loading ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-xs text-slate-400">
-            Cargando paquetes...
+            {isEn ? 'Loading packages...' : 'Cargando paquetes...'}
           </div>
         ) : filtered.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-xs text-slate-400">
-            No se encontraron paquetes con los filtros seleccionados.
+            {isEn
+              ? 'No packages found matching the selected filters.'
+              : 'No se encontraron paquetes con los filtros seleccionados.'}
           </div>
         ) : (
           filtered.map(pkg => {
@@ -581,8 +606,8 @@ export default function PortalPaquetesPage() {
                   <ImageIcon size={14} className="text-slate-400" />
                 </th>
                 <th className="py-3 px-3">Tracking / Info</th>
-                <th className="py-3 px-3">Modalidad</th>
-                <th className="py-3 px-3">Peso (lbs)</th>
+                <th className="py-3 px-3">{isEn ? 'Mode' : 'Modalidad'}</th>
+                <th className="py-3 px-3">{isEn ? 'Weight (lbs)' : 'Peso (lbs)'}</th>
                 <th className="py-3 px-3">
                   <button
                     type="button"
@@ -591,7 +616,7 @@ export default function PortalPaquetesPage() {
                       sortBy === 'processedAt' ? 'text-[#0B2737]' : ''
                     }`}
                   >
-                    <span>Fecha Procesado</span>
+                    <span>{isEn ? 'Processed Date' : 'Fecha Procesado'}</span>
                     <ArrowUpDown size={11} />
                   </button>
                 </th>
@@ -603,18 +628,18 @@ export default function PortalPaquetesPage() {
                       sortBy === 'updatedAt' ? 'text-[#0B2737]' : ''
                     }`}
                   >
-                    <span>Última Modificación</span>
+                    <span>{isEn ? 'Last Updated' : 'Última Modificación'}</span>
                     <ArrowUpDown size={11} />
                   </button>
                 </th>
-                <th className="py-3 pl-3 pr-4">Estado</th>
+                <th className="py-3 pl-3 pr-4">{isEn ? 'Status' : 'Estado'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-slate-400">
-                    Cargando paquetes...
+                    {isEn ? 'Loading packages...' : 'Cargando paquetes...'}
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

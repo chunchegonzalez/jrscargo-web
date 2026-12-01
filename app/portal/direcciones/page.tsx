@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Copy, Check, MapPin, Clock, ClipboardCopy } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 type PortalClient = {
   clientId: string;
@@ -27,6 +28,8 @@ type WarehouseCard = {
 };
 
 export default function PortalDireccionesPage() {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [client, setClient] = useState<PortalClient | null>(null);
   const [copiedKey, setCopiedKey] = useState('');
 
@@ -134,9 +137,13 @@ export default function PortalDireccionesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Mis Direcciones de Casillero</h1>
+        <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">
+          {isEn ? 'My Locker Addresses' : 'Mis Direcciones de Casillero'}
+        </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Usa exactamente estos datos al realizar tus compras en Miami, China o Madrid.
+          {isEn
+            ? 'Use these exact details when shopping online for Miami, China, or Madrid.'
+            : 'Usa exactamente estos datos al realizar tus compras en Miami, China o Madrid.'}
         </p>
       </div>
 

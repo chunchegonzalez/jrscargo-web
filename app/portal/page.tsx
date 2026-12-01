@@ -27,6 +27,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import AdminOverview from './AdminOverview';
+import { useLanguage } from '@/context/LanguageContext';
 
 type PackageItem = {
   trackingNumber: string;
@@ -159,6 +160,8 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
 }
 
 export default function PortalDashboardPage() {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [clientName, setClientName] = useState('');
@@ -444,7 +447,7 @@ export default function PortalDashboardPage() {
             type="text"
             value={quickTracking}
             onChange={e => setQuickTracking(e.target.value)}
-            placeholder="Rastrear número de guía o tracking..."
+            placeholder={isEn ? 'Track package or tracking number...' : 'Rastrear número de guía o tracking...'}
             className="w-full h-11 pl-10 pr-9 rounded-xl bg-slate-50/80 focus:bg-white text-[#0B2737] font-mono font-bold text-base sm:text-sm placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#12435E]/25 transition-all"
           />
           {quickTracking && (
@@ -455,7 +458,7 @@ export default function PortalDashboardPage() {
                 setTrackingResult(null);
               }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-              title="Limpiar búsqueda"
+              title={isEn ? 'Clear search' : 'Limpiar búsqueda'}
             >
               <X size={15} />
             </button>
@@ -469,12 +472,12 @@ export default function PortalDashboardPage() {
           {trackingLoading ? (
             <>
               <RefreshCw size={14} className="animate-spin text-[#FACC15]" />
-              <span>Buscando...</span>
+              <span>{isEn ? 'Searching...' : 'Buscando...'}</span>
             </>
           ) : (
             <>
               <Search size={14} className="text-[#FACC15]" />
-              <span>Rastrear</span>
+              <span>{isEn ? 'Track' : 'Rastrear'}</span>
             </>
           )}
         </button>
@@ -558,10 +561,10 @@ export default function PortalDashboardPage() {
               const p = trackingResult.pkg!;
               const { activeStep, stepDates } = computeTrackingStep(p.statusLabel, trackingResult.timeline);
               const steps = [
-                { label: 'Bodega Origen', date: stepDates[0], icon: Package },
-                { label: 'En tránsito a CR', date: stepDates[1], icon: Plane },
-                { label: 'Bodega Central', date: stepDates[2], icon: Truck },
-                { label: 'Entregado', date: stepDates[3], icon: CheckCircle2 },
+                { label: isEn ? 'Origin Warehouse' : 'Bodega Origen', date: stepDates[0], icon: Package },
+                { label: isEn ? 'In Transit to CR' : 'En tránsito a CR', date: stepDates[1], icon: Plane },
+                { label: isEn ? 'CR Central Warehouse' : 'Bodega Central', date: stepDates[2], icon: Truck },
+                { label: isEn ? 'Delivered' : 'Entregado', date: stepDates[3], icon: CheckCircle2 },
               ];
               const progressPct = Math.round((activeStep / (steps.length - 1)) * 100);
               const weightNum = parseFloat(String(p.weight));
@@ -587,7 +590,7 @@ export default function PortalDashboardPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                          Número de Tracking
+                          {isEn ? 'Tracking Number' : 'Número de Tracking'}
                         </p>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                           <p className="text-base sm:text-xl font-mono font-black text-[#0B2737] tracking-tight break-all">
@@ -597,17 +600,17 @@ export default function PortalDashboardPage() {
                             type="button"
                             onClick={() => handleCopyTracking(p.tracking)}
                             className="h-7 px-2 rounded-lg border border-slate-200 hover:border-[#0B2737] text-slate-500 hover:text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
-                            title="Copiar tracking"
+                            title={isEn ? 'Copy tracking' : 'Copiar tracking'}
                           >
                             {copiedTracking ? (
                               <>
                                 <Check size={12} className="text-emerald-600" />
-                                <span className="text-emerald-700">Copiado</span>
+                                <span className="text-emerald-700">{isEn ? 'Copied' : 'Copiado'}</span>
                               </>
                             ) : (
                               <>
                                 <Copy size={12} />
-                                <span>Copiar</span>
+                                <span>{isEn ? 'Copy' : 'Copiar'}</span>
                               </>
                             )}
                           </button>
@@ -700,7 +703,7 @@ export default function PortalDashboardPage() {
                               <div
                                 className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
                                   isCurrent
-                                    ? 'bg-[#0B2737] text-[#FACC15] ring-[6px] ring-[#0B2737]/12 shadow-md scale-105'
+                                    ? 'bg-[#0B2737] text-[#FACC15] ring-[6px] ring-[#0B2737]/[0.12] shadow-md scale-105'
                                     : isCompleted
                                       ? 'bg-[#12435E] text-white shadow-sm'
                                       : 'bg-white text-slate-400 border-2 border-slate-200'
@@ -738,11 +741,11 @@ export default function PortalDashboardPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
                         <span>
-                          <strong className="text-[#0B2737]">Origen:</strong> {p.origin}
+                          <strong className="text-[#0B2737]">{isEn ? 'Origin:' : 'Origen:'}</strong> {p.origin}
                         </span>
                         {p.description && (
                           <span>
-                            <strong className="text-[#0B2737]">Contenido:</strong> {p.description}
+                            <strong className="text-[#0B2737]">{isEn ? 'Contents:' : 'Contenido:'}</strong> {p.description}
                           </span>
                         )}
                       </div>
@@ -752,7 +755,13 @@ export default function PortalDashboardPage() {
                         className="text-xs font-bold text-[#12435E] hover:text-[#0B2737] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>
-                          {showFullTimeline ? 'Ocultar historial' : `Ver historial (${trackingResult.timeline.length})`}
+                          {showFullTimeline
+                            ? isEn
+                              ? 'Hide history'
+                              : 'Ocultar historial'
+                            : isEn
+                            ? `View history (${trackingResult.timeline.length})`
+                            : `Ver historial (${trackingResult.timeline.length})`}
                         </span>
                         {showFullTimeline ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       </button>
@@ -806,7 +815,11 @@ export default function PortalDashboardPage() {
                                 <ImageIcon size={14} className="text-[#12435E]" />
                                 <span>
                                   {showPhotos
-                                    ? `Ocultar fotos del paquete (${p.fotos.length})`
+                                    ? isEn
+                                      ? `Hide package photos (${p.fotos.length})`
+                                      : `Ocultar fotos del paquete (${p.fotos.length})`
+                                    : isEn
+                                    ? `View package photos (${p.fotos.length})`
                                     : `Ver fotos del paquete (${p.fotos.length})`}
                                 </span>
                               </span>
@@ -866,7 +879,9 @@ export default function PortalDashboardPage() {
         >
           <div className="absolute top-0 inset-x-0 h-1 bg-[#0B2737]/80" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Recibido en Bodega</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              {isEn ? 'Received at Warehouse' : 'Recibido en Bodega'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-[#0B2737]/[0.07] text-[#0B2737] flex items-center justify-center">
               <Clock size={16} />
             </span>
@@ -874,7 +889,9 @@ export default function PortalDashboardPage() {
           <p className="text-3xl font-black text-[#0B2737] tabular-nums mt-2.5">
             {loading ? '—' : summary.bodega_origen}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Bodega Miami / origen</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            {isEn ? 'Miami / origin warehouse' : 'Bodega Miami / origen'}
+          </p>
         </Link>
 
         <Link
@@ -883,7 +900,9 @@ export default function PortalDashboardPage() {
         >
           <div className="absolute top-0 inset-x-0 h-1 bg-[#F59E0B]" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">En tránsito</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              {isEn ? 'In Transit' : 'En tránsito'}
+            </span>
             <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Plane size={16} />
             </span>
@@ -891,7 +910,9 @@ export default function PortalDashboardPage() {
           <p className="text-3xl font-black text-amber-600 tabular-nums mt-2.5">
             {loading ? '—' : summary.en_transito}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">En camino a Costa Rica</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            {isEn ? 'On the way to Costa Rica' : 'En camino a Costa Rica'}
+          </p>
         </Link>
 
         {isAdmin ? (
@@ -902,7 +923,9 @@ export default function PortalDashboardPage() {
             >
               <div className="absolute top-0 inset-x-0 h-1 bg-[#12435E]" />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Aéreos</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {isEn ? 'Air' : 'Aéreos'}
+                </span>
                 <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Plane size={16} />
                 </span>
@@ -910,7 +933,9 @@ export default function PortalDashboardPage() {
               <p className="text-3xl font-black text-[#0B2737] tabular-nums mt-2.5">
                 {loading ? '—' : summary.aereo || 0}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Bodega + Tránsito aéreo</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {isEn ? 'Warehouse + Air transit' : 'Bodega + Tránsito aéreo'}
+              </p>
             </Link>
 
             <Link
@@ -919,7 +944,9 @@ export default function PortalDashboardPage() {
             >
               <div className="absolute top-0 inset-x-0 h-1 bg-sky-600" />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Marítimos</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {isEn ? 'Maritime' : 'Marítimos'}
+                </span>
                 <span className="w-8 h-8 rounded-xl bg-sky-50 text-[#12435E] flex items-center justify-center">
                   <Ship size={16} />
                 </span>
@@ -927,7 +954,9 @@ export default function PortalDashboardPage() {
               <p className="text-3xl font-black text-[#12435E] tabular-nums mt-2.5">
                 {loading ? '—' : summary.maritimo || 0}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Bodega + Tránsito marítimo</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {isEn ? 'Warehouse + Maritime transit' : 'Bodega + Tránsito marítimo'}
+              </p>
             </Link>
           </>
         ) : (
@@ -938,7 +967,9 @@ export default function PortalDashboardPage() {
             >
               <div className="absolute top-0 inset-x-0 h-1 bg-emerald-500" />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Bodega Central CR</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {isEn ? 'CR Central Warehouse' : 'Bodega Central CR'}
+                </span>
                 <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Package size={16} />
                 </span>
@@ -946,7 +977,9 @@ export default function PortalDashboardPage() {
               <p className="text-3xl font-black text-emerald-700 tabular-nums mt-2.5">
                 {loading ? '—' : summary.disponible}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">En inventario de Costa Rica</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {isEn ? 'In Costa Rica inventory' : 'En inventario de Costa Rica'}
+              </p>
             </Link>
 
             <Link
@@ -955,7 +988,9 @@ export default function PortalDashboardPage() {
             >
               <div className="absolute top-0 inset-x-0 h-1 bg-slate-300" />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregados</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {isEn ? 'Delivered' : 'Entregados'}
+                </span>
                 <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
                   <CheckCircle2 size={16} />
                 </span>
@@ -963,7 +998,9 @@ export default function PortalDashboardPage() {
               <p className="text-3xl font-black text-slate-800 tabular-nums mt-2.5">
                 {loading ? '—' : summary.entregado}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Historial completado</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {isEn ? 'Completed deliveries' : 'Historial completado'}
+              </p>
             </Link>
           </>
         )}
@@ -973,8 +1010,14 @@ export default function PortalDashboardPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-extrabold text-[#0B2737] tracking-tight">Direcciones de Bodega</h2>
-            <p className="text-xs text-slate-500">Haz clic en cualquier dato para copiarlo al instante en tus compras en línea.</p>
+            <h2 className="text-base font-extrabold text-[#0B2737] tracking-tight">
+              {isEn ? 'Warehouse Addresses' : 'Direcciones de Bodega'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {isEn
+                ? 'Click any field to copy it instantly for your online orders.'
+                : 'Haz clic en cualquier dato para copiarlo al instante en tus compras en línea.'}
+            </p>
           </div>
         </div>
 
@@ -1010,12 +1053,12 @@ export default function PortalDashboardPage() {
                   {copiedAddrKey === `all-${wh.id}` ? (
                     <>
                       <Check size={11} className="text-emerald-300" />
-                      <span>Copiado</span>
+                      <span>{isEn ? 'Copied' : 'Copiado'}</span>
                     </>
                   ) : (
                     <>
                       <ClipboardCopy size={11} className="text-[#FACC15]" />
-                      <span>Copiar todo</span>
+                      <span>{isEn ? 'Copy all' : 'Copiar todo'}</span>
                     </>
                   )}
                 </button>

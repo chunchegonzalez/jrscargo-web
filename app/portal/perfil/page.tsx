@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 type PortalClient = {
   clientId: string;
@@ -23,6 +24,8 @@ type PortalClient = {
 };
 
 export default function PortalPerfilPage() {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [client, setClient] = useState<PortalClient | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -81,9 +84,13 @@ export default function PortalPerfilPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Perfil y Soporte</h1>
+        <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">
+          {isEn ? 'Profile & Support' : 'Perfil y Soporte'}
+        </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Información de tu cuenta, cambio de contraseña y canales directos de atención de JRS Cargo.
+          {isEn
+            ? 'Account information, password change, and direct JRS Cargo support channels.'
+            : 'Información de tu cuenta, cambio de contraseña y canales directos de atención de JRS Cargo.'}
         </p>
       </div>
 
@@ -92,19 +99,19 @@ export default function PortalPerfilPage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-sm">
           <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
             <User size={16} className="text-[#12435E]" />
-            Datos de tu cuenta
+            {isEn ? 'Account Information' : 'Datos de tu cuenta'}
           </h2>
           <div className="space-y-3 text-xs sm:text-sm">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-              <p className="text-[10.5px] font-bold uppercase text-slate-400">Nombre</p>
-              <p className="font-bold text-[#0B2737] mt-0.5">{client?.name || 'Cargando...'}</p>
+              <p className="text-[10.5px] font-bold uppercase text-slate-400">{isEn ? 'Name' : 'Nombre'}</p>
+              <p className="font-bold text-[#0B2737] mt-0.5">{client?.name || (isEn ? 'Loading...' : 'Cargando...')}</p>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-              <p className="text-[10.5px] font-bold uppercase text-slate-400">Correo electrónico</p>
+              <p className="text-[10.5px] font-bold uppercase text-slate-400">{isEn ? 'Email' : 'Correo electrónico'}</p>
               <p className="font-semibold text-slate-800 mt-0.5">{client?.email || '—'}</p>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-              <p className="text-[10.5px] font-bold uppercase text-slate-400">Nombre de casillero</p>
+              <p className="text-[10.5px] font-bold uppercase text-slate-400">{isEn ? 'Locker Name' : 'Nombre de casillero'}</p>
               <p className="font-mono font-bold text-[#0B2737] mt-0.5">
                 {client?.name ? `JRS CARGO ${client.name}` : '—'}
               </p>
@@ -120,7 +127,7 @@ export default function PortalPerfilPage() {
                 className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <FileText size={13} />
-                <span>Ver mi estado de cuenta en línea</span>
+                <span>{isEn ? 'View my online account statement' : 'Ver mi estado de cuenta en línea'}</span>
               </a>
             </div>
           )}
@@ -131,7 +138,7 @@ export default function PortalPerfilPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
               <Lock size={16} className="text-amber-500" />
-              Cambiar mi contraseña
+              {isEn ? 'Change my password' : 'Cambiar mi contraseña'}
             </h2>
             <button
               type="button"
@@ -139,14 +146,14 @@ export default function PortalPerfilPage() {
               className="text-xs font-semibold text-slate-500 hover:text-[#0B2737] inline-flex items-center gap-1 cursor-pointer"
             >
               {showPasswords ? <EyeOff size={14} /> : <Eye size={14} />}
-              <span>{showPasswords ? 'Ocultar' : 'Mostrar'}</span>
+              <span>{showPasswords ? (isEn ? 'Hide' : 'Ocultar') : isEn ? 'Show' : 'Mostrar'}</span>
             </button>
           </div>
 
           <form onSubmit={handleChangePassword} className="space-y-3">
             <div>
               <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
-                Contraseña actual
+                {isEn ? 'Current password' : 'Contraseña actual'}
               </label>
               <input
                 type={showPasswords ? 'text' : 'password'}
@@ -155,13 +162,13 @@ export default function PortalPerfilPage() {
                 value={currentPassword}
                 onChange={e => setCurrentPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
               />
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
-                Nueva contraseña (mínimo 8 caracteres)
+                {isEn ? 'New password (min. 8 characters)' : 'Nueva contraseña (mínimo 8 caracteres)'}
               </label>
               <input
                 type={showPasswords ? 'text' : 'password'}
@@ -171,13 +178,13 @@ export default function PortalPerfilPage() {
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
               />
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
-                Confirmar nueva contraseña
+                {isEn ? 'Confirm new password' : 'Confirmar nueva contraseña'}
               </label>
               <input
                 type={showPasswords ? 'text' : 'password'}
@@ -187,7 +194,7 @@ export default function PortalPerfilPage() {
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
               />
             </div>
 
@@ -210,13 +217,19 @@ export default function PortalPerfilPage() {
                 disabled={savingPass}
                 className="h-10 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
               >
-                {savingPass ? 'Actualizando...' : 'Guardar nueva contraseña'}
+                {savingPass
+                  ? isEn
+                    ? 'Updating...'
+                    : 'Actualizando...'
+                  : isEn
+                  ? 'Save new password'
+                  : 'Guardar nueva contraseña'}
               </button>
               <Link
                 href="/portal/recuperar"
                 className="text-xs font-semibold text-[#12435E] hover:underline"
               >
-                ¿Olvidaste tu clave actual? Restablecer por correo
+                {isEn ? 'Forgot your password? Reset via email' : '¿Olvidaste tu clave actual? Restablecer por correo'}
               </Link>
             </div>
           </form>
@@ -226,10 +239,12 @@ export default function PortalPerfilPage() {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-sm">
           <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
             <MessageCircle size={16} className="text-emerald-600" />
-            Contacto y Soporte JRS Cargo
+            {isEn ? 'JRS Cargo Contact & Support' : 'Contacto y Soporte JRS Cargo'}
           </h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            ¿Tienes dudas sobre un paquete, tarifas, prealertas o comprobantes? Nuestro equipo en Costa Rica te atiende directamente.
+            {isEn
+              ? 'Questions about a package, rates, pre-alerts, or invoices? Our team in Costa Rica is ready to help.'
+              : '¿Tienes dudas sobre un paquete, tarifas, prealertas o comprobantes? Nuestro equipo en Costa Rica te atiende directamente.'}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
             <a

@@ -4,8 +4,11 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle, Send, UserPlus } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function PortalActivarPage() {
+  const { language, setLanguage } = useLanguage();
+  const isEn = language === 'en';
   const [identifier, setIdentifier] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -30,12 +33,17 @@ export default function PortalActivarPage() {
         setSentMessage(data.message);
       } else if (data.notFound) {
         setNotFoundClient(true);
-        setError(data.error || 'No reconocemos este correo como cliente registrado.');
+        setError(
+          data.error ||
+            (isEn
+              ? 'We do not recognize this email as a registered client.'
+              : 'No reconocemos este correo como cliente registrado.')
+        );
       } else {
-        setError(data.error || 'No se pudo procesar tu solicitud.');
+        setError(data.error || (isEn ? 'Could not process your request.' : 'No se pudo procesar tu solicitud.'));
       }
     } catch {
-      setError('Error de conexión. Intenta nuevamente.');
+      setError(isEn ? 'Connection error. Please try again.' : 'Error de conexión. Intenta nuevamente.');
     } finally {
       setLoading(false);
     }
@@ -50,15 +58,39 @@ export default function PortalActivarPage() {
           <div className="w-[18%] bg-[#EF4444]" />
         </div>
 
-        <div className="bg-[#0B2737] px-6 py-5 text-white flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center">
-            <Image src="/logo.png" alt="JRS Cargo" width={28} height={28} className="object-contain" />
+        <div className="bg-[#0B2737] px-6 py-5 text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0">
+              <Image src="/logo.png" alt="JRS Cargo" width={28} height={28} className="object-contain" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-bold text-base leading-none truncate">
+                {isEn ? 'Activate existing account' : 'Activar cuenta existente'}
+              </h1>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#FACC15] mt-1">
+                {isEn ? 'JRS Cargo Portal' : 'Portal JRS Cargo'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-bold text-base leading-none">Activar cuenta existente</h1>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#FACC15] mt-1">
-              Portal JRS Cargo
-            </p>
+          <div className="flex items-center rounded-full bg-white/10 p-0.5 border border-white/15 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLanguage('es')}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                language === 'es' ? 'bg-white text-[#0B2737]' : 'text-slate-200 hover:text-white'
+              }`}
+            >
+              ES
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                language === 'en' ? 'bg-white text-[#0B2737]' : 'text-slate-200 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
           </div>
         </div>
 
@@ -68,26 +100,39 @@ export default function PortalActivarPage() {
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle2 size={26} />
               </div>
-              <h2 className="text-lg font-bold text-[#0B2737]">Revisa tu correo electrónico</h2>
+              <h2 className="text-lg font-bold text-[#0B2737]">
+                {isEn ? 'Check your email' : 'Revisa tu correo electrónico'}
+              </h2>
               <p className="text-xs text-slate-600 leading-relaxed">{sentMessage}</p>
               <Link
                 href="/portal/login"
                 className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#0B2737] text-white text-xs font-semibold"
               >
-                Volver a Iniciar Sesión
+                {isEn ? 'Back to Sign In' : 'Volver a Iniciar Sesión'}
               </Link>
             </div>
           ) : (
             <>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Ingresa el <strong>correo electrónico</strong> registrado con JRS Cargo (o tu código de casillero{' '}
-                <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[#0B2737]">JRS-XXXX</code>). Te enviaremos un enlace seguro para crear tu nueva contraseña.
+                {isEn ? (
+                  <>
+                    Enter the <strong>email address</strong> registered with JRS Cargo (or your locker code{' '}
+                    <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[#0B2737]">JRS-XXXX</code>). We
+                    will send you a secure link to set your new password.
+                  </>
+                ) : (
+                  <>
+                    Ingresa el <strong>correo electrónico</strong> registrado con JRS Cargo (o tu código de casillero{' '}
+                    <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-[#0B2737]">JRS-XXXX</code>). Te
+                    enviaremos un enlace seguro para crear tu nueva contraseña.
+                  </>
+                )}
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-                    Correo registrado o código JRS
+                    {isEn ? 'Registered email or JRS code' : 'Correo registrado o código JRS'}
                   </label>
                   <div className="relative">
                     <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -96,7 +141,7 @@ export default function PortalActivarPage() {
                       required
                       value={identifier}
                       onChange={e => setIdentifier(e.target.value)}
-                      placeholder="tucorreo@ejemplo.com o JRS-1001"
+                      placeholder={isEn ? 'you@example.com or JRS-1001' : 'tucorreo@ejemplo.com o JRS-1001'}
                       className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
                     />
                   </div>
@@ -107,7 +152,9 @@ export default function PortalActivarPage() {
                     <div className="flex items-start gap-2 text-xs text-amber-950 font-medium">
                       <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
                       <span>
-                        No reconocemos este correo como cliente registrado en JRS Cargo. Crea tu usuario y contraseña para abrir tu cuenta ahora mismo.
+                        {isEn
+                          ? 'We do not recognize this email as a registered JRS Cargo client. Create your account with email and password right now.'
+                          : 'No reconocemos este correo como cliente registrado en JRS Cargo. Crea tu usuario y contraseña para abrir tu cuenta ahora mismo.'}
                       </span>
                     </div>
                     <Link
@@ -115,7 +162,9 @@ export default function PortalActivarPage() {
                       className="w-full h-10 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <UserPlus size={14} className="text-[#FACC15]" />
-                      <span>Crear cuenta con usuario y contraseña →</span>
+                      <span>
+                        {isEn ? 'Create account with email & password →' : 'Crear cuenta con usuario y contraseña →'}
+                      </span>
                     </Link>
                   </div>
                 ) : (
@@ -133,7 +182,15 @@ export default function PortalActivarPage() {
                   className="w-full h-12 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   <Send size={15} className="text-[#FACC15]" />
-                  <span>{loading ? 'Enviando enlace...' : 'Enviar enlace de activación'}</span>
+                  <span>
+                    {loading
+                      ? isEn
+                        ? 'Sending link...'
+                        : 'Enviando enlace...'
+                      : isEn
+                      ? 'Send activation link'
+                      : 'Enviar enlace de activación'}
+                  </span>
                 </button>
               </form>
 
@@ -143,7 +200,7 @@ export default function PortalActivarPage() {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0B2737]"
                 >
                   <ArrowLeft size={13} />
-                  <span>Volver a Iniciar Sesión</span>
+                  <span>{isEn ? 'Back to Sign In' : 'Volver a Iniciar Sesión'}</span>
                 </Link>
               </div>
             </>

@@ -285,7 +285,7 @@ export default function Hero() {
 
             <div className="flex flex-col sm:flex-row gap-4 mb-10">
               <a
-                href="https://worldboxcr.com/jrscargo/register"
+                href="/portal/registro"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-primary py-4 px-8 text-base shadow-xl shadow-brand-blue/20"

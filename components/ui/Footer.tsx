@@ -66,12 +66,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <a href="https://worldboxcr.com/jrscargo/register" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-brand-yellow transition-colors text-sm">
+                <a href="/portal/registro" className="text-white/80 hover:text-brand-yellow transition-colors text-sm">
                   {t.footer.createLocker}
                 </a>
               </li>
               <li>
-                <a href="https://worldboxcr.com/jrscargo/login" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-brand-yellow transition-colors text-sm">
+                <a href="/portal/login" className="text-white/80 hover:text-brand-yellow transition-colors text-sm">
                   {t.footer.loginClient}
                 </a>
               </li>

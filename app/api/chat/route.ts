@@ -532,7 +532,7 @@ async function getSmartLocalResponse(lastMessage: string): Promise<string> {
   if (msg.includes('casillero') || msg.includes('direccion') || msg.includes('dirección') || msg.includes('abrir') || msg.includes('registro') || msg.includes('cuenta') || msg.includes('miami')) {
     return `🏢 *TU CASILLERO GRATUITO EN MIAMI*\n\n` +
       `Puedes abrir tu casillero en 1 minuto de forma gratuita aquí:\n` +
-      `👉 *worldboxcr.com/jrscargo/register*\n\n` +
+      `👉 *jrscargocr.com/portal/registro*\n\n` +
       `📍 *Formato de dirección en compras (Amazon, eBay, etc.):*\n` +
       `• *Nombre:* Tu Nombre Completo + (Código JRS)\n` +
       `• *Dirección:* 8280 NW 64th St\n` +
@@ -627,7 +627,7 @@ export async function POST(req: Request) {
 Tu misión es brindar atención cordial, rápida, ejecutiva y precisa.
 
 INFORMACIÓN OFICIAL JRS CARGO:
-- Casillero gratuito en Miami, España y China. Registro en: worldboxcr.com/jrscargo/register
+- Casillero gratuito en Miami, España y China. Registro en: https://www.jrscargocr.com/portal/registro
 - Tarifa Aérea Miami: $7 por libra (lb). Entrega en 3 a 5 días hábiles.
 - Tarifa Aérea España: $15 por libra (lb).
 - Tarifa Aérea China: $17 por libra (lb).
