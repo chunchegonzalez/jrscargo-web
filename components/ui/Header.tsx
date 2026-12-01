@@ -9,7 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useHalloween } from '@/components/ui/HalloweenProvider';
 import { HalloweenMiniPumpkin } from '@/components/ui/HalloweenIcons';
 import { useChristmasSeason } from '@/lib/holiday';
-import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
+import { ChristmasBrandLogo } from '@/components/ui/ChristmasDecor';
 
 export default function Header() {
   const pathname = usePathname();
@@ -208,34 +208,35 @@ export default function Header() {
               : 'bg-transparent border-transparent shadow-none py-3 px-4 sm:px-6 lg:px-8'
           }`}
         >
-          {/* Logo Normal (con detalle sutil de gorrito navideño en temporada) */}
+          {/* Logo (en temporada navideña: logo original recortado + gorro integrado) */}
           <Link
             href="/"
             className="relative flex-shrink-0 flex items-center outline-none focus:outline-none"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             onClick={(e) => handleNavClick(e, '/')}
           >
-            {isChristmas && !isHalloween && (
-              <SantaHatSvg
-                className={`pointer-events-none absolute left-[60%] -translate-x-1/2 -rotate-6 z-20 drop-shadow-sm transition-all duration-500 ${
+            {isChristmas && !isHalloween ? (
+              <ChristmasBrandLogo
+                className={`w-auto transition-all duration-500 ease-out ${
                   isScrolled && !isMobileMenuOpen
-                    ? '-top-1 w-6 h-6'
-                    : '-top-0.5 w-7 h-7 sm:w-8 sm:h-8'
+                    ? 'h-8 sm:h-9 lg:h-[44px]'
+                    : 'h-10 sm:h-11 lg:h-[52px]'
                 }`}
               />
+            ) : (
+              <Image
+                src="/logo.png"
+                alt="JRS CARGO"
+                width={819}
+                height={1024}
+                className={`w-auto object-contain transition-all duration-500 ease-out ${
+                  isScrolled && !isMobileMenuOpen
+                    ? 'h-11 sm:h-12 lg:h-[50px]'
+                    : 'h-14 sm:h-16 lg:h-[64px]'
+                }`}
+                priority
+              />
             )}
-            <Image
-              src="/logo.png"
-              alt="JRS CARGO"
-              width={819}
-              height={1024}
-              className={`w-auto object-contain transition-all duration-500 ease-out ${
-                isScrolled && !isMobileMenuOpen
-                  ? 'h-11 sm:h-12 lg:h-[50px]'
-                  : 'h-14 sm:h-16 lg:h-[64px]'
-              }`}
-              priority
-            />
           </Link>
 
           {/* Center: Desktop Navigation */}

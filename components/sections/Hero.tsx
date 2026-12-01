@@ -16,13 +16,13 @@ import { HalloweenHeroBackground } from '@/components/ui/HalloweenHeroDecoration
 import { useChristmasSeason } from '@/lib/holiday';
 import {
   AnimatedSnowfall,
+  ChristmasBrandLogo,
   DynamicPineBranches,
   HolidayWreathRing,
   OrbitFestiveDecor,
   SnowCap,
   SnowDrift,
   StringLights,
-  SantaHatSvg,
 } from '@/components/ui/ChristmasDecor';
 import {
   HalloweenMiniPumpkin,
@@ -597,13 +597,17 @@ export default function Hero() {
                         </div>
                       </>
                     )}
-                    <Image
-                      src="/logo.png"
-                      alt="JRS CARGO"
-                      width={110}
-                      height={110}
-                      className="w-[85%] h-auto object-contain transition-transform duration-700 hover:scale-110"
-                    />
+                    {showChristmas ? (
+                      <ChristmasBrandLogo className="w-[88%] h-auto transition-transform duration-700 hover:scale-110" />
+                    ) : (
+                      <Image
+                        src="/logo.png"
+                        alt="JRS CARGO"
+                        width={110}
+                        height={110}
+                        className="w-[85%] h-auto object-contain transition-transform duration-700 hover:scale-110"
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -620,9 +624,6 @@ export default function Hero() {
                   }}
                   className="absolute top-[10%] right-[3%] bg-white p-3.5 rounded-2xl shadow-xl border border-white/80 z-30 flex items-center gap-3 hover:shadow-2xl transition-shadow cursor-default"
                 >
-                  {showChristmas && (
-                    <SantaHatSvg className="pointer-events-none absolute -top-5 -left-3 w-10 h-10 -rotate-[14deg] z-10 drop-shadow-sm" />
-                  )}
                   <div className="w-11 h-11 bg-gradient-to-br from-brand-blue to-[#1e5c82] rounded-xl flex items-center justify-center text-brand-yellow shadow-inner relative overflow-hidden">
                     <div className="absolute inset-0 bg-white/10"></div>
                     <Plane size={22} className="relative z-10" />
