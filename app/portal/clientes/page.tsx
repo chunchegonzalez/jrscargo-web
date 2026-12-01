@@ -10,7 +10,58 @@ import {
   Mail,
   ShieldAlert,
   Phone,
+  Package,
+  Bell,
+  UserPlus,
+  X,
+  Plane,
+  Ship,
+  Trash2,
+  PauseCircle,
+  UserCheck,
 } from 'lucide-react';
+
+type ClientPackageSummary = {
+  trackingNumber: string;
+  clientName?: string;
+  description: string;
+  weight: string;
+  weightUnit: string;
+  originWarehouse: string;
+  serviceType: 'Aéreo' | 'Marítimo';
+  statusKey: string;
+  statusLabel: string;
+  updatedAt: string;
+  isManualClaim?: boolean;
+};
+
+type ManualClaimItem = {
+  trackingNumber: string;
+  clientId: string;
+  clientEmail: string;
+  clientName: string;
+  claimedAtIso: string;
+  description?: string;
+  weight?: string;
+  weightUnit?: string;
+  originWarehouse?: string;
+  statusLabel?: string;
+};
+
+type ClientPrealertSummary = {
+  id: string;
+  trackingNumber: string;
+  storeName: string;
+  description: string;
+  declaredValueUsd: number;
+  estimatedWeightLbs: number;
+  warehouse: string;
+  serviceType?: 'Aéreo' | 'Marítimo';
+  otherConsignee?: string;
+  holdPackage?: boolean;
+  status: string;
+  createdAtIso: string;
+};
 
 type AdminClientRow = {
   id: string;
@@ -22,16 +73,30 @@ type AdminClientRow = {
   lastLoginAtIso: string | null;
   activatedAtIso: string | null;
   createdAt: string | null;
+  packageCount: number;
+  claimCount: number;
+  prealertCount: number;
+  packages: ClientPackageSummary[];
+  claims: ManualClaimItem[];
+  prealerts: ClientPrealertSummary[];
 };
 
 export default function PortalAdminClientesPage() {
   const [clients, setClients] = useState<AdminClientRow[]>([]);
+  const [claims, setClaims] = useState<ManualClaimItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
+
+  const [mainTab, setMainTab] = useState<'clients' | 'claims'>('clients');
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'with_packages'>('all');
   const [sendingEmail, setSendingEmail] = useState('');
+  const [removingClaim, setRemovingClaim] = useState('');
   const [toast, setToast] = useState('');
+
+  // Client detail modal
+  const [selectedClient, setSelectedClient] = useState<AdminClientRow | null>(null);
+  const [modalTab, setModalTab] = useState<'packages' | 'claims' | 'prealerts'>('packages');
 
   const loadData = async () => {
     setLoading(true);
@@ -44,7 +109,13 @@ export default function PortalAdminClientesPage() {
       }
       const data = await res.json();
       if (res.ok && data.success) {
-        setClients(Array.isArray(data.clients) ? data.clients : []);
+        const nextClients: AdminClientRow[] = Array.isArray(data.clients) ? data.clients : [];
+        setClients(nextClients);
+        setClaims(Array.isArray(data.claims) ? data.claims : []);
+        if (selectedClient) {
+          const refreshed = nextClients.find(c => c.id === selectedClient.id || c.email === selectedClient.email);
+          if (refreshed) setSelectedClient(refreshed);
+        }
       }
     } catch {
       // ignore
@@ -55,6 +126,7 @@ export default function PortalAdminClientesPage() {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const sendActivation = async (email: string) => {
@@ -80,11 +152,31 @@ export default function PortalAdminClientesPage() {
     }
   };
 
-  const filtered = useMemo(() => {
+  const handleRemoveClaim = async (trackingNumber: string) => {
+    setRemovingClaim(trackingNumber);
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete_claim', trackingNumber }),
+      });
+      if (res.ok) {
+        setToast(`Asignación manual de ${trackingNumber} removida.`);
+        await loadData();
+      }
+    } catch {
+      // ignore
+    } finally {
+      setRemovingClaim('');
+    }
+  };
+
+  const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
     return clients.filter(c => {
       if (statusFilter === 'active' && !c.portalActive) return false;
       if (statusFilter === 'pending' && c.portalActive) return false;
+      if (statusFilter === 'with_packages' && c.packageCount === 0) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
@@ -95,7 +187,20 @@ export default function PortalAdminClientesPage() {
     });
   }, [clients, search, statusFilter]);
 
+  const filteredClaims = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return claims;
+    return claims.filter(
+      cl =>
+        cl.trackingNumber.toLowerCase().includes(q) ||
+        cl.clientName.toLowerCase().includes(q) ||
+        cl.clientEmail.toLowerCase().includes(q) ||
+        (cl.description || '').toLowerCase().includes(q)
+    );
+  }, [claims, search]);
+
   const activeCount = clients.filter(c => c.portalActive).length;
+  const totalPrealerts = clients.reduce((acc, c) => acc + c.prealertCount, 0);
 
   if (forbidden) {
     return (
@@ -111,9 +216,9 @@ export default function PortalAdminClientesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Clientes</h1>
+          <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">Clientes y Actividad</h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Directorio de clientes registrados, nombre de casillero y estado de acceso al portal.
+            Consulta los paquetes de cada cliente, sus prealertas y las solicitudes manuales de asignación.
           </p>
         </div>
         <button
@@ -122,24 +227,38 @@ export default function PortalAdminClientesPage() {
           disabled={loading}
           className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
         >
-          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+          <RefreshCw size={13} className={loading ? 'animate-spin text-[#FACC15]' : 'text-[#FACC15]'} />
           <span>Actualizar</span>
         </button>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Clientes</span>
           <p className="text-2xl font-extrabold text-[#0B2737] mt-1.5">{clients.length}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{activeCount} con portal activo</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMainTab('claims')}
+          className="text-left bg-white rounded-2xl border border-slate-200/80 hover:border-amber-400 p-4 shadow-2xs transition-colors cursor-pointer"
+        >
+          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Solicitudes Manuales</span>
+          <p className="text-2xl font-extrabold text-amber-600 mt-1.5">{claims.length}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Paquetes auto-asignados</p>
+        </button>
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">Con Paquetes</span>
+          <p className="text-2xl font-extrabold text-[#12435E] mt-1.5">
+            {clients.filter(c => c.packageCount > 0).length}
+          </p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Clientes con envíos activos</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Portal Activo</span>
-          <p className="text-2xl font-extrabold text-emerald-700 mt-1.5">{activeCount}</p>
-        </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Pendientes de Activar</span>
-          <p className="text-2xl font-extrabold text-amber-700 mt-1.5">{clients.length - activeCount}</p>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Prealertas Totales</span>
+          <p className="text-2xl font-extrabold text-emerald-700 mt-1.5">{totalPrealerts}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Registradas por usuarios</p>
         </div>
       </div>
 
@@ -149,11 +268,30 @@ export default function PortalAdminClientesPage() {
         </div>
       )}
 
+      {/* Pestañas principales: Clientes vs Solicitudes Manuales */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#0B2737]">
-            <Users size={16} className="text-amber-500" />
-            <span>Directorio ({filtered.length})</span>
+        <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+            <button
+              type="button"
+              onClick={() => setMainTab('clients')}
+              className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                mainTab === 'clients' ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
+              }`}
+            >
+              <Users size={13} className={mainTab === 'clients' ? 'text-[#FACC15]' : ''} />
+              <span>Clientes ({filteredClients.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainTab('claims')}
+              className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                mainTab === 'claims' ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
+              }`}
+            >
+              <UserPlus size={13} className={mainTab === 'claims' ? 'text-[#FACC15]' : ''} />
+              <span>Solicitudes Manuales ({claims.length})</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -163,89 +301,367 @@ export default function PortalAdminClientesPage() {
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar nombre, correo o teléfono..."
+                placeholder={
+                  mainTab === 'clients' ? 'Buscar nombre, correo o teléfono...' : 'Buscar tracking o cliente...'
+                }
                 className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-60"
               />
             </div>
 
-            <select
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-              className="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
-            >
-              <option value="all">Todos</option>
-              <option value="active">Portal activo</option>
-              <option value="pending">Pendiente de activar</option>
-            </select>
+            {mainTab === 'clients' && (
+              <select
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
+                className="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
+              >
+                <option value="all">Todos</option>
+                <option value="with_packages">Con paquetes</option>
+                <option value="active">Portal activo</option>
+                <option value="pending">Pendiente de activar</option>
+              </select>
+            )}
           </div>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-xs text-slate-400">Cargando clientes...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-400">No se encontraron clientes.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4">Cliente / Casillero</th>
-                  <th className="py-3 px-4">Contacto</th>
-                  <th className="py-3 px-4">Portal</th>
-                  <th className="py-3 px-4 text-right">Acción</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filtered.map(c => (
-                  <tr key={c.id || c.email || c.name} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-[#0B2737]">{c.name}</p>
-                      <p className="text-[11px] font-mono text-amber-800 bg-amber-50 border border-amber-200/80 inline-block px-1.5 py-0.5 rounded mt-0.5">
-                        {c.lockerName}
-                      </p>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      <p className="font-medium">{c.email || 'Sin correo'}</p>
-                      {c.phone && (
-                        <p className="text-[11px] text-slate-400 inline-flex items-center gap-1 mt-0.5">
-                          <Phone size={10} />
-                          {c.phone}
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      {c.portalActive ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 size={11} />
-                          Activa
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                          <Clock size={11} />
-                          Pendiente
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      {c.email && !c.email.includes('pendiente@') && (
-                        <button
-                          type="button"
-                          disabled={sendingEmail === c.email}
-                          onClick={() => sendActivation(c.email)}
-                          className="h-8 px-2.5 rounded-lg border border-slate-200 hover:border-[#12435E] text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                        >
-                          <Mail size={12} />
-                          <span>{sendingEmail === c.email ? 'Enviando...' : 'Enviar activación'}</span>
-                        </button>
-                      )}
-                    </td>
+          <div className="p-10 text-center text-xs text-slate-400">Cargando información de clientes...</div>
+        ) : mainTab === 'clients' ? (
+          filteredClients.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">No se encontraron clientes.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Cliente / Casillero</th>
+                    <th className="py-3 px-4">Contacto</th>
+                    <th className="py-3 px-4">Actividad</th>
+                    <th className="py-3 px-4">Portal</th>
+                    <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredClients.map(c => (
+                    <tr
+                      key={c.id || c.email || c.name}
+                      onClick={() => {
+                        setSelectedClient(c);
+                        setModalTab('packages');
+                      }}
+                      className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                    >
+                      <td className="py-3 px-4">
+                        <p className="font-bold text-[#0B2737]">{c.name}</p>
+                        <p className="text-[11px] font-mono text-amber-800 bg-amber-50 border border-amber-200/80 inline-block px-1.5 py-0.5 rounded mt-0.5">
+                          {c.lockerName}
+                        </p>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">
+                        <p className="font-medium">{c.email || 'Sin correo'}</p>
+                        {c.phone && (
+                          <p className="text-[11px] text-slate-400 inline-flex items-center gap-1 mt-0.5">
+                            <Phone size={10} />
+                            {c.phone}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#0B2737]/8 text-[#0B2737]">
+                            <Package size={10} />
+                            {c.packageCount} paq.
+                          </span>
+                          {c.prealertCount > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <Bell size={10} />
+                              {c.prealertCount} preal.
+                            </span>
+                          )}
+                          {c.claimCount > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <UserPlus size={10} />
+                              {c.claimCount} manual
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {c.portalActive ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 size={11} />
+                            Activa
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                            <Clock size={11} />
+                            Pendiente
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setSelectedClient(c);
+                              setModalTab('packages');
+                            }}
+                            className="h-8 px-2.5 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Package size={11} className="text-[#FACC15]" />
+                            <span>Ver paquetes</span>
+                          </button>
+                          {c.email && !c.email.includes('pendiente@') && (
+                            <button
+                              type="button"
+                              disabled={sendingEmail === c.email}
+                              onClick={e => {
+                                e.stopPropagation();
+                                sendActivation(c.email);
+                              }}
+                              className="h-8 px-2.5 rounded-lg border border-slate-200 hover:border-[#12435E] text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              title="Enviar correo de activación"
+                            >
+                              <Mail size={12} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : filteredClaims.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-400">
+            Ningún usuario ha asignado paquetes manualmente todavía.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {filteredClaims.map(cl => (
+              <div
+                key={cl.trackingNumber}
+                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs font-extrabold text-[#0B2737]">{cl.trackingNumber}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                      Solicitud manual
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(cl.claimedAtIso).toLocaleDateString('es-CR', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-[#12435E]">
+                    {cl.clientName} <span className="text-slate-400 font-normal">({cl.clientEmail})</span>
+                  </p>
+                  {cl.description && (
+                    <p className="text-xs text-slate-600">
+                      {cl.description}
+                      {cl.weight ? ` · ${cl.weight} ${cl.weightUnit || 'lbs'}` : ''}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={removingClaim === cl.trackingNumber}
+                  onClick={() => handleRemoveClaim(cl.trackingNumber)}
+                  className="h-8 px-3 rounded-lg border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 text-xs font-semibold inline-flex items-center gap-1 self-start sm:self-center cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 size={12} />
+                  <span>Quitar asignación</span>
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>
+
+      {/* Modal de detalle del cliente: Paquetes, Solicitudes Manuales y Prealertas */}
+      {selectedClient && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setSelectedClient(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-3xl w-full max-h-[90dvh] overflow-hidden shadow-2xl flex flex-col"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="bg-[#0B2737] text-white px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#FACC15]">
+                  {selectedClient.lockerName}
+                </p>
+                <h2 className="text-base sm:text-lg font-bold truncate mt-0.5">{selectedClient.name}</h2>
+                <p className="text-xs text-slate-300 truncate">{selectedClient.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedClient(null)}
+                className="h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Pestañas internas del cliente */}
+            <div className="px-6 pt-4 pb-3 border-b border-slate-100 bg-slate-50/70 flex flex-wrap gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setModalTab('packages')}
+                className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  modalTab === 'packages' ? 'bg-[#0B2737] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }`}
+              >
+                <Package size={13} className={modalTab === 'packages' ? 'text-[#FACC15]' : ''} />
+                <span>Paquetes ({selectedClient.packages.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTab('claims')}
+                className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  modalTab === 'claims' ? 'bg-[#0B2737] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }`}
+              >
+                <UserPlus size={13} className={modalTab === 'claims' ? 'text-[#FACC15]' : ''} />
+                <span>Solicitudes Manuales ({selectedClient.claims.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTab('prealerts')}
+                className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  modalTab === 'prealerts' ? 'bg-[#0B2737] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }`}
+              >
+                <Bell size={13} className={modalTab === 'prealerts' ? 'text-[#FACC15]' : ''} />
+                <span>Prealertas ({selectedClient.prealerts.length})</span>
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-3">
+              {modalTab === 'packages' &&
+                (selectedClient.packages.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-8">Este cliente aún no tiene paquetes asignados.</p>
+                ) : (
+                  selectedClient.packages.map(pkg => (
+                    <div
+                      key={pkg.trackingNumber}
+                      className="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-extrabold text-[#0B2737] break-all">
+                            {pkg.trackingNumber}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                              pkg.serviceType === 'Marítimo'
+                                ? 'bg-sky-50 text-[#12435E] border-sky-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            {pkg.serviceType === 'Marítimo' ? <Ship size={10} /> : <Plane size={10} />}
+                            {pkg.serviceType}
+                          </span>
+                          {pkg.isManualClaim && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
+                              Asignado manual
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          {pkg.description} &middot; {pkg.originWarehouse} &middot; {pkg.weight} {pkg.weightUnit}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-[#0B2737] self-start sm:self-center shrink-0">
+                        {pkg.statusLabel}
+                      </span>
+                    </div>
+                  ))
+                ))}
+
+              {modalTab === 'claims' &&
+                (selectedClient.claims.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-8">
+                    Este cliente no tiene solicitudes manuales registradas.
+                  </p>
+                ) : (
+                  selectedClient.claims.map(cl => (
+                    <div
+                      key={cl.trackingNumber}
+                      className="p-3.5 rounded-2xl border border-amber-200/80 bg-amber-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="font-mono text-xs font-extrabold text-[#0B2737] break-all">{cl.trackingNumber}</p>
+                        <p className="text-xs text-slate-600">
+                          {cl.description || 'Paquete asignado manualmente'}
+                          {cl.weight ? ` · ${cl.weight} ${cl.weightUnit || 'lbs'}` : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={removingClaim === cl.trackingNumber}
+                        onClick={() => handleRemoveClaim(cl.trackingNumber)}
+                        className="h-8 px-3 rounded-lg bg-white border border-slate-200 hover:border-red-200 text-slate-600 hover:text-red-600 text-xs font-semibold inline-flex items-center gap-1 self-start sm:self-center cursor-pointer"
+                      >
+                        <Trash2 size={12} />
+                        <span>Quitar</span>
+                      </button>
+                    </div>
+                  ))
+                ))}
+
+              {modalTab === 'prealerts' &&
+                (selectedClient.prealerts.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-8">Este cliente no ha registrado prealertas.</p>
+                ) : (
+                  selectedClient.prealerts.map(pr => (
+                    <div
+                      key={pr.id}
+                      className="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-1.5"
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-extrabold text-[#0B2737]">{pr.trackingNumber}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          {pr.serviceType || 'Aéreo'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-white border border-slate-200 text-slate-700">
+                          {pr.warehouse}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {pr.status}
+                        </span>
+                        {pr.holdPackage && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-50 text-[#EF4444] border border-red-200">
+                            <PauseCircle size={10} />
+                            Retener
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        <strong>{pr.storeName}</strong> &middot; {pr.description} &middot; Valor: $
+                        {Number(pr.declaredValueUsd || 0).toFixed(2)}
+                      </p>
+                      {pr.otherConsignee && (
+                        <p className="text-[11px] text-[#12435E] inline-flex items-center gap-1">
+                          <UserCheck size={11} />
+                          Otro consignatario: <strong>{pr.otherConsignee}</strong>
+                        </p>
+                      )}
+                    </div>
+                  ))
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

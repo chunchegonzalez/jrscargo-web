@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import {
   getPortalClientFromRequest,
   isPortalAdminSession,
+  PortalClientSession,
   PortalManifest,
+  PortalPackageClaim,
   PortalRetention,
 } from '@/lib/portal-auth';
 import {
@@ -10,6 +12,7 @@ import {
   loadPortalAccountsState,
   loadPortalOpsState,
   loadPortalPrealerts,
+  matchesClientOwner,
   savePortalOpsState,
   savePortalPrealerts,
 } from '@/lib/portal-data';
@@ -58,6 +61,14 @@ export async function GET(request: Request) {
     };
 
     const accountsMap = accountsState.accounts || {};
+    const claimsList: PortalPackageClaim[] = Object.values(ops.claims || {}).sort((a, b) => {
+      const ta = Date.parse(a.claimedAtIso || '') || 0;
+      const tb = Date.parse(b.claimedAtIso || '') || 0;
+      return tb - ta;
+    });
+
+    const allKnownPackages = [...packages, ...receptions];
+
     const clients = (
       (rawClients || []) as Array<{
         id?: string;
@@ -76,8 +87,66 @@ export async function GET(request: Request) {
         const email = String(c.email || '').trim().toLowerCase();
         const acct = email ? accountsMap[email] : undefined;
         const name = String(c.name || 'Cliente').trim();
+        const cid = String(c.id || '');
+        const pseudoSession: PortalClientSession = {
+          clientId: cid,
+          email,
+          name,
+          lockerCode: acct?.lockerCode || '',
+        };
+
+        const clientClaims = claimsList.filter(
+          cl => (cid && cl.clientId === cid) || (email && cl.clientEmail.toLowerCase() === email)
+        );
+        const claimedSet = new Set(clientClaims.map(cl => cl.trackingNumber.toUpperCase()));
+
+        const matchedPkgs = allKnownPackages.filter(p => {
+          const trkUp = p.trackingNumber.toUpperCase();
+          if (claimedSet.has(trkUp)) return true;
+          return matchesClientOwner(pseudoSession, p.clientName, p.clientCode);
+        });
+
+        // Include claimed packages not yet in /packages list
+        const matchedTrackings = new Set(matchedPkgs.map(p => p.trackingNumber.toUpperCase()));
+        const extraClaimedPkgs = clientClaims
+          .filter(cl => !matchedTrackings.has(cl.trackingNumber.toUpperCase()))
+          .map(cl => ({
+            trackingNumber: cl.trackingNumber,
+            clientName: cl.clientName,
+            description: cl.description || 'Paquete asignado manualmente',
+            weight: cl.weight || '0',
+            weightUnit: cl.weightUnit || 'lbs',
+            originWarehouse: cl.originWarehouse || 'Miami, Florida',
+            serviceType: 'Aéreo' as const,
+            statusKey: 'bodega_origen' as const,
+            statusLabel: cl.statusLabel || 'Recibido en Bodega Miami',
+            updatedAt: cl.updatedAt || cl.claimedAtIso,
+            isManualClaim: true,
+          }));
+
+        const clientPackages = [
+          ...matchedPkgs.map(p => ({
+            trackingNumber: p.trackingNumber,
+            clientName: p.clientName,
+            description: p.description,
+            weight: p.weight,
+            weightUnit: p.weightUnit,
+            originWarehouse: p.originWarehouse,
+            serviceType: p.serviceType,
+            statusKey: p.statusKey,
+            statusLabel: p.statusLabel,
+            updatedAt: p.updatedAt,
+            isManualClaim: claimedSet.has(p.trackingNumber.toUpperCase()),
+          })),
+          ...extraClaimedPkgs,
+        ];
+
+        const clientPrealerts = prealerts.filter(
+          pr => (cid && pr.clientId === cid) || (email && pr.clientEmail.toLowerCase() === email)
+        );
+
         return {
-          id: String(c.id || ''),
+          id: cid,
           name,
           email,
           phone: String(c.phone || '').trim(),
@@ -86,9 +155,15 @@ export async function GET(request: Request) {
           lastLoginAtIso: acct?.lastLoginAtIso || null,
           activatedAtIso: acct?.activatedAtIso || null,
           createdAt: c.created_at || null,
+          packageCount: clientPackages.length,
+          claimCount: clientClaims.length,
+          prealertCount: clientPrealerts.length,
+          packages: clientPackages,
+          claims: clientClaims,
+          prealerts: clientPrealerts,
         };
       })
-      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      .sort((a, b) => b.packageCount - a.packageCount || a.name.localeCompare(b.name, 'es'));
 
     return NextResponse.json({
       success: true,
@@ -97,6 +172,7 @@ export async function GET(request: Request) {
       summary,
       prealerts,
       clients,
+      claims: claimsList,
       retentions: ops.retentions || [],
       manifests: ops.manifests || [],
       apiWarning,
@@ -161,6 +237,19 @@ export async function POST(request: Request) {
       }
       await savePortalOpsState(ops);
       return NextResponse.json({ success: true, trackingNumber, serviceType });
+    }
+
+    if (action === 'delete_claim') {
+      const trackingNumber = String(body.trackingNumber || '').trim().toUpperCase();
+      if (!trackingNumber) {
+        return NextResponse.json({ success: false, error: 'Número de tracking requerido.' }, { status: 400 });
+      }
+      if (ops.claims && ops.claims[trackingNumber]) {
+        delete ops.claims[trackingNumber];
+        await savePortalOpsState(ops);
+      }
+      const nextClaims = Object.values(ops.claims || {});
+      return NextResponse.json({ success: true, claims: nextClaims });
     }
 
     if (action === 'create_retention') {
