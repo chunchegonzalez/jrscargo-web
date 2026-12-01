@@ -9,7 +9,7 @@ export const PORTAL_ACCOUNTS_ROW_ID = '__JRS_PORTAL_ACCOUNTS_STATE__';
 export const PORTAL_PREALERTS_ROW_ID = '__JRS_PORTAL_PREALERTS_STATE__';
 export const PORTAL_OPS_ROW_ID = '__JRS_PORTAL_OPS_STATE__';
 export const PORTAL_ADMIN_EMAIL = 'info@jrscargocr.com';
-export const PORTAL_ADMIN_EMAILS = ['info@jrscargocr.com', 'josegon2000@hotmail.com'];
+export const PORTAL_ADMIN_EMAILS = ['info@jrscargocr.com'];
 
 export type PortalRole = 'client' | 'admin';
 
@@ -22,7 +22,7 @@ export function isPortalAdminSession(
   session?: { role?: PortalRole; email?: string } | null
 ): boolean {
   if (!session) return false;
-  return session.role === 'admin' || isPortalAdminEmail(session.email);
+  return isPortalAdminEmail(session.email);
 }
 
 export interface PortalClientSession {
