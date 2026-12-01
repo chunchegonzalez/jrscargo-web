@@ -932,7 +932,8 @@ export default function PortalDashboardPage() {
         </div>
       </div>
 
-      {/* ==================== PAQUETES RECIENTES (CLIC CARGA RASTREO AQUÍ MISMO) ==================== */}
+      {/* ==================== PAQUETES RECIENTES (SOLO ADMIN EN INICIO) ==================== */}
+      {isAdmin && (
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
@@ -1006,6 +1007,7 @@ export default function PortalDashboardPage() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
