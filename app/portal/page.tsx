@@ -8,11 +8,8 @@ import {
   CheckCircle2,
   Clock,
   Search,
-  Bell,
-  Building2,
   AlertTriangle,
   RefreshCw,
-  ArrowRight,
   Copy,
   Check,
   X,
@@ -26,7 +23,6 @@ import {
   ChevronDown,
   ChevronUp,
   Ship,
-  User,
   ClipboardCopy,
 } from 'lucide-react';
 
@@ -364,90 +360,83 @@ export default function PortalDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* ==================== HERO DE RASTREO EN TIEMPO REAL ==================== */}
-      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#061520] via-[#0B2737] to-[#12435E] text-white shadow-[0_18px_45px_-20px_rgba(11,39,55,0.65)] border border-white/10">
-        {/* Franja superior tricolor del logo JRS Cargo */}
-        <div className="flex h-1 w-full">
-          <div className="w-[54%] bg-[#12435E]" />
-          <div className="w-[28%] bg-[#F59E0B]" />
-          <div className="w-[18%] bg-[#EF4444]" />
-        </div>
-
-        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#F59E0B]/12 blur-[90px]" />
-
-        <div className="relative z-10 p-5 sm:p-7 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-2 mb-1.5">
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#FACC15]">
-                  Resumen de tu cuenta
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-semibold text-emerald-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Tiempo Real
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-                Tus envíos en tiempo real
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Rastrea cualquier guía aquí mismo sin salir del portal, registra prealertas y consulta tus casilleros.
-              </p>
-            </div>
-          </div>
-
-          {/* Buscador integrado */}
-          <form onSubmit={handleQuickTrack} className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1">
-              <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={quickTracking}
-                onChange={e => setQuickTracking(e.target.value)}
-                placeholder="Ingresa o pega tu número de tracking..."
-                className="w-full h-12 pl-11 pr-10 rounded-2xl bg-white text-[#0B2737] font-mono font-bold text-sm placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 shadow-sm outline-none focus:ring-4 focus:ring-[#F59E0B]/25 transition-all"
-              />
-              {quickTracking && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickTracking('');
-                    setTrackingResult(null);
-                  }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  title="Limpiar búsqueda"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
+      {/* ==================== BARRA DE RASTREO SENCILLA ==================== */}
+      <form
+        onSubmit={handleQuickTrack}
+        className="bg-white rounded-2xl border border-slate-200/90 p-2 sm:p-2.5 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+      >
+        <div className="relative flex-1">
+          <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            value={quickTracking}
+            onChange={e => setQuickTracking(e.target.value)}
+            placeholder="Rastrear número de guía o tracking..."
+            className="w-full h-11 pl-10 pr-9 rounded-xl bg-slate-50/80 focus:bg-white text-[#0B2737] font-mono font-bold text-sm placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#12435E]/25 transition-all"
+          />
+          {quickTracking && (
             <button
-              type="submit"
-              disabled={trackingLoading || !quickTracking.trim()}
-              className="h-12 px-6 rounded-2xl bg-[#F59E0B] hover:bg-[#FACC15] text-[#0B2737] text-sm font-extrabold shadow-md transition-all inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shrink-0"
+              type="button"
+              onClick={() => {
+                setQuickTracking('');
+                setTrackingResult(null);
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              title="Limpiar búsqueda"
             >
-              {trackingLoading ? (
-                <>
-                  <RefreshCw size={15} className="animate-spin" />
-                  <span>Buscando...</span>
-                </>
-              ) : (
-                <>
-                  <Search size={15} />
-                  <span>Rastrear ahora</span>
-                </>
-              )}
+              <X size={15} />
             </button>
-          </form>
+          )}
         </div>
-      </div>
+        <button
+          type="submit"
+          disabled={trackingLoading || !quickTracking.trim()}
+          className="h-11 px-5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs sm:text-sm font-bold transition-all inline-flex items-center justify-center gap-2 disabled:opacity-55 cursor-pointer shrink-0"
+        >
+          {trackingLoading ? (
+            <>
+              <RefreshCw size={14} className="animate-spin text-[#FACC15]" />
+              <span>Buscando...</span>
+            </>
+          ) : (
+            <>
+              <Search size={14} className="text-[#FACC15]" />
+              <span>Rastrear</span>
+            </>
+          )}
+        </button>
+      </form>
 
-      {/* ==================== RESULTADO DE RASTREO EN VIVO (AQUÍ MISMO, ESTILO PRO 4 PASOS) ==================== */}
+      {/* ==================== POP-UP DE RASTREO CON MARCA DE AGUA JRS CARGO ==================== */}
       {(trackingLoading || trackingResult) && (
         <div
-          ref={trackingCardRef}
-          className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_12px_36px_-14px_rgba(11,39,55,0.12)] overflow-hidden transition-all"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => {
+            if (!trackingLoading) setTrackingResult(null);
+          }}
         >
+          <div
+            ref={trackingCardRef}
+            onClick={e => e.stopPropagation()}
+            className="relative bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto border border-slate-200/90 shadow-2xl transition-all"
+          >
+            {/* Marca de agua corporativa JRS Cargo */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center overflow-hidden z-0"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt=""
+                className="w-64 sm:w-72 opacity-[0.055] -rotate-12 object-contain"
+              />
+              <span className="text-3xl sm:text-4xl font-black tracking-[0.28em] text-[#0B2737]/[0.04] -rotate-12 mt-2 uppercase">
+                JRS CARGO
+              </span>
+            </div>
+
+            <div className="relative z-10">
           {trackingLoading ? (
             <div className="p-8 flex flex-col items-center justify-center gap-3 text-center">
               <div className="w-9 h-9 border-[3px] border-slate-200 border-t-[#0B2737] rounded-full animate-spin" />
@@ -704,6 +693,8 @@ export default function PortalDashboardPage() {
               );
             })()
           ) : null}
+            </div>
+          </div>
         </div>
       )}
 
@@ -823,73 +814,6 @@ export default function PortalDashboardPage() {
             </Link>
           </>
         )}
-      </div>
-
-      {/* ==================== CASILLERO + ACCESOS RÁPIDOS ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-        {/* Tarjeta destacada de Casillero (1-clic para copiar) */}
-        <div className="bg-[#0B2737] text-white rounded-2xl p-4 sm:p-5 border border-[#0B2737] shadow-sm flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FACC15] flex items-center justify-center shrink-0">
-              <User size={19} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300">Mi Casillero</p>
-              <p className="text-sm font-black font-mono text-white truncate mt-0.5" title={clientLockerDisplay}>
-                {clientLockerDisplay}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => copyAddressText('locker-main', clientLockerDisplay)}
-            className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-          >
-            {copiedAddrKey === 'locker-main' ? (
-              <>
-                <Check size={13} className="text-emerald-300" />
-                <span>Copiado</span>
-              </>
-            ) : (
-              <>
-                <Copy size={13} />
-                <span>Copiar</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        <Link
-          href="/portal/prealertas"
-          className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#0B2737]/40 hover:shadow-sm transition-all flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0">
-              <Bell size={19} />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[#0B2737]">Registrar Prealerta</p>
-              <p className="text-xs text-slate-500 mt-0.5">Avisa antes de que llegue a bodega</p>
-            </div>
-          </div>
-          <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] group-hover:translate-x-0.5 transition-all" />
-        </Link>
-
-        <Link
-          href="/portal/direcciones"
-          className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#0B2737]/40 hover:shadow-sm transition-all flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#0B2737]/[0.08] border border-[#0B2737]/10 text-[#0B2737] flex items-center justify-center shrink-0">
-              <Building2 size={19} />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[#0B2737]">Ver Direcciones Completas</p>
-              <p className="text-xs text-slate-500 mt-0.5">Incluye traducciones y horarios</p>
-            </div>
-          </div>
-          <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] group-hover:translate-x-0.5 transition-all" />
-        </Link>
       </div>
 
       {/* ==================== DIRECCIONES DE BODEGA (3 COLUMNAS INTERACTIVAS) ==================== */}
