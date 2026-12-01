@@ -22,6 +22,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  ArrowUpDown,
 } from 'lucide-react';
 
 type PackageItem = {
@@ -108,6 +109,8 @@ export default function PortalPaquetesPage() {
   const [originFilter, setOriginFilter] = useState<'all' | 'Miami' | 'Madrid' | 'China'>('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [sortBy, setSortBy] = useState<'processedAt' | 'updatedAt'>('processedAt');
+  const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
   const [showFilters, setShowFilters] = useState(false);
 
   // Interactive Detail & Photo Modal
@@ -205,7 +208,7 @@ export default function PortalPaquetesPage() {
     const fromMs = dateFrom ? Date.parse(`${dateFrom}T00:00:00-06:00`) : null;
     const toMs = dateTo ? Date.parse(`${dateTo}T23:59:59-06:00`) : null;
 
-    return packages.filter(p => {
+    const matched = packages.filter(p => {
       if (statusFilter !== 'todos' && p.statusKey !== statusFilter) return false;
       if (serviceFilter !== 'all' && (p.serviceType || 'Aéreo') !== serviceFilter) return false;
 
@@ -217,7 +220,7 @@ export default function PortalPaquetesPage() {
       }
 
       if (fromMs || toMs) {
-        const pkgMs = Date.parse(p.updatedAt || p.processedAt || '');
+        const pkgMs = Date.parse(p.processedAt || p.updatedAt || '');
         if (Number.isNaN(pkgMs)) return false;
         if (fromMs && pkgMs < fromMs) return false;
         if (toMs && pkgMs > toMs) return false;
@@ -233,7 +236,24 @@ export default function PortalPaquetesPage() {
         (p.manifestCode || '').toLowerCase().includes(q)
       );
     });
-  }, [packages, search, statusFilter, serviceFilter, originFilter, dateFrom, dateTo]);
+
+    return [...matched].sort((a, b) => {
+      const aDate = sortBy === 'processedAt' ? a.processedAt || a.updatedAt : a.updatedAt || a.processedAt;
+      const bDate = sortBy === 'processedAt' ? b.processedAt || b.updatedAt : b.updatedAt || b.processedAt;
+      const ta = Date.parse(aDate || '') || 0;
+      const tb = Date.parse(bDate || '') || 0;
+      return sortDir === 'desc' ? tb - ta : ta - tb;
+    });
+  }, [packages, search, statusFilter, serviceFilter, originFilter, dateFrom, dateTo, sortBy, sortDir]);
+
+  const toggleDateSort = (field: 'processedAt' | 'updatedAt') => {
+    if (sortBy === field) {
+      setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setSortBy(field);
+      setSortDir('desc');
+    }
+  };
 
   const handleExportCsv = () => {
     if (filtered.length === 0) return;
@@ -335,48 +355,49 @@ export default function PortalPaquetesPage() {
         </div>
       )}
 
-      {/* Barra principal de pestañas + buscador + panel de filtros avanzados */}
+      {/* Barra ordenada de filtros en 2 filas limpias */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {(isAdmin
-              ? [
-                  { id: 'todos', label: `Todos (${packages.length})` },
-                  { id: 'bodega_origen', label: `En Bodega Miami (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
-                  { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
-                ]
-              : [
-                  { id: 'todos', label: `Todos (${packages.length})` },
-                  { id: 'bodega_origen', label: `Recibido en Bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
-                  { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
-                  { id: 'disponible', label: `Bodega Central CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
-                  { id: 'entregado', label: `Entregados (${packages.filter(p => p.statusKey === 'entregado').length})` },
-                ]
-            ).map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStatusFilter(tab.id)}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  statusFilter === tab.id
-                    ? 'bg-[#0B2737] text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        {/* Fila 1: Pestañas de estado */}
+        <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-100">
+          {(isAdmin
+            ? [
+                { id: 'todos', label: `Todos (${packages.length})` },
+                { id: 'bodega_origen', label: `En Bodega Miami (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
+                { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
+              ]
+            : [
+                { id: 'todos', label: `Todos (${packages.length})` },
+                { id: 'bodega_origen', label: `Recibido en Bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
+                { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
+                { id: 'disponible', label: `Bodega Central CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
+                { id: 'entregado', label: `Entregados (${packages.filter(p => p.statusKey === 'entregado').length})` },
+              ]
+          ).map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              className={`h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                statusFilter === tab.id
+                  ? 'bg-[#0B2737] text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
+        {/* Fila 2: Modalidad + Orden por fecha + Buscador */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            {/* Slicer Aéreo / Marítimo siempre accesible */}
-            <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+            <div className="inline-flex rounded-xl bg-slate-100 p-1">
               {(['all', 'Aéreo', 'Marítimo'] as const).map(svc => (
                 <button
                   key={svc}
                   type="button"
                   onClick={() => setServiceFilter(svc)}
-                  className={`h-7 px-2.5 rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                  className={`h-7 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
                     serviceFilter === svc ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
@@ -387,16 +408,26 @@ export default function PortalPaquetesPage() {
               ))}
             </div>
 
-            <div className="relative w-full sm:w-60">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar tracking, contenido..."
-                className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#12435E] outline-none"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'))}
+              className="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              title="Cambiar orden por fecha"
+            >
+              <ArrowUpDown size={13} className="text-[#12435E]" />
+              <span>{sortDir === 'desc' ? 'Más recientes primero' : 'Más antiguos primero'}</span>
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Buscar tracking, contenido..."
+              className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#12435E] outline-none"
+            />
           </div>
         </div>
 
@@ -469,22 +500,43 @@ export default function PortalPaquetesPage() {
                 <th className="py-3 px-3">Tracking / Info</th>
                 <th className="py-3 px-3">Modalidad</th>
                 <th className="py-3 px-3">Peso (lbs)</th>
-                <th className="py-3 px-3">Fecha Procesado</th>
-                <th className="py-3 px-3">Última Modificación</th>
-                <th className="py-3 px-3">Estado</th>
-                <th className="py-3 pl-2 pr-4 text-right">Detalle</th>
+                <th className="py-3 px-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleDateSort('processedAt')}
+                    className={`inline-flex items-center gap-1 uppercase cursor-pointer hover:text-[#0B2737] ${
+                      sortBy === 'processedAt' ? 'text-[#0B2737]' : ''
+                    }`}
+                  >
+                    <span>Fecha Procesado</span>
+                    <ArrowUpDown size={11} />
+                  </button>
+                </th>
+                <th className="py-3 px-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleDateSort('updatedAt')}
+                    className={`inline-flex items-center gap-1 uppercase cursor-pointer hover:text-[#0B2737] ${
+                      sortBy === 'updatedAt' ? 'text-[#0B2737]' : ''
+                    }`}
+                  >
+                    <span>Última Modificación</span>
+                    <ArrowUpDown size={11} />
+                  </button>
+                </th>
+                <th className="py-3 pl-3 pr-4">Estado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
                     Cargando paquetes...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
                     No se encontraron paquetes con los filtros seleccionados.
                   </td>
                 </tr>
@@ -495,7 +547,7 @@ export default function PortalPaquetesPage() {
                     <tr
                       key={pkg.trackingNumber}
                       onClick={() => openPackageDetail(pkg)}
-                      className="hover:bg-slate-50/90 transition-colors cursor-pointer"
+                      className="hover:bg-slate-50/90 transition-colors cursor-pointer group"
                     >
                       {/* Foto miniatura */}
                       <td className="py-3 pl-4 pr-2">
@@ -514,8 +566,8 @@ export default function PortalPaquetesPage() {
                       </td>
 
                       {/* Tracking + Descripción + Consignatario */}
-                      <td className="py-3 px-3 max-w-[270px]">
-                        <p className="font-mono font-bold text-[#0B2737] truncate" title={pkg.trackingNumber}>
+                      <td className="py-3 px-3 max-w-[300px]">
+                        <p className="font-mono font-bold text-[#0B2737] group-hover:text-[#12435E] group-hover:underline truncate" title={pkg.trackingNumber}>
                           {pkg.trackingNumber}
                         </p>
                         <p className="text-[11.5px] text-slate-600 truncate mt-0.5" title={pkg.description}>
@@ -558,7 +610,7 @@ export default function PortalPaquetesPage() {
                       </td>
 
                       {/* Estado */}
-                      <td className="py-3 px-3 whitespace-nowrap">
+                      <td className="py-3 pl-3 pr-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                             pkg.statusKey === 'disponible'
@@ -572,21 +624,6 @@ export default function PortalPaquetesPage() {
                         >
                           {pkg.statusLabel}
                         </span>
-                      </td>
-
-                      {/* Botón Ver */}
-                      <td className="py-3 pl-2 pr-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={e => {
-                            e.stopPropagation();
-                            openPackageDetail(pkg);
-                          }}
-                          className="h-7 px-2.5 rounded-lg bg-[#0B2737]/5 hover:bg-[#0B2737] text-[#0B2737] hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <span>Ver</span>
-                          <ExternalLink size={11} />
-                        </button>
                       </td>
                     </tr>
                   );
