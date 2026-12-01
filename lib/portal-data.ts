@@ -353,6 +353,41 @@ export async function sendPortalAuthEmail(opts: {
   });
 }
 
+const NAME_NOISE_WORDS = new Set([
+  'jrs',
+  'cargo',
+  'logistica',
+  'logistics',
+  'atlantic',
+  'imports',
+  'trinity',
+  'box',
+  'casillero',
+  'cliente',
+  'client',
+  'sr',
+  'sra',
+  'srta',
+  'de',
+  'del',
+  'la',
+  'las',
+  'los',
+  'el',
+  'y',
+]);
+
+function extractPersonTokens(raw?: string | null): string[] {
+  const norm = normalizeStr(raw)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!norm) return [];
+  return norm
+    .split(' ')
+    .filter(t => t.length >= 2 && !NAME_NOISE_WORDS.has(t) && !/^\d+$/.test(t));
+}
+
 function matchesClientOwner(
   session: PortalClientSession,
   candidateName?: string | null,
@@ -364,16 +399,37 @@ function matchesClientOwner(
     return true;
   }
 
-  const sName = normalizeStr(session.name);
-  const cName = normalizeStr(candidateName);
-  if (!sName || !cName) return false;
-  if (cName === sName) return true;
+  const clientTokens = extractPersonTokens(session.name);
+  const pkgTokens = extractPersonTokens(candidateName);
+  if (clientTokens.length === 0 || pkgTokens.length === 0) return false;
 
-  // Match when all meaningful words (>= 3 chars) of the client's name appear in candidateName
-  const tokens = sName.split(/\s+/).filter(t => t.length >= 3);
-  if (tokens.length >= 2 && tokens.every(t => cName.includes(t))) {
+  const clientJoined = clientTokens.join(' ');
+  const pkgJoined = pkgTokens.join(' ');
+  if (clientJoined === pkgJoined) return true;
+
+  const clientSet = new Set(clientTokens);
+  const pkgSet = new Set(pkgTokens);
+
+  // 1. All client tokens appear in the package name (e.g. client "Jose Gonzalez", pkg "JRS CARGO Jose Gonzalez Rodriguez")
+  if (clientTokens.length >= 2 && clientTokens.every(t => pkgSet.has(t))) {
     return true;
   }
+
+  // 2. All package name tokens (at least 2, e.g. "Jose Gonzalez") appear in client's full name ("Jose Gonzalez Rodriguez")
+  if (pkgTokens.length >= 2 && pkgTokens.every(t => clientSet.has(t))) {
+    return true;
+  }
+
+  // 3. First name + first surname of the client both appear in the package name (handles middle names / extra suffixes)
+  if (
+    clientTokens.length >= 2 &&
+    pkgTokens.length >= 2 &&
+    pkgSet.has(clientTokens[0]) &&
+    pkgSet.has(clientTokens[1])
+  ) {
+    return true;
+  }
+
   return false;
 }
 

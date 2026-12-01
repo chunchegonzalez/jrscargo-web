@@ -26,6 +26,8 @@ import {
   ChevronDown,
   ChevronUp,
   Ship,
+  User,
+  ClipboardCopy,
 } from 'lucide-react';
 
 type PackageItem = {
@@ -161,6 +163,8 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
 export default function PortalDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [clientName, setClientName] = useState('');
+  const [copiedAddrKey, setCopiedAddrKey] = useState('');
   const [summary, setSummary] = useState<Summary>({
     total: 0,
     bodega_origen: 0,
@@ -201,7 +205,75 @@ export default function PortalDashboardPage() {
 
   useEffect(() => {
     loadDashboard();
+    fetch('/api/portal/auth/me', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => {
+        if (d.authenticated && d.client?.name) {
+          setClientName(d.client.name);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const copyAddressText = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAddrKey(key);
+      setTimeout(() => setCopiedAddrKey(''), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
+  const clientLockerDisplay = clientName ? `JRS CARGO ${clientName}` : 'JRS CARGO';
+
+  const dashboardWarehouses = [
+    {
+      id: 'miami',
+      title: 'Miami, Florida',
+      subtitle: 'Estados Unidos · Aéreo y Marítimo',
+      accent: '#0B2737',
+      schedule: 'L-V: 8:00 am a 5:00 pm',
+      fields: [
+        { key: 'd-mia-name', label: 'Nombre de Cliente / Name', value: clientLockerDisplay },
+        { key: 'd-mia-addr1', label: 'Dirección 1 / Address 1', value: '8028 NW 14TH ST DORAL MIAMI, FL 33126-1612' },
+        { key: 'd-mia-city', label: 'Ciudad / City', value: 'Miami' },
+        { key: 'd-mia-state', label: 'Estado / State', value: 'Florida' },
+        { key: 'd-mia-zip', label: 'Código Postal / Zip Code', value: '33126-1612' },
+        { key: 'd-mia-phone', label: 'Teléfono / PH', value: '+1 (786) 4233562' },
+      ],
+    },
+    {
+      id: 'china',
+      title: 'China',
+      subtitle: 'Guangzhou / Shenzhen · Consolidación',
+      accent: '#F59E0B',
+      schedule: 'L-V: 8:00 am a 9:00 pm',
+      fields: [
+        { key: 'd-chn-name', label: 'Nombre de Cliente / Name', value: clientLockerDisplay },
+        { key: 'd-chn-addr1', label: 'Dirección 1 / Address 1', value: '广州市白云区人和镇黄榜岭西二路46号3号仓 CR2656' },
+        { key: 'd-chn-alt', label: 'Shipping Mark', value: 'CR2656-GYYT-ABM' },
+        { key: 'd-chn-city', label: 'Ciudad / City', value: '广州市 (Guangzhou)' },
+        { key: 'd-chn-zip', label: 'Código Postal / Zip Code', value: '510440' },
+        { key: 'd-chn-phone', label: 'Teléfono / PH', value: '13316111825 / 18148635554' },
+      ],
+    },
+    {
+      id: 'madrid',
+      title: 'Madrid',
+      subtitle: 'España · Envíos desde Europa',
+      accent: '#EF4444',
+      schedule: 'L-V: 10:00h a 19:00h · Sáb: 11:00h a 15:00h',
+      fields: [
+        { key: 'd-mad-name', label: 'Nombre de Cliente / Name', value: clientLockerDisplay },
+        { key: 'd-mad-addr1', label: 'Dirección 1 / Address 1', value: 'Avenida de Gumersindo Llorente 21' },
+        { key: 'd-mad-city', label: 'Ciudad / City', value: 'Madrid' },
+        { key: 'd-mad-state', label: 'Estado / State', value: 'Madrid' },
+        { key: 'd-mad-zip', label: 'Código Postal / Zip Code', value: '28022' },
+        { key: 'd-mad-phone', label: 'Teléfono / PH', value: '+34 646 48 48 81' },
+      ],
+    },
+  ];
 
   const searchTrackingInline = async (rawNumber: string) => {
     const clean = rawNumber.trim();
@@ -753,8 +825,40 @@ export default function PortalDashboardPage() {
         )}
       </div>
 
-      {/* ==================== ACCESOS RÁPIDOS ==================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      {/* ==================== CASILLERO + ACCESOS RÁPIDOS ==================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+        {/* Tarjeta destacada de Casillero (1-clic para copiar) */}
+        <div className="bg-[#0B2737] text-white rounded-2xl p-4 sm:p-5 border border-[#0B2737] shadow-sm flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FACC15] flex items-center justify-center shrink-0">
+              <User size={19} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300">Mi Casillero</p>
+              <p className="text-sm font-black font-mono text-white truncate mt-0.5" title={clientLockerDisplay}>
+                {clientLockerDisplay}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => copyAddressText('locker-main', clientLockerDisplay)}
+            className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+          >
+            {copiedAddrKey === 'locker-main' ? (
+              <>
+                <Check size={13} className="text-emerald-300" />
+                <span>Copiado</span>
+              </>
+            ) : (
+              <>
+                <Copy size={13} />
+                <span>Copiar</span>
+              </>
+            )}
+          </button>
+        </div>
+
         <Link
           href="/portal/prealertas"
           className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#0B2737]/40 hover:shadow-sm transition-all flex items-center justify-between group"
@@ -765,7 +869,7 @@ export default function PortalDashboardPage() {
             </div>
             <div>
               <p className="text-sm font-bold text-[#0B2737]">Registrar Prealerta</p>
-              <p className="text-xs text-slate-500 mt-0.5">Avisa antes de que tu paquete llegue a bodega</p>
+              <p className="text-xs text-slate-500 mt-0.5">Avisa antes de que llegue a bodega</p>
             </div>
           </div>
           <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] group-hover:translate-x-0.5 transition-all" />
@@ -780,12 +884,99 @@ export default function PortalDashboardPage() {
               <Building2 size={19} />
             </div>
             <div>
-              <p className="text-sm font-bold text-[#0B2737]">Mis Direcciones de Casillero</p>
-              <p className="text-xs text-slate-500 mt-0.5">Miami, Madrid y China con tu código personal</p>
+              <p className="text-sm font-bold text-[#0B2737]">Ver Direcciones Completas</p>
+              <p className="text-xs text-slate-500 mt-0.5">Incluye traducciones y horarios</p>
             </div>
           </div>
           <ArrowRight size={16} className="text-slate-400 group-hover:text-[#0B2737] group-hover:translate-x-0.5 transition-all" />
         </Link>
+      </div>
+
+      {/* ==================== DIRECCIONES DE BODEGA (3 COLUMNAS INTERACTIVAS) ==================== */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-extrabold text-[#0B2737] tracking-tight">Direcciones de Bodega</h2>
+            <p className="text-xs text-slate-500">Haz clic en cualquier dato para copiarlo al instante en tus compras en línea.</p>
+          </div>
+          <Link href="/portal/direcciones" className="text-xs font-bold text-[#12435E] hover:underline shrink-0">
+            Ver detalle completo →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+          {dashboardWarehouses.map(wh => (
+            <div
+              key={wh.id}
+              className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col hover:shadow-md transition-shadow"
+            >
+              <div
+                className="bg-[#0B2737] text-white px-4 py-3.5 flex items-center justify-between gap-2"
+                style={{ borderBottom: `3px solid ${wh.accent}` }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                    <MapPin size={15} className="text-[#FACC15]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold truncate">{wh.title}</h3>
+                    <p className="text-[10.5px] text-slate-300 truncate">{wh.subtitle}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    copyAddressText(
+                      `all-${wh.id}`,
+                      wh.fields.map(f => `${f.label}: ${f.value}`).join('\n')
+                    )
+                  }
+                  className="h-7 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-bold text-white inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                >
+                  {copiedAddrKey === `all-${wh.id}` ? (
+                    <>
+                      <Check size={11} className="text-emerald-300" />
+                      <span>Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardCopy size={11} className="text-[#FACC15]" />
+                      <span>Copiar todo</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="p-3.5 space-y-2">
+                {wh.fields.map(field => (
+                  <button
+                    key={field.key}
+                    type="button"
+                    onClick={() => copyAddressText(field.key, field.value)}
+                    className="w-full text-left p-2.5 rounded-xl bg-slate-50/90 hover:bg-amber-50/50 border border-slate-200/70 hover:border-[#12435E]/40 flex items-start justify-between gap-2 transition-colors cursor-pointer group"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                        {field.label}
+                      </p>
+                      <p className="text-xs font-mono font-semibold text-[#0B2737] mt-0.5 break-words">
+                        {field.value}
+                      </p>
+                    </div>
+                    <span className="mt-1 text-slate-400 group-hover:text-[#0B2737] shrink-0">
+                      {copiedAddrKey === field.key ? (
+                        <Check size={13} className="text-emerald-600" />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                    </span>
+                  </button>
+                ))}
+                <p className="text-[10.5px] font-semibold text-slate-500 pt-1 text-center">{wh.schedule}</p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* ==================== PAQUETES RECIENTES (CLIC CARGA RASTREO AQUÍ MISMO) ==================== */}
