@@ -755,6 +755,27 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     }
   }
 
+  // 3. Also include manually claimed packages that are still in Worldbox reception (/tracking) and not yet in /packages
+  for (const [trkUpper, claim] of Object.entries(claimsMap)) {
+    if (!claim || !isClaimedByMe(trkUpper) || byTracking.has(trkUpper)) continue;
+    const statusInfo = classifyPackageStatus(null, claim.statusLabel || '');
+    byTracking.set(trkUpper, {
+      trackingNumber: claim.trackingNumber || trkUpper,
+      clientName: claim.clientName || session.name,
+      description: claim.description || 'Paquete en proceso de recepción',
+      weight: claim.weight || '0',
+      weightUnit: claim.weightUnit || 'lbs',
+      originWarehouse: claim.originWarehouse || 'Miami, Florida',
+      serviceType: detectPackageServiceType(claim.originWarehouse, claim.description, '', claim.weightUnit),
+      statusKey: statusInfo.key,
+      statusLabel: statusInfo.label,
+      processedAt: claim.updatedAt || claim.claimedAtIso,
+      updatedAt: claim.updatedAt || claim.claimedAtIso,
+      source: 'worldbox',
+      images: claim.images,
+    });
+  }
+
   // Solo mostrar paquetes de noviembre 2026 en adelante (si un paquete activo de Worldbox no trae fecha, conservarlo)
   const list = Array.from(byTracking.values())
     .filter(pkg => {

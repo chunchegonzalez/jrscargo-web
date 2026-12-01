@@ -24,6 +24,15 @@ async function evaluateClaimStatus(
   status: ClaimCheckStatus;
   trackingUpper: string;
   assignedToName?: string;
+  snapshot?: {
+    description?: string;
+    weight?: string;
+    weightUnit?: string;
+    originWarehouse?: string;
+    statusLabel?: string;
+    updatedAt?: string;
+    images?: Array<{ id?: number | string; url: string }>;
+  };
 }> {
   const clean = trackingRaw.trim();
   const trackingUpper = clean.toUpperCase();
@@ -50,7 +59,7 @@ async function evaluateClaimStatus(
     .trim();
   const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
 
-  const [wbPkg, localItem, directoryClients, accountsState] = await Promise.all([
+  const [wbPkgFromList, wbTrackingPkg, localItem, directoryClients, accountsState] = await Promise.all([
     (async (): Promise<Record<string, unknown> | null> => {
       if (!apiToken) return null;
       try {
@@ -77,14 +86,54 @@ async function evaluateClaimStatus(
         return null;
       }
     })(),
+    (async (): Promise<Record<string, unknown> | null> => {
+      if (!apiToken) return null;
+      try {
+        const res = await fetch(`${apiBase}/tracking/${encodeURIComponent(clean)}`, {
+          headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+          cache: 'no-store',
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && typeof data === 'object' && data.package) {
+          return {
+            ...(data.package as Record<string, unknown>),
+            _timeline: Array.isArray(data.timeline) ? data.timeline : [],
+          };
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    })(),
     getInventoryItem(clean).catch(() => null),
     getClients().catch(() => []),
     loadPortalAccountsState().catch((): PortalAccountsState => ({ accounts: {}, tokens: [] })),
   ]);
 
+  const wbPkg = wbPkgFromList || wbTrackingPkg;
+
   if (!wbPkg && !localItem) {
     return { status: 'not_found', trackingUpper };
   }
+
+  const timelineArr = Array.isArray(wbPkg?._timeline)
+    ? (wbPkg._timeline as Array<{ date?: string }>)
+    : [];
+  const snapshot = {
+    description: String(wbPkg?.description || localItem?.notes || 'Paquete en proceso de recepción').trim(),
+    weight: wbPkg?.weight !== undefined && wbPkg?.weight !== null ? String(wbPkg.weight) : String(localItem?.weight || '0'),
+    weightUnit: String(wbPkg?.weightUnit || 'lbs'),
+    originWarehouse: String(wbPkg?.originWarehouse || wbPkg?.origin || 'Miami, Florida'),
+    statusLabel: String(wbPkg?.statusLabel || wbPkg?.status || 'Recibido en Bodega Miami'),
+    updatedAt:
+      String(wbPkg?.updatedAt || wbPkg?.createdAt || timelineArr[0]?.date || new Date().toISOString()),
+    images: Array.isArray(wbPkg?.fotos)
+      ? (wbPkg.fotos as Array<{ id?: number | string; url: string }>)
+      : Array.isArray(wbPkg?.images)
+      ? (wbPkg.images as Array<{ id?: number | string; url: string }>)
+      : undefined,
+  };
 
   const candidateNames = [
     String(wbPkg?.consignatario || wbPkg?.Consignatario || wbPkg?.consignee || ''),
@@ -134,7 +183,7 @@ async function evaluateClaimStatus(
     }
   }
 
-  return { status: 'claimable', trackingUpper };
+  return { status: 'claimable', trackingUpper, snapshot };
 }
 
 export async function GET(request: Request) {
@@ -211,6 +260,13 @@ export async function POST(request: Request) {
       clientEmail: client.email,
       clientName: client.name,
       claimedAtIso: new Date().toISOString(),
+      description: check.snapshot?.description,
+      weight: check.snapshot?.weight,
+      weightUnit: check.snapshot?.weightUnit,
+      originWarehouse: check.snapshot?.originWarehouse,
+      statusLabel: check.snapshot?.statusLabel,
+      updatedAt: check.snapshot?.updatedAt,
+      images: check.snapshot?.images,
     };
     await savePortalOpsState(ops);
 

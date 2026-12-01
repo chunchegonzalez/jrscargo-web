@@ -77,6 +77,13 @@ export interface PortalPackageClaim {
   clientEmail: string;
   clientName: string;
   claimedAtIso: string;
+  description?: string;
+  weight?: string;
+  weightUnit?: string;
+  originWarehouse?: string;
+  statusLabel?: string;
+  updatedAt?: string;
+  images?: Array<{ id?: number | string; url: string }>;
 }
 
 export interface PortalOpsState {
