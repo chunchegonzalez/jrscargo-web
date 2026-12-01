@@ -13,9 +13,13 @@ import {
   Download,
   User,
   RefreshCw,
+  Plane,
+  Ship,
+  UserCheck,
 } from 'lucide-react';
 
 type PrealertStatus = 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
+type PrealertServiceType = 'Aéreo' | 'Marítimo';
 
 type Prealert = {
   id: string;
@@ -29,6 +33,8 @@ type Prealert = {
   declaredValueUsd: number;
   estimatedWeightLbs: number;
   warehouse: 'Miami' | 'Madrid' | 'China';
+  serviceType?: PrealertServiceType;
+  otherConsignee?: string;
   invoiceFileName?: string;
   invoiceFileData?: string;
   status: PrealertStatus;
@@ -47,6 +53,7 @@ export default function PortalPrealertasPage() {
   // Filters (especially useful for admin)
   const [search, setSearch] = useState('');
   const [warehouseFilter, setWarehouseFilter] = useState<'all' | 'Miami' | 'Madrid' | 'China'>('all');
+  const [serviceFilter, setServiceFilter] = useState<'all' | PrealertServiceType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | PrealertStatus>('all');
 
   // Form state
@@ -56,6 +63,8 @@ export default function PortalPrealertasPage() {
   const [declaredValueUsd, setDeclaredValueUsd] = useState('');
   const [estimatedWeightLbs, setEstimatedWeightLbs] = useState('');
   const [warehouse, setWarehouse] = useState<'Miami' | 'Madrid' | 'China'>('Miami');
+  const [serviceType, setServiceType] = useState<PrealertServiceType>('Aéreo');
+  const [otherConsignee, setOtherConsignee] = useState('');
   const [invoiceFileName, setInvoiceFileName] = useState('');
   const [invoiceFileData, setInvoiceFileData] = useState('');
 
@@ -115,6 +124,8 @@ export default function PortalPrealertasPage() {
           declaredValueUsd: Number(declaredValueUsd) || 0,
           estimatedWeightLbs: Number(estimatedWeightLbs) || 0,
           warehouse,
+          serviceType,
+          otherConsignee: otherConsignee.trim() || undefined,
           invoiceFileName: invoiceFileName || undefined,
           invoiceFileData: invoiceFileData || undefined,
         }),
@@ -131,6 +142,8 @@ export default function PortalPrealertasPage() {
         setDescription('');
         setDeclaredValueUsd('');
         setEstimatedWeightLbs('');
+        setServiceType('Aéreo');
+        setOtherConsignee('');
         setInvoiceFileName('');
         setInvoiceFileData('');
         setSuccessMsg('Prealerta registrada correctamente en JRS Cargo.');
@@ -180,6 +193,7 @@ export default function PortalPrealertasPage() {
     const q = search.trim().toLowerCase();
     return prealerts.filter(p => {
       if (warehouseFilter !== 'all' && p.warehouse !== warehouseFilter) return false;
+      if (serviceFilter !== 'all' && (p.serviceType || 'Aéreo') !== serviceFilter) return false;
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -187,10 +201,11 @@ export default function PortalPrealertasPage() {
         p.storeName.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         (p.clientName || '').toLowerCase().includes(q) ||
-        (p.clientEmail || '').toLowerCase().includes(q)
+        (p.clientEmail || '').toLowerCase().includes(q) ||
+        (p.otherConsignee || '').toLowerCase().includes(q)
       );
     });
-  }, [prealerts, search, warehouseFilter, statusFilter]);
+  }, [prealerts, search, warehouseFilter, serviceFilter, statusFilter]);
 
   const statusBadgeClass = (st: string) => {
     if (st === 'Recibida en Bodega') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -320,6 +335,50 @@ export default function PortalPrealertasPage() {
               className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              Tipo de envío *
+            </label>
+            <div className="grid grid-cols-2 gap-1 p-1 h-10 rounded-xl bg-slate-100 border border-slate-200">
+              {(['Aéreo', 'Marítimo'] as const).map(opt => {
+                const active = serviceType === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setServiceType(opt)}
+                    className={`rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#0B2737] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-[#0B2737]'
+                    }`}
+                  >
+                    {opt === 'Aéreo' ? (
+                      <Plane size={13} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                    ) : (
+                      <Ship size={13} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                    )}
+                    <span>{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              Otro consignatario
+            </label>
+            <input
+              type="text"
+              value={otherConsignee}
+              onChange={e => setOtherConsignee(e.target.value)}
+              placeholder="Opcional, si va a nombre de otra persona"
+              maxLength={120}
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+            />
+          </div>
         </div>
 
         {/* Factura adjunta */}
@@ -379,6 +438,16 @@ export default function PortalPrealertasPage() {
             </div>
 
             <select
+              value={serviceFilter}
+              onChange={e => setServiceFilter(e.target.value as 'all' | PrealertServiceType)}
+              className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
+            >
+              <option value="all">Aéreo + Marítimo</option>
+              <option value="Aéreo">Aéreo</option>
+              <option value="Marítimo">Marítimo</option>
+            </select>
+
+            <select
               value={warehouseFilter}
               onChange={e => setWarehouseFilter(e.target.value as 'all' | 'Miami' | 'Madrid' | 'China')}
               className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
@@ -418,6 +487,16 @@ export default function PortalPrealertasPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-xs font-bold text-[#0B2737]">{p.trackingNumber}</span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                        p.serviceType === 'Marítimo'
+                          ? 'bg-sky-50 text-[#12435E] border-sky-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      {p.serviceType === 'Marítimo' ? <Ship size={10} /> : <Plane size={10} />}
+                      {p.serviceType || 'Aéreo'}
+                    </span>
                     <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                       {p.warehouse}
                     </span>
@@ -457,6 +536,15 @@ export default function PortalPrealertasPage() {
                     {Number(p.declaredValueUsd || 0).toFixed(2)}
                     {p.estimatedWeightLbs > 0 ? ` · ${p.estimatedWeightLbs} lb` : ''}
                   </p>
+
+                  {p.otherConsignee && (
+                    <p className="text-[11.5px] text-slate-700 inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded-md">
+                      <UserCheck size={12} className="text-[#12435E] shrink-0" />
+                      <span>
+                        Otro consignatario: <strong>{p.otherConsignee}</strong>
+                      </span>
+                    </p>
+                  )}
 
                   {p.invoiceFileName && (
                     <div className="flex items-center gap-2">

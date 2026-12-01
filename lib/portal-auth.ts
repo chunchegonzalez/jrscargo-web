@@ -104,6 +104,8 @@ export interface PortalPrealert {
   declaredValueUsd: number;
   estimatedWeightLbs: number;
   warehouse: 'Miami' | 'Madrid' | 'China';
+  serviceType?: 'Aéreo' | 'Marítimo';
+  otherConsignee?: string;
   invoiceFileName?: string;
   invoiceFileData?: string;
   status: 'Registrada' | 'Recibida en Bodega' | 'Cancelada';

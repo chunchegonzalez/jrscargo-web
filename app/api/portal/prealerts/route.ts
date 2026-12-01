@@ -54,6 +54,11 @@ export async function POST(request: Request) {
     const estimatedWeightLbs = Number(body.estimatedWeightLbs) || 0;
     const warehouse: 'Miami' | 'Madrid' | 'China' =
       body.warehouse === 'Madrid' || body.warehouse === 'China' ? body.warehouse : 'Miami';
+    const serviceType: 'Aéreo' | 'Marítimo' =
+      body.serviceType === 'Marítimo' ? 'Marítimo' : 'Aéreo';
+    const otherConsigneeRaw =
+      typeof body.otherConsignee === 'string' ? body.otherConsignee.trim().slice(0, 120) : '';
+    const otherConsignee = otherConsigneeRaw || undefined;
 
     if (!trackingNumber || trackingNumber.length < 5) {
       return NextResponse.json(
@@ -94,6 +99,8 @@ export async function POST(request: Request) {
       declaredValueUsd: Math.round(declaredValueUsd * 100) / 100,
       estimatedWeightLbs: Math.round(estimatedWeightLbs * 100) / 100,
       warehouse,
+      serviceType,
+      otherConsignee,
       invoiceFileName,
       invoiceFileData,
       status: 'Registrada',
