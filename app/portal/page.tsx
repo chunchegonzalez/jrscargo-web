@@ -112,10 +112,10 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
   if (s.includes('entregad') && !s.includes('por entregar') && !s.includes('disponible')) {
     activeStep = 3;
   } else if (
+    s.includes('bodega central') ||
     s.includes('por entregar') ||
     s.includes('disponible') ||
     s.includes('bodega cr') ||
-    s.includes('costa rica') ||
     s.includes('reparto')
   ) {
     activeStep = 2;
@@ -140,7 +140,7 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
     if (t.includes('entregad') && !t.includes('por entregar') && !t.includes('disponible')) {
       dates[3] = dStr;
       activeStep = Math.max(activeStep, 3);
-    } else if (t.includes('por entregar') || t.includes('disponible') || t.includes('bodega cr') || t.includes('costa rica')) {
+    } else if (t.includes('bodega central') || t.includes('por entregar') || t.includes('disponible') || t.includes('bodega cr')) {
       dates[2] = dStr;
       activeStep = Math.max(activeStep, 2);
     } else if (t.includes('tránsito') || t.includes('transito') || t.includes('vuelo') || t.includes('camino') || t.includes('aduana')) {
@@ -424,9 +424,9 @@ export default function PortalDashboardPage() {
               const p = trackingResult.pkg!;
               const { activeStep, stepDates } = computeTrackingStep(p.statusLabel, trackingResult.timeline);
               const steps = [
-                { label: 'Recibido', date: stepDates[0], icon: Package },
-                { label: 'En tránsito', date: stepDates[1], icon: Plane },
-                { label: 'Disponible en CR', date: stepDates[2], icon: Truck },
+                { label: 'Bodega Origen', date: stepDates[0], icon: Package },
+                { label: 'En tránsito a CR', date: stepDates[1], icon: Plane },
+                { label: 'Bodega Central', date: stepDates[2], icon: Truck },
                 { label: 'Entregado', date: stepDates[3], icon: CheckCircle2 },
               ];
               const progressPct = Math.round((activeStep / (steps.length - 1)) * 100);

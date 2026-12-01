@@ -109,7 +109,7 @@ export default function PortalRastreoPage() {
   const renderIcon = (iconName?: string, statusText?: string) => {
     const s = (statusText || '').toLowerCase();
     if (s.includes('entregado') && !s.includes('por entregar')) return <CheckCircle2 size={18} />;
-    if (s.includes('por entregar') || s.includes('disponible')) return <MapPin size={18} />;
+    if (s.includes('bodega central') || s.includes('por entregar') || s.includes('disponible')) return <MapPin size={18} />;
     if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Truck size={18} />;
     if (s.includes('bodega') || s.includes('warehouse') || s.includes('recibido')) return <Warehouse size={18} />;
 

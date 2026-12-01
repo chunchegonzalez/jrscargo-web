@@ -58,14 +58,6 @@ interface RawTimelineEvent {
   icon?: string;
 }
 
-interface NormalizedTimelineEvent {
-  date: string;
-  status: string;
-  description: string;
-  icon: string;
-  stageKey: string;
-}
-
 function getOriginWarehouseInfo(
   originHint?: string,
   rawTimeline?: RawTimelineEvent[],
@@ -144,9 +136,17 @@ function normalizeAndDeduplicateTimeline(
   originHint?: string,
   weightUnitHint?: string
 ): { timeline: Array<{ date: string; status: string; description: string; icon: string }>; stageKeys: Set<string> } {
-  const normalizedList: NormalizedTimelineEvent[] = [];
   const originInfo = getOriginWarehouseInfo(originHint, rawTimeline, weightUnitHint);
 
+  let originDate = '';
+  let transitDate = '';
+  let hasOriginEvent = false;
+  let hasTransitEvent = false;
+
+  // Scan Worldbox timeline (newest-first or oldest-first) and map strictly to the 2 allowed Worldbox stages:
+  // 1) Paquete recibido y procesado en Bodega Miami (o Madrid / China)
+  // 2) En tránsito hacia Costa Rica
+  // Ignore: "Paquete registrado en el sistema", "Aduanas", "Nacionalizado", "Oficina Central", "Por entregar" from Worldbox.
   for (const evt of rawTimeline) {
     const rawStatus = (evt.status || evt.description || '').trim();
     const rawDesc = (evt.description || '').trim();
@@ -155,48 +155,13 @@ function normalizeAndDeduplicateTimeline(
     const combined = `${rawStatus} ${rawDesc}`.toLowerCase();
     const date = evt.date || '';
 
-    // 1. Worldbox central office / nationalized / premature delivery statuses
-    if (
-      combined.includes('oficina central') ||
-      combined.includes('sede central') ||
-      combined.includes('nacionalizado') ||
-      combined.includes('por entregar') ||
-      combined.includes('cambio de estatus') ||
-      combined.includes('entregado')
-    ) {
-      if (isRegisteredInCR) {
-        normalizedList.push({
-          date,
-          status: 'Paquete nacionalizado en Costa Rica',
-          description: 'Liberación aduanal completada y trasladado a bodega central.',
-          icon: 'warehouse',
-          stageKey: 'STAGE_CR_NATIONALIZED'
-        });
-      } else {
-        normalizedList.push({
-          date,
-          status: 'Paquete nacionalizado — En tránsito a Bodega JRS',
-          description: 'Proceso aduanal completado. En traslado hacia el inventario de Costa Rica.',
-          icon: 'truck',
-          stageKey: 'STAGE_CR_NATIONALIZED'
-        });
-      }
+    // Ignore initial "registrado en el sistema" / "creado" noise
+    if (combined.includes('creado') || combined.includes('registrado en el sistema')) {
+      if (!originDate && date) originDate = date;
       continue;
     }
 
-    // 2. Customs in Costa Rica
-    if (combined.includes('aduana')) {
-      normalizedList.push({
-        date,
-        status: 'Paquete en aduanas de Costa Rica',
-        description: 'En proceso de revisión y desalmacenaje aduanal en Costa Rica.',
-        icon: 'package',
-        stageKey: 'STAGE_CR_CUSTOMS'
-      });
-      continue;
-    }
-
-    // 3. In transit / flight / manifest to Costa Rica
+    // Any Worldbox transit / manifest / flight / customs / nationalized / premature-CR event -> "En tránsito hacia Costa Rica"
     if (
       combined.includes('tránsito') ||
       combined.includes('transito') ||
@@ -204,19 +169,24 @@ function normalizeAndDeduplicateTimeline(
       combined.includes('vuelo') ||
       combined.includes('despachado') ||
       combined.includes('en camino') ||
-      combined.includes('embarcado')
+      combined.includes('embarcado') ||
+      combined.includes('aduana') ||
+      combined.includes('nacionalizado') ||
+      combined.includes('oficina central') ||
+      combined.includes('sede central') ||
+      combined.includes('por entregar') ||
+      combined.includes('cambio de estatus') ||
+      combined.includes('entregado')
     ) {
-      normalizedList.push({
-        date,
-        status: 'En tránsito hacia Costa Rica',
-        description: 'El paquete salió de la bodega de origen y viaja hacia Costa Rica.',
-        icon: 'plane',
-        stageKey: 'STAGE_IN_TRANSIT'
-      });
+      hasTransitEvent = true;
+      // Prefer the earliest transit departure date when multiple Worldbox post-departure events exist
+      if (date && (!transitDate || Date.parse(date) < Date.parse(transitDate))) {
+        transitDate = date;
+      }
       continue;
     }
 
-    // 4. Received at origin warehouse (Miami / Spain / China)
+    // Received at origin warehouse (Miami / Madrid / China)
     if (
       combined.includes('miami') ||
       combined.includes('madrid') ||
@@ -228,46 +198,23 @@ function normalizeAndDeduplicateTimeline(
       combined.includes('recibido y procesado') ||
       combined.includes('warehouse')
     ) {
-      const evtOrigin = getOriginWarehouseInfo(originHint || combined, rawTimeline, weightUnitHint);
-      normalizedList.push({
-        date,
-        status: evtOrigin.status,
-        description: evtOrigin.description,
-        icon: 'warehouse',
-        stageKey: originInfo.stageKey
-      });
+      hasOriginEvent = true;
+      if (date && (!originDate || Date.parse(date) < Date.parse(originDate))) {
+        originDate = date;
+      }
       continue;
     }
-
-    // 5. Created / Registered in system
-    if (combined.includes('creado') || combined.includes('registrado en el sistema')) {
-      normalizedList.push({
-        date,
-        status: 'Paquete registrado en el sistema',
-        description: 'Guía registrada inicialmente en plataforma.',
-        icon: 'package',
-        stageKey: 'STAGE_CREATED'
-      });
-      continue;
-    }
-
-    // 5. Fallback for any other custom event: clean duplicate description
-    const cleanStatusKey = rawStatus.toLowerCase().replace(/[.\s]+$/g, '');
-    const cleanDescKey = rawDesc.toLowerCase().replace(/[.\s]+$/g, '');
-    normalizedList.push({
-      date,
-      status: rawStatus.replace(/\.$/, ''),
-      description: cleanDescKey && cleanDescKey !== cleanStatusKey ? rawDesc : '',
-      icon: evt.icon || 'package',
-      stageKey: `CUSTOM_${cleanStatusKey}`
-    });
   }
 
-  // Deduplicate by stageKey while preserving newest-first order
+  // If Worldbox has transit events, it also passed through the origin warehouse
+  if (hasTransitEvent && !hasOriginEvent) {
+    hasOriginEvent = true;
+  }
+
   const seenStages = new Set<string>();
   const deduped: Array<{ date: string; status: string; description: string; icon: string }> = [];
 
-  // Prepend official Costa Rica local inventory milestones if registered in CR
+  // 4. Paquete Entregado — ONLY when marked as delivered in /admin (local_inventory)
   if (isRegisteredInCR && localItem) {
     const agentInfo = extractDeliveryAgentInfo(localItem);
 
@@ -283,25 +230,37 @@ function normalizeAndDeduplicateTimeline(
       });
     }
 
-    seenStages.add('STAGE_JRS_POR_ENTREGAR');
+    // 3. Paquete en Bodega Central — ONLY when registered in /admin (local_inventory)
+    seenStages.add('STAGE_JRS_BODEGA_CENTRAL');
     deduped.push({
       date: agentInfo.receivedAt || localItem.received_date || localItem.created_at || new Date().toISOString(),
-      status: 'Por Entregar — En Bodega Costa Rica',
+      status: 'Paquete en Bodega Central',
       description: agentInfo.receivedBy
-        ? `Registrado en el inventario de Costa Rica por ${agentInfo.receivedBy} y disponible para entrega al cliente.`
-        : 'Registrado en el inventario de Costa Rica y disponible para entrega al cliente.',
+        ? `Recibido y registrado en Bodega Central de JRS Cargo por ${agentInfo.receivedBy}.`
+        : 'Recibido y disponible en nuestra Bodega Central de JRS Cargo en Costa Rica.',
       icon: 'warehouse'
     });
   }
 
-  for (const item of normalizedList) {
-    if (seenStages.has(item.stageKey)) continue;
-    seenStages.add(item.stageKey);
+  // 2. En tránsito hacia Costa Rica (from Worldbox)
+  if (hasTransitEvent) {
+    seenStages.add('STAGE_IN_TRANSIT');
     deduped.push({
-      date: item.date,
-      status: item.status,
-      description: item.description,
-      icon: item.icon
+      date: transitDate,
+      status: 'En tránsito hacia Costa Rica',
+      description: 'El paquete salió de la bodega de origen y viaja hacia Costa Rica.',
+      icon: 'plane'
+    });
+  }
+
+  // 1. Paquete recibido y procesado en Bodega Miami / Madrid / China (from Worldbox)
+  if (hasOriginEvent) {
+    seenStages.add(originInfo.stageKey);
+    deduped.push({
+      date: originDate,
+      status: originInfo.status,
+      description: originInfo.description,
+      icon: 'warehouse'
     });
   }
 
@@ -430,6 +389,19 @@ export async function GET(request: Request) {
           }
           const isRegCR = Boolean(listLocalItem && listLocalItem.status && listLocalItem.status !== 'Eliminado');
           const isDelCR = Boolean(isRegCR && String(listLocalItem.status).toLowerCase().includes('entregad'));
+          const fallbackOrigin = getOriginWarehouseInfo(
+            matchedFromList.originWarehouse || matchedFromList.origin || '',
+            [],
+            matchedFromList.weightUnit || 'lbs'
+          );
+          const { timeline: fallbackTimeline } = normalizeAndDeduplicateTimeline(
+            [{ date: '', status: fallbackOrigin.status, description: fallbackOrigin.description }],
+            isRegCR,
+            isDelCR,
+            listLocalItem,
+            matchedFromList.originWarehouse || matchedFromList.origin || '',
+            matchedFromList.weightUnit || 'lbs'
+          );
 
           return NextResponse.json({
             trackingNumber: resolvedTrk,
@@ -450,9 +422,13 @@ export async function GET(request: Request) {
                 origin: matchedFromList.originWarehouse || matchedFromList.origin || '',
                 originWarehouse: matchedFromList.originWarehouse || '',
                 fotos: Array.isArray(matchedFromList.images) ? matchedFromList.images : [],
-                statusLabel: isDelCR ? 'Entregado' : isRegCR ? 'Por Entregar' : 'En Bodega Miami',
+                statusLabel: isDelCR
+                  ? 'Paquete Entregado'
+                  : isRegCR
+                  ? 'Paquete en Bodega Central'
+                  : fallbackOrigin.status,
               },
-              timeline: [],
+              timeline: fallbackTimeline,
             },
           });
         }
@@ -490,8 +466,8 @@ export async function GET(request: Request) {
                 provider: localFallback.company || 'JRS CARGO',
                 weight: String(localFallback.weight || '0').replace(/[^\d.]/g, '') || '0',
                 weightUnit: String(localFallback.weight || '').toLowerCase().includes('kg') ? 'kg' : 'lbs',
-                statusLabel: isDelivered ? 'Entregado' : 'Por Entregar',
-                description: 'Paquete registrado en inventario de Costa Rica'
+                statusLabel: isDelivered ? 'Paquete Entregado' : 'Paquete en Bodega Central',
+                description: 'Paquete registrado en Bodega Central de JRS Cargo'
               },
               timeline
             }
@@ -607,34 +583,30 @@ export async function GET(request: Request) {
 
     data.timeline = cleanTimeline;
 
-    // Only show "Por Entregar" (or "Entregado") once registered in the Costa Rica inventory
+    // Only show "Paquete en Bodega Central" (or "Paquete Entregado") once registered in /admin (local_inventory)
     if (isDeliveredInCR) {
-      data.package.statusLabel = 'Entregado';
+      data.package.statusLabel = 'Paquete Entregado';
     } else if (isRegisteredInCR) {
-      data.package.statusLabel = 'Por Entregar';
+      data.package.statusLabel = 'Paquete en Bodega Central';
+    } else if (stageKeys.has('STAGE_IN_TRANSIT')) {
+      data.package.statusLabel = 'En tránsito hacia Costa Rica';
     } else {
-      // Not yet registered in Costa Rica inventory -> never show "Por Entregar" or "Entregado"
-      if (stageKeys.has('STAGE_CR_NATIONALIZED') || stageKeys.has('STAGE_CR_CUSTOMS')) {
-        data.package.statusLabel = 'En Tránsito a Bodega CR';
-      } else if (stageKeys.has('STAGE_IN_TRANSIT')) {
-        data.package.statusLabel = 'En Tránsito a Costa Rica';
+      const rawStatusLabel = String(data.package.statusLabel || '').toLowerCase();
+      if (
+        rawStatusLabel.includes('tránsito') ||
+        rawStatusLabel.includes('transito') ||
+        rawStatusLabel.includes('manifiesto') ||
+        rawStatusLabel.includes('vuelo') ||
+        rawStatusLabel.includes('aduana') ||
+        rawStatusLabel.includes('nacionalizado') ||
+        rawStatusLabel.includes('sede central') ||
+        rawStatusLabel.includes('oficina central') ||
+        rawStatusLabel.includes('por entregar') ||
+        rawStatusLabel.includes('entregado')
+      ) {
+        data.package.statusLabel = 'En tránsito hacia Costa Rica';
       } else {
-        const rawStatusLabel = String(data.package.statusLabel || '').toLowerCase();
-        if (
-          rawStatusLabel.includes('por entregar') ||
-          rawStatusLabel.includes('entregado') ||
-          rawStatusLabel.includes('sede central') ||
-          rawStatusLabel.includes('oficina central') ||
-          rawStatusLabel.includes('aduana')
-        ) {
-          data.package.statusLabel = 'En Tránsito a Bodega CR';
-        } else if (
-          !data.package.statusLabel ||
-          rawStatusLabel.includes('recibido en bodega') ||
-          rawStatusLabel.includes('bodega miami')
-        ) {
-          data.package.statusLabel = originInfo.statusLabel;
-        }
+        data.package.statusLabel = originInfo.status;
       }
     }
 
