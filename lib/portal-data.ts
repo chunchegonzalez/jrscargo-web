@@ -426,6 +426,70 @@ function extractWorldboxConsignee(pkg: Record<string, unknown>): string {
   return consigneeCandidate || clientNameCandidate || '';
 }
 
+function phoneticEs(word: string): string {
+  return word
+    .replace(/h/g, '')
+    .replace(/z/g, 's')
+    .replace(/v/g, 'b')
+    .replace(/ll/g, 'y')
+    .replace(/y/g, 'i')
+    .replace(/qu/g, 'k')
+    .replace(/c([ei])/g, 's$1')
+    .replace(/c/g, 'k')
+    .replace(/(.)\1+/g, '$1');
+}
+
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + 1); // transposition (e.g. jsoe -> jose)
+      }
+      dp[i][j] = val;
+    }
+  }
+  return dp[m][n];
+}
+
+function tokensFuzzyMatch(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length < 3 || b.length < 3) return false;
+
+  // Prevent mixing opposite-gender names like mario vs maria
+  if (
+    a.length === b.length &&
+    a.slice(0, -1) === b.slice(0, -1) &&
+    ((a.endsWith('a') && b.endsWith('o')) || (a.endsWith('o') && b.endsWith('a')))
+  ) {
+    return false;
+  }
+
+  const pa = phoneticEs(a);
+  const pb = phoneticEs(b);
+  if (pa === pb) return true;
+
+  // Require matching first letter (after phonetic normalization) to prevent false positives
+  if (pa[0] !== pb[0]) return false;
+
+  const maxLen = Math.max(pa.length, pb.length);
+  const dist = editDistance(pa, pb);
+  if (maxLen <= 6) return dist <= 1;
+  return dist <= 2;
+}
+
+function listHasFuzzyToken(list: string[], target: string): boolean {
+  return list.some(item => tokensFuzzyMatch(item, target));
+}
+
 export function matchesClientOwner(
   session: PortalClientSession,
   candidateName?: string | null,
@@ -445,25 +509,22 @@ export function matchesClientOwner(
   const pkgJoined = pkgTokens.join(' ');
   if (clientJoined === pkgJoined) return true;
 
-  const clientSet = new Set(clientTokens);
-  const pkgSet = new Set(pkgTokens);
-
-  // 1. All client tokens appear in the package name (e.g. client "Jose Gonzalez", pkg "JRS CARGO Jose Gonzalez Rodriguez")
-  if (clientTokens.length >= 2 && clientTokens.every(t => pkgSet.has(t))) {
+  // 1. All client tokens fuzzy-appear in the package name
+  if (clientTokens.length >= 2 && clientTokens.every(t => listHasFuzzyToken(pkgTokens, t))) {
     return true;
   }
 
-  // 2. All package name tokens (at least 2, e.g. "Jose Gonzalez") appear in client's full name ("Jose Gonzalez Rodriguez")
-  if (pkgTokens.length >= 2 && pkgTokens.every(t => clientSet.has(t))) {
+  // 2. All package name tokens (at least 2, e.g. "josw gonslez") fuzzy-appear in client's full name
+  if (pkgTokens.length >= 2 && pkgTokens.every(t => listHasFuzzyToken(clientTokens, t))) {
     return true;
   }
 
-  // 3. First name + first surname of the client both appear in the package name (handles middle names / extra suffixes)
+  // 3. First name + first surname of the client both fuzzy-appear in the package name
   if (
     clientTokens.length >= 2 &&
     pkgTokens.length >= 2 &&
-    pkgSet.has(clientTokens[0]) &&
-    pkgSet.has(clientTokens[1])
+    listHasFuzzyToken(pkgTokens, clientTokens[0]) &&
+    listHasFuzzyToken(pkgTokens, clientTokens[1])
   ) {
     return true;
   }
