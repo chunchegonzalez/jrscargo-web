@@ -297,52 +297,34 @@ export default function PortalPaquetesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">
+          <h1 className="text-2xl font-extrabold text-[#0B2737] tracking-tight">
             {isAdmin ? 'Todos los Paquetes' : 'Mis Paquetes'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             {isAdmin
               ? 'Vista administrativa completa con todos los paquetes registrados en Worldbox.'
-              : 'Filtra por fecha, modalidad (Aéreo / Marítimo) y haz clic en cualquier paquete para ver su foto e historial.'}
+              : 'Consulta tus envíos, filtra por fecha o modalidad y toca cualquier paquete para ver su detalle.'}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setShowFilters(prev => !prev)}
-            className={`h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              showFilters || activeFilterCount > 0
-                ? 'bg-[#0B2737] text-white border-[#0B2737]'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <SlidersHorizontal size={13} className={showFilters || activeFilterCount > 0 ? 'text-[#FACC15]' : ''} />
-            <span>Filtros</span>
-            {activeFilterCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-[#0B2737] text-[10px] font-black leading-none">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={filtered.length === 0}
-            className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
+            className="h-9 px-3.5 rounded-xl bg-white border border-slate-200/90 text-slate-700 hover:border-[#0B2737]/40 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer transition-colors"
           >
-            <Download size={14} />
-            <span>Exportar</span>
+            <Download size={13} />
+            <span>Exportar CSV</span>
           </button>
 
           <button
             type="button"
             onClick={loadPackages}
-            className="h-9 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={13} className={loading ? 'animate-spin text-[#FACC15]' : 'text-[#FACC15]'} />
             <span>Actualizar</span>
           </button>
         </div>
@@ -355,54 +337,75 @@ export default function PortalPaquetesPage() {
         </div>
       )}
 
-      {/* Barra ordenada de filtros en 2 filas limpias */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3 shadow-2xs">
-        {/* Fila 1: Pestañas de estado */}
-        <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-100">
+      {/* Barra unificada de pestañas y controles */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 space-y-3 shadow-2xs">
+        {/* Fila 1: Pestañas de estado en barra segmentada */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 overflow-x-auto">
           {(isAdmin
             ? [
-                { id: 'todos', label: `Todos (${packages.length})` },
-                { id: 'bodega_origen', label: `En Bodega Miami (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
-                { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
+                { id: 'todos', label: 'Todos', count: packages.length },
+                { id: 'bodega_origen', label: 'En Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
+                { id: 'en_transito', label: 'En Tránsito a CR', count: packages.filter(p => p.statusKey === 'en_transito').length },
               ]
             : [
-                { id: 'todos', label: `Todos (${packages.length})` },
-                { id: 'bodega_origen', label: `Recibido en Bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
-                { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
-                { id: 'disponible', label: `Bodega Central CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
-                { id: 'entregado', label: `Entregados (${packages.filter(p => p.statusKey === 'entregado').length})` },
+                { id: 'todos', label: 'Todos', count: packages.length },
+                { id: 'bodega_origen', label: 'Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
+                { id: 'en_transito', label: 'En Tránsito', count: packages.filter(p => p.statusKey === 'en_transito').length },
+                { id: 'disponible', label: 'Bodega Central', count: packages.filter(p => p.statusKey === 'disponible').length },
+                { id: 'entregado', label: 'Entregados', count: packages.filter(p => p.statusKey === 'entregado').length },
               ]
-          ).map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              className={`h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                statusFilter === tab.id
-                  ? 'bg-[#0B2737] text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map(tab => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`flex-1 min-w-fit h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#0B2737] hover:bg-white/70'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-extrabold tabular-nums leading-none ${
+                    active ? 'bg-white/15 text-[#FACC15]' : 'bg-slate-200/80 text-slate-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Fila 2: Modalidad + Orden por fecha + Buscador */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1">
+        {/* Fila 2: Buscador (izquierda) + Modalidad + Orden + Filtros de fecha (derecha) */}
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Buscar por número de tracking, contenido o bodega..."
+              className="w-full h-9 pl-10 pr-3 rounded-xl bg-slate-50 border border-slate-200/90 text-base sm:text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#12435E] outline-none transition-colors"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex items-center h-9 rounded-xl bg-slate-100 p-1">
               {(['all', 'Aéreo', 'Marítimo'] as const).map(svc => (
                 <button
                   key={svc}
                   type="button"
                   onClick={() => setServiceFilter(svc)}
-                  className={`h-7 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    serviceFilter === svc ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
+                  className={`h-7 px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all ${
+                    serviceFilter === svc ? 'bg-[#0B2737] text-white shadow-2xs' : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
-                  {svc === 'Aéreo' && <Plane size={11} className="text-[#FACC15]" />}
-                  {svc === 'Marítimo' && <Ship size={11} className="text-[#FACC15]" />}
+                  {svc === 'Aéreo' && <Plane size={11} className={serviceFilter === svc ? 'text-[#FACC15]' : 'text-amber-500'} />}
+                  {svc === 'Marítimo' && <Ship size={11} className={serviceFilter === svc ? 'text-[#FACC15]' : 'text-[#12435E]'} />}
                   <span>{svc === 'all' ? 'Todos' : svc}</span>
                 </button>
               ))}
@@ -411,23 +414,30 @@ export default function PortalPaquetesPage() {
             <button
               type="button"
               onClick={() => setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'))}
-              className="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               title="Cambiar orden por fecha"
             >
               <ArrowUpDown size={13} className="text-[#12435E]" />
-              <span>{sortDir === 'desc' ? 'Más recientes primero' : 'Más antiguos primero'}</span>
+              <span>{sortDir === 'desc' ? 'Recientes' : 'Antiguos'}</span>
             </button>
-          </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Buscar tracking, contenido..."
-              className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs focus:bg-white focus:border-[#12435E] outline-none"
-            />
+            <button
+              type="button"
+              onClick={() => setShowFilters(prev => !prev)}
+              className={`h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                showFilters || activeFilterCount > 0
+                  ? 'bg-[#0B2737] text-white border-[#0B2737]'
+                  : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50'
+              }`}
+            >
+              <SlidersHorizontal size={13} className={showFilters || activeFilterCount > 0 ? 'text-[#FACC15]' : ''} />
+              <span>Fechas</span>
+              {activeFilterCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-[#0B2737] text-[10px] font-black leading-none">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
