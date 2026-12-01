@@ -58,6 +58,13 @@ export function detectPackageServiceType(
   return 'Aéreo';
 }
 
+function normalizeTrackingCore(trk: string): string {
+  const clean = trk.trim().toUpperCase();
+  return clean
+    .replace(/^420(?:\d{9}|\d{5})(?=9\d{14,})/i, '')
+    .replace(/^420\d{5}/i, '');
+}
+
 function normalizeStr(v?: string | null): string {
   return String(v || '')
     .normalize('NFD')
@@ -719,8 +726,18 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     if (!trk || trk.startsWith('__JRS_')) continue;
 
     const trkUpper = trk.toUpperCase();
+    const trkCore = normalizeTrackingCore(trkUpper);
     if (isClaimedByOther(trkUpper)) continue;
-    const existing = byTracking.get(trkUpper);
+    let existing = byTracking.get(trkUpper);
+    if (!existing && trkCore.length >= 10) {
+      for (const [k, v] of byTracking.entries()) {
+        const kCore = normalizeTrackingCore(k);
+        if (kCore === trkCore || (kCore.length >= 10 && (kCore.endsWith(trkCore) || trkCore.endsWith(kCore)))) {
+          existing = v;
+          break;
+        }
+      }
+    }
     const ownerMatches =
       Boolean(existing) ||
       isClaimedByMe(trkUpper) ||
@@ -942,24 +959,39 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
   };
 
   // Índice de paquetes ya ingresados en el inventario de Costa Rica (/admin -> local_inventory)
-  // Si un paquete ya está en inventario CR (Disponible o Entregado), NO debe contarse como En Bodega Miami ni En Tránsito
+  // Soporta coincidencia exacta y normalización de códigos USPS (con o sin prefijo 420XXXXX)
   const localByTracking = new Map<string, Record<string, unknown>>();
+  const localCoreSet = new Set<string>();
   for (const item of (localInventory || []) as Array<Record<string, unknown>>) {
     const status = String(item.status || '');
     if (status === 'Eliminado') continue;
     const trk = String(item.id || '').trim();
     if (!trk || trk.startsWith('__JRS_')) continue;
-    localByTracking.set(trk.toUpperCase(), item);
+    const trkUp = trk.toUpperCase();
+    localByTracking.set(trkUp, item);
+    const core = normalizeTrackingCore(trkUp);
+    if (core.length >= 10) localCoreSet.add(core);
   }
 
-  // Solo incluir En Bodega (Miami/Origen) y En Tránsito (hacia CR) que AÚN NO estén en inventario CR
+  const isInLocalInventory = (trkUp: string): boolean => {
+    if (localByTracking.has(trkUp)) return true;
+    const core = normalizeTrackingCore(trkUp);
+    if (core.length < 10) return false;
+    if (localCoreSet.has(core)) return true;
+    for (const lc of localCoreSet) {
+      if (lc.endsWith(core) || core.endsWith(lc)) return true;
+    }
+    return false;
+  };
+
+  // Solo incluir En Bodega (Miami/Origen) y En Tránsito (hacia CR) que AÚN NO estén escaneados en inventario CR
   const byTracking = new Map<string, PortalPackageItem>();
 
   for (const pkg of wbPackages as Array<Record<string, unknown>>) {
     const trk = String(pkg.trackingNumber || '').trim();
     if (!trk) continue;
     const trkUpper = trk.toUpperCase();
-    if (localByTracking.has(trkUpper)) {
+    if (isInLocalInventory(trkUpper)) {
       continue;
     }
     const manifestInfo = extractManifestInfo(pkg);
