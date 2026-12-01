@@ -616,7 +616,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       }
     })(),
     getInventory().catch(() => []),
-    loadPortalOpsState().catch(() => ({ retentions: [], manifests: [], claims: {} })),
+    loadPortalOpsState().catch((): PortalOpsState => ({ retentions: [], manifests: [], claims: {} })),
   ]);
 
   const claimsMap = opsState.claims || {};

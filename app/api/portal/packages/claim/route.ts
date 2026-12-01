@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getPortalClientFromRequest, PortalClientSession } from '@/lib/portal-auth';
+import {
+  getPortalClientFromRequest,
+  PortalAccountsState,
+  PortalClientAccount,
+  PortalClientSession,
+} from '@/lib/portal-auth';
 import {
   loadPortalAccountsState,
   loadPortalOpsState,
@@ -74,7 +79,7 @@ async function evaluateClaimStatus(
     })(),
     getInventoryItem(clean).catch(() => null),
     getClients().catch(() => []),
-    loadPortalAccountsState().catch(() => ({ accounts: {}, tokens: [] })),
+    loadPortalAccountsState().catch((): PortalAccountsState => ({ accounts: {}, tokens: [] })),
   ]);
 
   if (!wbPkg && !localItem) {
@@ -105,8 +110,8 @@ async function evaluateClaimStatus(
     if (c.id && String(c.id) === session.clientId) continue;
     otherClients.push({ id: String(c.id || ''), name, email, lockerCode: '' });
   }
-  for (const acct of Object.values(accountsState.accounts || {})) {
-    if (acct.email.toLowerCase() === session.email.toLowerCase()) continue;
+  for (const acct of Object.values(accountsState.accounts || {}) as PortalClientAccount[]) {
+    if (!acct?.email || acct.email.toLowerCase() === session.email.toLowerCase()) continue;
     otherClients.push({
       id: acct.clientId,
       name: acct.name,
