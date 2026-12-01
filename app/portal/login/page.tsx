@@ -167,17 +167,7 @@ export default function PortalLoginPage() {
         <circle cx="1120" cy="650" r="3.5" fill="#EF4444" opacity="0.8" />
       </svg>
 
-      {/* Etiquetas flotantes discretas en escritorio */}
-      <div className="pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-slate-300 backdrop-blur-md absolute top-8 left-8">
-        <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
-        <span>Miami · Madrid · China → Costa Rica</span>
-      </div>
-      <div className="pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-emerald-300 backdrop-blur-md absolute bottom-8 right-8">
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-        <span>Rastreo en Tiempo Real</span>
-      </div>
-
-      <div className="relative z-10 w-full max-w-[440px] rounded-[2rem] bg-white/98 backdrop-blur-xl shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] border border-white/20 overflow-hidden">
+      <div className="relative z-10 w-full max-w-[440px] rounded-[2rem] bg-white shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] border border-white/20 overflow-hidden">
         <div className="flex h-1 w-full">
           <div className="w-[55%] bg-[#0B2737]" />
           <div className="w-[27%] bg-[#F59E0B]" />
