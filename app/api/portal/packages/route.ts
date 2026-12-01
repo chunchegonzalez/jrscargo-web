@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getPortalClientFromRequest } from '@/lib/portal-auth';
-import { getClientOwnedPackages } from '@/lib/portal-data';
+import { getPortalClientFromRequest, isPortalAdminSession } from '@/lib/portal-auth';
+import { getAllPortalPackagesForAdmin, getClientOwnedPackages } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const { packages, apiWarning } = await getClientOwnedPackages(client);
+    const isAdmin = isPortalAdminSession(client);
+    const { packages, apiWarning } = isAdmin
+      ? await getAllPortalPackagesForAdmin()
+      : await getClientOwnedPackages(client);
 
     const summary = {
       total: packages.length,
@@ -22,10 +25,13 @@ export async function GET(request: Request) {
       en_transito: packages.filter(p => p.statusKey === 'en_transito').length,
       disponible: packages.filter(p => p.statusKey === 'disponible').length,
       entregado: packages.filter(p => p.statusKey === 'entregado').length,
+      aereo: packages.filter(p => p.serviceType === 'Aéreo').length,
+      maritimo: packages.filter(p => p.serviceType === 'Marítimo').length,
     };
 
     return NextResponse.json({
       success: true,
+      isAdmin,
       summary,
       packages,
       apiWarning,

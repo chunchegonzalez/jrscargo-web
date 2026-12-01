@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import {
   CLIENT_AUTH_COOKIE_NAME,
   createClientSignedCookie,
+  isPortalAdminSession,
   verifyClientSignedCookie,
 } from '@/lib/portal-auth';
 
@@ -21,7 +22,11 @@ export async function GET() {
       res.cookies.delete(CLIENT_AUTH_COOKIE_NAME);
       return res;
     }
-    return NextResponse.json({ authenticated: true, client }, { status: 200 });
+    const resolvedRole = isPortalAdminSession(client) ? 'admin' : 'client';
+    return NextResponse.json(
+      { authenticated: true, client: { ...client, role: resolvedRole } },
+      { status: 200 }
+    );
   } catch {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
@@ -45,7 +50,7 @@ export async function POST() {
       email: client.email,
       name: client.name,
       lockerCode: client.lockerCode,
-      role: client.role,
+      role: isPortalAdminSession(client) ? 'admin' : 'client',
     });
     const res = NextResponse.json({ authenticated: true, refreshed: true }, { status: 200 });
     res.cookies.set({

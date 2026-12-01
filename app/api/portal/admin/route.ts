@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   getPortalClientFromRequest,
-  PORTAL_ADMIN_EMAIL,
-  PortalClientSession,
+  isPortalAdminSession,
   PortalManifest,
   PortalRetention,
 } from '@/lib/portal-auth';
@@ -18,11 +17,6 @@ import { getClients } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-function isPortalAdmin(client: PortalClientSession | null): boolean {
-  if (!client) return false;
-  return client.role === 'admin' || client.email.toLowerCase() === PORTAL_ADMIN_EMAIL;
-}
-
 export async function GET(request: Request) {
   try {
     const client = await getPortalClientFromRequest(request);
@@ -32,7 +26,7 @@ export async function GET(request: Request) {
         { status: 401 }
       );
     }
-    if (!isPortalAdmin(client)) {
+    if (!isPortalAdminSession(client)) {
       return NextResponse.json(
         { success: false, error: 'Acceso restringido a administradores del portal.' },
         { status: 403 }
@@ -121,7 +115,7 @@ export async function POST(request: Request) {
     if (!client) {
       return NextResponse.json({ success: false, error: 'Sesión requerida.' }, { status: 401 });
     }
-    if (!isPortalAdmin(client)) {
+    if (!isPortalAdminSession(client)) {
       return NextResponse.json(
         { success: false, error: 'Acceso restringido a administradores del portal.' },
         { status: 403 }

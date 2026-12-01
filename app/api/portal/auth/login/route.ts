@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/password';
-import { createClientSignedCookie } from '@/lib/portal-auth';
+import { createClientSignedCookie, isPortalAdminEmail } from '@/lib/portal-auth';
 import { loadPortalAccountsState, savePortalAccountsState } from '@/lib/portal-data';
 import { isRateLimited, recordFailedAttempt, resetAttempts } from '@/lib/rate-limit';
 
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     }
 
     const resolvedRole =
-      account.role || (account.email.toLowerCase() === 'info@jrscargocr.com' ? 'admin' : 'client');
+      account.role === 'admin' || isPortalAdminEmail(account.email) ? 'admin' : 'client';
 
     const cookie = await createClientSignedCookie({
       clientId: account.clientId,

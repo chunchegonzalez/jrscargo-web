@@ -386,7 +386,18 @@ function classifyPackageStatus(
   if (local && local !== 'eliminado') return { key: 'disponible', label: 'Disponible en Bodega CR' };
 
   const wb = normalizeStr(wbStatus);
-  if (wb.includes('entregad')) return { key: 'entregado', label: 'Entregado' };
+  if (wb.includes('entregad') && !wb.includes('por entregar') && !wb.includes('disponible')) {
+    return { key: 'entregado', label: 'Entregado' };
+  }
+  if (
+    wb.includes('disponible') ||
+    wb.includes('por entregar') ||
+    wb.includes('bodega cr') ||
+    wb.includes('costa rica') ||
+    wb.includes('listo')
+  ) {
+    return { key: 'disponible', label: 'Disponible en Bodega CR' };
+  }
   if (wb.includes('transito') || wb.includes('vuelo') || wb.includes('manifiesto') || wb.includes('aduana') || wb.includes('embarcad')) {
     return { key: 'en_transito', label: 'En tránsito hacia CR' };
   }
@@ -426,7 +437,10 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
           return [];
         }
         const data = await res.json();
-        return Array.isArray(data) ? data : [];
+        if (Array.isArray(data)) return data;
+        if (data && Array.isArray(data.data)) return data.data;
+        if (data && Array.isArray(data.packages)) return data.packages;
+        return [];
       } catch {
         apiWarning = 'No fue posible conectar con la API externa en este momento. Mostrando registros locales.';
         return [];
@@ -661,7 +675,10 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
           return [];
         }
         const data = await res.json();
-        return Array.isArray(data) ? data : [];
+        if (Array.isArray(data)) return data;
+        if (data && Array.isArray(data.data)) return data.data;
+        if (data && Array.isArray(data.packages)) return data.packages;
+        return [];
       } catch {
         apiWarning = 'No fue posible conectar con la API externa en este momento.';
         return [];

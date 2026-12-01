@@ -23,7 +23,7 @@ import {
   ClipboardList,
   ShieldCheck,
 } from 'lucide-react';
-import { CLIENT_IDLE_TIMEOUT_MS, PORTAL_ADMIN_EMAIL } from '@/lib/portal-auth';
+import { CLIENT_IDLE_TIMEOUT_MS, isPortalAdminSession } from '@/lib/portal-auth';
 
 type PortalClient = {
   clientId: string;
@@ -169,9 +169,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     return <>{children}</>;
   }
 
-  const isAdmin =
-    client?.role === 'admin' ||
-    (client?.email || '').toLowerCase() === PORTAL_ADMIN_EMAIL;
+  const isAdmin = isPortalAdminSession(client);
 
   const navItems = [
     { href: '/portal', label: 'Inicio', icon: Home, exact: true },

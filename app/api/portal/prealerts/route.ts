@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getPortalClientFromRequest, PORTAL_ADMIN_EMAIL, PortalPrealert } from '@/lib/portal-auth';
+import { getPortalClientFromRequest, isPortalAdminSession, PortalPrealert } from '@/lib/portal-auth';
 import { loadPortalPrealerts, savePortalPrealerts } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
-function isAdminSession(client: { role?: string; email: string }): boolean {
-  return client.role === 'admin' || client.email.toLowerCase() === PORTAL_ADMIN_EMAIL;
+function isAdminSession(client: { role?: 'client' | 'admin'; email: string }): boolean {
+  return isPortalAdminSession(client);
 }
 
 export async function GET(request: Request) {
