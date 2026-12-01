@@ -13,7 +13,12 @@ import {
   Truck,
   MapPin,
   Image as ImageIcon,
-  ChevronRight,
+  ClipboardPaste,
+  X,
+  Clock,
+  Copy,
+  Check,
+  ArrowRight,
 } from 'lucide-react';
 
 interface PackagePhoto {
@@ -51,45 +56,99 @@ interface TrackingData {
   };
 }
 
+const RECENT_KEY = 'jrs_portal_recent_trackings';
+
+function computeActiveStep(statusLabel: string, timeline: TimelineEvent[]): number {
+  const combined = `${statusLabel || ''} ${(timeline || []).map(e => e.status).join(' ')}`.toLowerCase();
+  if (combined.includes('entregad') && !combined.includes('por entregar')) return 3;
+  if (combined.includes('bodega central') || combined.includes('por entregar') || combined.includes('disponible')) return 2;
+  if (combined.includes('tránsito') || combined.includes('transito') || combined.includes('camino')) return 1;
+  return 0;
+}
+
 export default function PortalRastreoPage() {
   const [trackingNumber, setTrackingNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<TrackingData | null>(null);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [copiedTracking, setCopiedTracking] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  const runSearch = useCallback(async (rawNumber: string) => {
-    const clean = rawNumber.trim();
-    if (!clean) return;
-
-    setIsLoading(true);
+  useEffect(() => {
     try {
-      const response = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
-        cache: 'no-store',
-      });
-      const data = await response.json();
+      const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        setRecentSearches(saved.filter((x): x is string => typeof x === 'string').slice(0, 5));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
-      if (!response.ok || data.error) {
+  const saveRecent = useCallback((code: string) => {
+    const clean = code.trim();
+    if (!clean) return;
+    setRecentSearches(prev => {
+      const next = [clean, ...prev.filter(x => x.toUpperCase() !== clean.toUpperCase())].slice(0, 5);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const removeRecent = (code: string) => {
+    setRecentSearches(prev => {
+      const next = prev.filter(x => x !== code);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const runSearch = useCallback(
+    async (rawNumber: string) => {
+      const clean = rawNumber.trim();
+      if (!clean) return;
+
+      setTrackingNumber(clean);
+      saveRecent(clean);
+      setIsLoading(true);
+      try {
+        const response = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
+          cache: 'no-store',
+        });
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          setResult({
+            trackingNumber: clean,
+            status: 'PENDING_INTEGRATION',
+            error: data.error,
+          });
+        } else {
+          setResult(data);
+        }
+
+        setTimeout(() => {
+          resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      } catch {
         setResult({
           trackingNumber: clean,
           status: 'PENDING_INTEGRATION',
-          error: data.error,
         });
-      } else {
-        setResult(data);
+      } finally {
+        setIsLoading(false);
       }
-
-      setTimeout(() => {
-        resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
-    } catch {
-      setResult({
-        trackingNumber: clean,
-        status: 'PENDING_INTEGRATION',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [saveRecent]
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -106,11 +165,34 @@ export default function PortalRastreoPage() {
     runSearch(trackingNumber);
   };
 
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text && text.trim()) {
+        const clean = text.trim();
+        setTrackingNumber(clean);
+        runSearch(clean);
+      }
+    } catch {
+      // clipboard permission denied — user can paste manually
+    }
+  };
+
+  const handleCopyTracking = (code: string) => {
+    try {
+      navigator.clipboard.writeText(code);
+      setCopiedTracking(true);
+      setTimeout(() => setCopiedTracking(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
   const renderIcon = (iconName?: string, statusText?: string) => {
     const s = (statusText || '').toLowerCase();
     if (s.includes('entregado') && !s.includes('por entregar')) return <CheckCircle2 size={18} />;
     if (s.includes('bodega central') || s.includes('por entregar') || s.includes('disponible')) return <MapPin size={18} />;
-    if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Truck size={18} />;
+    if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Plane size={18} />;
     if (s.includes('bodega') || s.includes('warehouse') || s.includes('recibido')) return <Warehouse size={18} />;
 
     switch (iconName) {
@@ -149,56 +231,142 @@ export default function PortalRastreoPage() {
 
   const pkg = result?.rawData?.package;
   const photos = pkg?.fotos && pkg.fotos.length > 0 ? pkg.fotos : pkg?.images || [];
+  const activeStep = pkg ? computeActiveStep(pkg.statusLabel || pkg.status || '', result?.rawData?.timeline || []) : 0;
 
   return (
     <div className="space-y-6">
-      {/* Cabecera estilo página web de Tracking */}
-      <div className="text-center max-w-2xl mx-auto pt-2">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-2xs border border-slate-200/90 text-[#0B2737] font-bold text-xs mb-3">
-          <Package size={14} className="text-[#EF4444]" />
-          <span>Rastreo</span>
+      {/* Hero Dinámico e Interactivo estilo JRS Cargo */}
+      <div className="relative rounded-3xl bg-gradient-to-br from-[#071A26] via-[#0B2737] to-[#12435E] text-white overflow-hidden shadow-[0_18px_45px_-20px_rgba(11,39,55,0.55)]">
+        {/* Franja tricolor corporativa superior */}
+        <div className="absolute top-0 inset-x-0 h-1.5 flex">
+          <div className="w-7/12 bg-[#0B2737]" />
+          <div className="w-3/12 bg-[#F59E0B]" />
+          <div className="w-2/12 bg-[#EF4444]" />
         </div>
-        <h1 className="text-2xl sm:text-4xl font-black text-[#0B2737] tracking-tight">
-          ¿Dónde está mi <span className="text-[#EF4444]">paquete?</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-600 mt-2">
-          Ingresa tu número de guía o rastreo internacional para conocer el estado exacto de tu envío.
-        </p>
-      </div>
 
-      {/* Buscador */}
-      <div className="max-w-3xl mx-auto">
-        <form
-          onSubmit={handleSearch}
-          className="bg-white flex flex-col sm:flex-row gap-2.5 p-2.5 rounded-[1.75rem] shadow-[0_4px_24px_rgba(18,67,94,0.08)] items-center border border-slate-200/90"
-        >
-          <div className="relative flex-1 w-full">
-            <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-              <Search size={20} className="text-slate-400" />
+        {/* Destellos sutiles de fondo */}
+        <div className="pointer-events-none absolute -right-24 -top-24 w-72 h-72 rounded-full bg-[#F59E0B]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-20 -bottom-24 w-64 h-64 rounded-full bg-sky-400/10 blur-3xl" />
+
+        <div className="relative p-6 sm:p-8 space-y-5">
+          {/* Fila superior: badges interactivos */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FACC15]">
+                Rastreo de Paquetes
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Tiempo Real
+              </span>
             </div>
-            <input
-              type="text"
-              value={trackingNumber}
-              onChange={e => setTrackingNumber(e.target.value)}
-              placeholder="Número de guía o rastreo"
-              className="w-full pl-13 pr-4 py-3.5 rounded-2xl bg-transparent text-[#0B2737] font-bold text-base placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
-            />
+
+            <div className="hidden sm:inline-flex items-center gap-2 text-[11px] font-semibold text-slate-300 bg-white/[0.06] border border-white/10 rounded-full px-3 py-1">
+              <span>Miami · Madrid · China</span>
+              <ArrowRight size={12} className="text-[#FACC15]" />
+              <span className="text-white">Bodega Central CR</span>
+            </div>
           </div>
-          <button
-            type="submit"
-            disabled={isLoading || !trackingNumber.trim()}
-            className="w-full sm:w-auto h-12 px-7 rounded-2xl bg-[#12435E] hover:bg-[#0B2737] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-60 transition-all cursor-pointer shrink-0"
-          >
-            {isLoading ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <>
-                <span>Rastrear paquete</span>
-                <ChevronRight size={17} />
-              </>
-            )}
-          </button>
-        </form>
+
+          {/* Título */}
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+              Rastrea tus envíos al instante
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+              Ingresa o pega tu número de guía internacional para ver el estado en vivo desde bodega de origen hasta nuestra Bodega Central en Costa Rica.
+            </p>
+          </div>
+
+          {/* Buscador interactivo */}
+          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2.5">
+            <div className="relative flex-1">
+              <Search
+                size={18}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={trackingNumber}
+                onChange={e => setTrackingNumber(e.target.value)}
+                placeholder="Ingresa o pega tu número de tracking..."
+                className="w-full h-12 sm:h-[52px] pl-11 pr-24 rounded-2xl bg-white text-[#0B2737] font-mono font-bold text-sm sm:text-base placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F59E0B] shadow-inner transition-all"
+              />
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {trackingNumber ? (
+                  <button
+                    type="button"
+                    onClick={() => setTrackingNumber('')}
+                    className="h-8 w-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                    title="Limpiar"
+                  >
+                    <X size={15} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handlePaste}
+                    className="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B2737] text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Pegar número desde el portapapeles"
+                  >
+                    <ClipboardPaste size={13} />
+                    <span>Pegar</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading || !trackingNumber.trim()}
+              className="h-12 sm:h-[52px] px-6 sm:px-7 rounded-2xl bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-[#0B2737] font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-md disabled:opacity-55 transition-all cursor-pointer shrink-0"
+            >
+              {isLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-[#0B2737] border-t-transparent rounded-full animate-spin" />
+                  <span>Buscando...</span>
+                </>
+              ) : (
+                <>
+                  <Search size={16} strokeWidth={2.5} />
+                  <span>Rastrear ahora</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Búsquedas recientes interactivas */}
+          {recentSearches.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-300">
+                <Clock size={12} className="text-[#FACC15]" />
+                Recientes:
+              </span>
+              {recentSearches.map(code => (
+                <div
+                  key={code}
+                  className="inline-flex items-center rounded-full bg-white/10 hover:bg-white/15 border border-white/15 transition-colors overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => runSearch(code)}
+                    className="pl-3 pr-2 py-1 text-[11px] font-mono font-semibold text-white cursor-pointer"
+                  >
+                    {code}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeRecent(code)}
+                    className="pr-2 pl-0.5 py-1 text-slate-300 hover:text-white cursor-pointer"
+                    title="Quitar de recientes"
+                  >
+                    <X size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Resultados */}
@@ -217,7 +385,7 @@ export default function PortalRastreoPage() {
 
               <h3 className="text-xl font-black text-[#0B2737] mb-3">Paquete aún no registrado</h3>
               <p className="text-slate-600 text-sm sm:text-base mb-5">
-                El paquete <strong className="font-mono text-[#0B2737]">{result.trackingNumber}</strong> aún no ha llegado a nuestras bodegas en Miami o está en proceso de registro.
+                El paquete <strong className="font-mono text-[#0B2737]">{result.trackingNumber}</strong> aún no ha llegado a nuestras bodegas o está en proceso de registro.
               </p>
 
               <div className="bg-[#0B2737]/5 border border-[#0B2737]/10 rounded-2xl p-3.5 sm:px-5 mb-6 inline-block max-w-md mx-auto">
@@ -245,21 +413,77 @@ export default function PortalRastreoPage() {
 
           {result.status === 'SUCCESS' && pkg && (
             <div className="grid lg:grid-cols-3 gap-6">
-              {/* Columna de Timeline (idéntica a la web de tracking) */}
+              {/* Columna de Progreso + Timeline */}
               <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div className="bg-[#0B2737] p-6 text-white grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-300 text-xs mb-1 uppercase font-semibold">Tracking</p>
-                    <p className="font-mono font-bold truncate text-lg" title={pkg.tracking}>
-                      {pkg.tracking}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-mono font-bold truncate text-lg" title={pkg.tracking}>
+                        {pkg.tracking}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTracking(pkg.tracking)}
+                        className="h-7 w-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                        title="Copiar tracking"
+                      >
+                        {copiedTracking ? <Check size={13} className="text-emerald-300" /> : <Copy size={13} />}
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <p className="text-slate-300 text-xs mb-1 uppercase font-semibold">Estado Actual</p>
-                    <p className="font-bold flex items-center gap-2 text-lg text-[#FACC15]">
+                    <p className="font-bold flex items-center gap-2 text-base sm:text-lg text-[#FACC15]">
                       <span className="w-2 h-2 rounded-full bg-[#FACC15] animate-pulse shrink-0" />
                       <span>{pkg.statusLabel || pkg.status || 'Registrado'}</span>
                     </p>
+                  </div>
+                </div>
+
+                {/* Barra interactiva de 4 etapas */}
+                <div className="px-6 pt-6 pb-2 border-b border-slate-100 bg-slate-50/60">
+                  <div className="relative">
+                    <div className="hidden sm:block absolute top-4 left-8 right-8 h-1 rounded-full bg-slate-200 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#0B2737] via-[#12435E] to-[#F59E0B] transition-all duration-500"
+                        style={{ width: `${Math.round((activeStep / 3) * 100)}%` }}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 relative">
+                      {[
+                        { label: 'Bodega Origen', icon: Warehouse },
+                        { label: 'En Tránsito a CR', icon: Plane },
+                        { label: 'Bodega Central', icon: MapPin },
+                        { label: 'Entregado', icon: CheckCircle2 },
+                      ].map((step, idx) => {
+                        const Icon = step.icon;
+                        const completed = idx <= activeStep;
+                        const current = idx === activeStep;
+                        return (
+                          <div key={step.label} className="flex flex-col items-center text-center pb-3">
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
+                                current
+                                  ? 'bg-[#0B2737] border-[#F59E0B] text-[#FACC15] shadow-md scale-110'
+                                  : completed
+                                  ? 'bg-[#0B2737] border-[#0B2737] text-white'
+                                  : 'bg-white border-slate-200 text-slate-300'
+                              }`}
+                            >
+                              <Icon size={14} />
+                            </div>
+                            <span
+                              className={`text-[11px] font-bold mt-2 ${
+                                current ? 'text-[#0B2737]' : completed ? 'text-slate-700' : 'text-slate-400'
+                              }`}
+                            >
+                              {step.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
@@ -279,7 +503,7 @@ export default function PortalRastreoPage() {
                         <div key={index} className="relative pl-9">
                           <div
                             className={`absolute -left-[17px] top-0 w-8 h-8 rounded-full flex items-center justify-center border-4 border-white shadow-sm ${
-                              isLatest ? 'bg-[#0B2737] text-white' : 'bg-slate-100 text-slate-400'
+                              isLatest ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
                             }`}
                           >
                             {renderIcon(event.icon, displayStatus)}
@@ -287,8 +511,10 @@ export default function PortalRastreoPage() {
 
                           <div
                             className={`${
-                              isLatest ? 'text-[#0B2737]' : 'text-slate-500'
-                            } bg-slate-50/70 p-4 rounded-2xl border border-slate-100`}
+                              isLatest
+                                ? 'text-[#0B2737] bg-amber-50/40 border-amber-200/70'
+                                : 'text-slate-500 bg-slate-50/70 border-slate-100'
+                            } p-4 rounded-2xl border`}
                           >
                             <p className="font-bold text-base mb-1">{displayStatus}</p>
                             {displayDesc && <p className="text-xs sm:text-sm opacity-85 mb-2.5">{displayDesc}</p>}
@@ -309,7 +535,7 @@ export default function PortalRastreoPage() {
                 </div>
               </div>
 
-              {/* Barra lateral de Detalles y Fotos (idéntica a la web de tracking) */}
+              {/* Barra lateral de Detalles y Fotos */}
               <div className="space-y-5">
                 <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6">
                   <h4 className="font-bold text-[#0B2737] mb-4 flex items-center gap-2">
