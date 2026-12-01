@@ -50,6 +50,15 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: '/estado-cuenta/:path*',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+        ],
+      },
     ];
   },
 };
