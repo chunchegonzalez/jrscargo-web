@@ -79,6 +79,57 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     setMobileOpen(false);
   }, [pathname]);
 
+  // Sincronizar el título de la pestaña del navegador con la sección activa del portal
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const isAdm = isPortalAdminSession(client);
+    let section = '';
+
+    if (pathname === '/portal' || pathname === '/portal/') {
+      section = isAdm
+        ? isEn
+          ? 'Overview & Stats'
+          : 'Resumen y Estadísticas'
+        : isEn
+        ? 'Home'
+        : 'Inicio';
+    } else if (pathname.startsWith('/portal/paquetes')) {
+      section = isEn ? 'My Packages' : 'Mis paquetes';
+    } else if (pathname.startsWith('/portal/rastreo')) {
+      section = isEn ? 'Tracking' : 'Rastreo';
+    } else if (pathname.startsWith('/portal/prealertas')) {
+      section = isAdm
+        ? isEn
+          ? 'Client Pre-alerts'
+          : 'Prealertas de Clientes'
+        : isEn
+        ? 'Pre-alerts'
+        : 'Prealertas';
+    } else if (pathname.startsWith('/portal/direcciones')) {
+      section = isEn ? 'My Addresses' : 'Mis direcciones';
+    } else if (pathname.startsWith('/portal/perfil')) {
+      section = isEn ? 'My Profile' : 'Mi perfil';
+    } else if (pathname.startsWith('/portal/estado-cuenta')) {
+      section = isEn ? 'My Account Statement' : 'Mi estado de cuenta';
+    } else if (pathname.startsWith('/portal/transito')) {
+      section = isEn ? 'In Transit (Air / Ocean)' : 'Tránsito (Aéreo / Marítimo)';
+    } else if (pathname.startsWith('/portal/clientes')) {
+      section = isEn ? 'Clients & Requests' : 'Clientes y Solicitudes';
+    } else if (pathname.startsWith('/portal/login')) {
+      section = isEn ? 'Sign In' : 'Iniciar Sesión';
+    } else if (pathname.startsWith('/portal/registro')) {
+      section = isEn ? 'Create Account' : 'Crear Cuenta';
+    } else if (pathname.startsWith('/portal/activar')) {
+      section = isEn ? 'Activate Account' : 'Activar Cuenta';
+    } else if (pathname.startsWith('/portal/recuperar')) {
+      section = isEn ? 'Recover Password' : 'Recuperar Contraseña';
+    } else if (pathname.startsWith('/portal/restablecer')) {
+      section = isEn ? 'Reset Password' : 'Restablecer Contraseña';
+    }
+
+    document.title = section ? `JRS CARGO CR - ${section}` : 'JRS CARGO CR';
+  }, [pathname, client, isEn]);
+
   useEffect(() => {
     if (isPublicPage) return;
 
