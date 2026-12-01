@@ -16,6 +16,7 @@ import {
   Plane,
   Ship,
   UserCheck,
+  PauseCircle,
 } from 'lucide-react';
 
 type PrealertStatus = 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
@@ -35,6 +36,7 @@ type Prealert = {
   warehouse: 'Miami' | 'Madrid' | 'China';
   serviceType?: PrealertServiceType;
   otherConsignee?: string;
+  holdPackage?: boolean;
   invoiceFileName?: string;
   invoiceFileData?: string;
   status: PrealertStatus;
@@ -65,6 +67,7 @@ export default function PortalPrealertasPage() {
   const [warehouse, setWarehouse] = useState<'Miami' | 'Madrid' | 'China'>('Miami');
   const [serviceType, setServiceType] = useState<PrealertServiceType>('Aéreo');
   const [otherConsignee, setOtherConsignee] = useState('');
+  const [holdPackage, setHoldPackage] = useState(false);
   const [invoiceFileName, setInvoiceFileName] = useState('');
   const [invoiceFileData, setInvoiceFileData] = useState('');
 
@@ -126,6 +129,7 @@ export default function PortalPrealertasPage() {
           warehouse,
           serviceType,
           otherConsignee: otherConsignee.trim() || undefined,
+          holdPackage,
           invoiceFileName: invoiceFileName || undefined,
           invoiceFileData: invoiceFileData || undefined,
         }),
@@ -144,6 +148,7 @@ export default function PortalPrealertasPage() {
         setEstimatedWeightLbs('');
         setServiceType('Aéreo');
         setOtherConsignee('');
+        setHoldPackage(false);
         setInvoiceFileName('');
         setInvoiceFileData('');
         setSuccessMsg('Prealerta registrada correctamente en JRS Cargo.');
@@ -381,6 +386,52 @@ export default function PortalPrealertasPage() {
           </div>
         </div>
 
+        {/* Retener Paquete (opcional) */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={holdPackage}
+          onClick={() => setHoldPackage(prev => !prev)}
+          className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-4 cursor-pointer ${
+            holdPackage
+              ? 'bg-amber-50/80 border-amber-300 shadow-2xs'
+              : 'bg-slate-50/80 border-slate-200 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                holdPackage ? 'bg-amber-500 text-white' : 'bg-white border border-slate-200 text-slate-400'
+              }`}
+            >
+              <PauseCircle size={18} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#0B2737]">
+                  Retener Paquete
+                </span>
+                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">
+                  Opcional
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {holdPackage
+                  ? 'Activado: mantendremos este paquete retenido en bodega hasta que nos indiques despacharlo.'
+                  : 'Activa esta opción si deseas retener el paquete en bodega antes de enviarlo hacia Costa Rica.'}
+              </p>
+            </div>
+          </div>
+
+          <div
+            className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+              holdPackage ? 'bg-[#0B2737] justify-end' : 'bg-slate-300 justify-start'
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-white shadow-xs block" />
+          </div>
+        </button>
+
         {/* Factura adjunta */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <label className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -507,6 +558,12 @@ export default function PortalPrealertasPage() {
                     >
                       {p.status}
                     </span>
+                    {p.holdPackage && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-50 text-[#EF4444] border border-red-200">
+                        <PauseCircle size={10} />
+                        Retener paquete
+                      </span>
+                    )}
                     {p.createdAtIso && (
                       <span className="text-[11px] text-slate-400">
                         {new Date(p.createdAtIso).toLocaleDateString('es-CR', {

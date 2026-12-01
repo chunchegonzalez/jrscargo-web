@@ -59,6 +59,7 @@ export async function POST(request: Request) {
     const otherConsigneeRaw =
       typeof body.otherConsignee === 'string' ? body.otherConsignee.trim().slice(0, 120) : '';
     const otherConsignee = otherConsigneeRaw || undefined;
+    const holdPackage = Boolean(body.holdPackage);
 
     if (!trackingNumber || trackingNumber.length < 5) {
       return NextResponse.json(
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
       warehouse,
       serviceType,
       otherConsignee,
+      holdPackage,
       invoiceFileName,
       invoiceFileData,
       status: 'Registrada',

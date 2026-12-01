@@ -106,6 +106,7 @@ export interface PortalPrealert {
   warehouse: 'Miami' | 'Madrid' | 'China';
   serviceType?: 'Aéreo' | 'Marítimo';
   otherConsignee?: string;
+  holdPackage?: boolean;
   invoiceFileName?: string;
   invoiceFileData?: string;
   status: 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
