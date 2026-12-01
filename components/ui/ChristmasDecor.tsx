@@ -2,82 +2,72 @@
 
 import React from 'react';
 
-type SnowFlake = {
-  left: string;
-  size: number;
-  duration: number;
-  delay: number;
-  opacity: number;
-  drift: number;
-  blur?: boolean;
-};
+/* ───────────────────────────── Utilidades ───────────────────────────── */
 
-const HERO_FLAKES: SnowFlake[] = [
-  { left: '3%', size: 5, duration: 11, delay: -2, opacity: 0.75, drift: 18 },
-  { left: '8%', size: 3, duration: 14, delay: -7, opacity: 0.55, drift: -14 },
-  { left: '13%', size: 6, duration: 12.5, delay: -4, opacity: 0.8, drift: 22 },
-  { left: '18%', size: 4, duration: 16, delay: -10, opacity: 0.5, drift: -18 },
-  { left: '23%', size: 5, duration: 10.5, delay: -1, opacity: 0.7, drift: 16 },
-  { left: '28%', size: 7, duration: 13.5, delay: -6, opacity: 0.65, drift: -20, blur: true },
-  { left: '33%', size: 3.5, duration: 15, delay: -11, opacity: 0.55, drift: 12 },
-  { left: '38%', size: 5, duration: 11.8, delay: -3, opacity: 0.75, drift: -15 },
-  { left: '44%', size: 4, duration: 14.2, delay: -8, opacity: 0.6, drift: 20 },
-  { left: '49%', size: 6, duration: 12, delay: -5, opacity: 0.7, drift: -16 },
-  { left: '54%', size: 3, duration: 16.5, delay: -12, opacity: 0.5, drift: 14 },
-  { left: '60%', size: 5.5, duration: 10.8, delay: -2.5, opacity: 0.8, drift: -22 },
-  { left: '65%', size: 4, duration: 13.2, delay: -9, opacity: 0.6, drift: 18 },
-  { left: '70%', size: 7, duration: 14.8, delay: -4.5, opacity: 0.6, drift: -14, blur: true },
-  { left: '75%', size: 3.5, duration: 12.2, delay: -7.5, opacity: 0.65, drift: 16 },
-  { left: '80%', size: 5, duration: 11.4, delay: -1.5, opacity: 0.75, drift: -18 },
-  { left: '85%', size: 4.5, duration: 15.2, delay: -10.5, opacity: 0.6, drift: 20 },
-  { left: '90%', size: 6, duration: 12.8, delay: -6.2, opacity: 0.75, drift: -16 },
-  { left: '95%', size: 3.5, duration: 13.8, delay: -3.4, opacity: 0.55, drift: 12 },
-  { left: '21%', size: 4, duration: 17, delay: -13, opacity: 0.45, drift: -12 },
-  { left: '52%', size: 4.5, duration: 15.5, delay: -9.5, opacity: 0.5, drift: 15 },
-  { left: '78%', size: 4, duration: 16.2, delay: -14, opacity: 0.5, drift: -15 },
-];
+const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/**
- * Gorro de Santa Claus vectorial minimalista para el logo y Clari AI
- */
+type Pt = { x: number; y: number };
+
+function bez(p0: Pt, p1: Pt, p2: Pt, t: number): Pt {
+  const a = (1 - t) * (1 - t);
+  const b = 2 * (1 - t) * t;
+  const c = t * t;
+  return { x: a * p0.x + b * p1.x + c * p2.x, y: a * p0.y + b * p1.y + c * p2.y };
+}
+
+function bezTan(p0: Pt, p1: Pt, p2: Pt, t: number): Pt {
+  const x = 2 * (1 - t) * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+  const y = 2 * (1 - t) * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+  const len = Math.sqrt(x * x + y * y) || 1;
+  return { x: x / len, y: y / len };
+}
+
+const NEEDLE_COLORS = ['#1F5A3E', '#2B7352', '#3E8F68', '#174A33'];
+
+function needlesAlong(p0: Pt, p1: Pt, p2: Pt, count: number, baseLen: number, keyPrefix: string) {
+  const out: React.ReactNode[] = [];
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const pt = bez(p0, p1, p2, t);
+    const tan = bezTan(p0, p1, p2, t);
+    const nrm = { x: -tan.y, y: tan.x };
+    const len = baseLen * (1 - 0.45 * t) + (i % 3) * 3;
+    [-1, 1].forEach(side => {
+      [0.9, 1.5].forEach((spread, k) => {
+        const dx = tan.x * 0.62 + nrm.x * side * spread * 0.78;
+        const dy = tan.y * 0.62 + nrm.y * side * spread * 0.78;
+        const mag = Math.sqrt(dx * dx + dy * dy) || 1;
+        const l = len * (k === 0 ? 1 : 0.72);
+        out.push(
+          <line
+            key={`${keyPrefix}-${i}-${side}-${k}`}
+            x1={r1(pt.x)}
+            y1={r1(pt.y)}
+            x2={r1(pt.x + (dx / mag) * l)}
+            y2={r1(pt.y + (dy / mag) * l)}
+            stroke={NEEDLE_COLORS[(i + k + (side > 0 ? 1 : 0)) % NEEDLE_COLORS.length]}
+            strokeWidth={k === 0 ? 2.6 : 2.1}
+            strokeLinecap="round"
+          />
+        );
+      });
+    });
+  }
+  return out;
+}
+
+/* ───────────────────────── Gorro de Santa Claus ───────────────────────── */
+
 export function SantaHatSvg({ className = 'w-7 h-7' }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 64 52"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Cuerpo rojo del gorro con degradado */}
+    <svg viewBox="0 0 64 52" fill="none" aria-hidden="true" className={className}>
       <path
         d="M11 36 C13 18, 28 7, 45 10 C51 11, 55 15, 56 21 C50 19, 44 21, 41 26 C40 30, 41 34, 42 36 Z"
         fill="url(#jrsSantaRed)"
       />
-      {/* Sombra interior sutil */}
-      <path
-        d="M14 35 C18 22, 30 14, 43 16 C39 20, 38 27, 40 35 Z"
-        fill="rgba(127, 29, 29, 0.18)"
-      />
-      {/* Borde blanco esponjoso */}
-      <rect
-        x="7"
-        y="33"
-        width="38"
-        height="10"
-        rx="5"
-        fill="#FFFFFF"
-        stroke="#E2E8F0"
-        strokeWidth="1.2"
-      />
-      {/* Pompón blanco */}
-      <circle
-        cx="56"
-        cy="23"
-        r="5.5"
-        fill="#FFFFFF"
-        stroke="#E2E8F0"
-        strokeWidth="1.2"
-      />
+      <path d="M14 35 C18 22, 30 14, 43 16 C39 20, 38 27, 40 35 Z" fill="rgba(127, 29, 29, 0.18)" />
+      <rect x="7" y="33" width="38" height="10" rx="5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <circle cx="56" cy="23" r="5.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
       <defs>
         <linearGradient id="jrsSantaRed" x1="12" y1="10" x2="54" y2="38" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#EF4444" />
@@ -89,312 +79,575 @@ export function SantaHatSvg({ className = 'w-7 h-7' }: { className?: string }) {
   );
 }
 
-/**
- * Nieve animada en CSS puro (fluida en móvil y escritorio, respeta prefers-reduced-motion)
- */
-export function AnimatedSnowfall({
-  variant = 'light',
-}: {
-  variant?: 'light' | 'dark';
-}) {
-  const flakeColor = variant === 'dark' ? '#FFFFFF' : '#FFFFFF';
-  const flakeShadow =
-    variant === 'dark'
-      ? '0 0 8px rgba(255, 255, 255, 0.65)'
-      : '0 0 6px rgba(14, 116, 144, 0.22), 0 0 2px rgba(255, 255, 255, 0.95)';
+/* ───────────────────── Nieve animada VISIBLE (cristales + bokeh) ───────────────────── */
+
+type Flake = {
+  left: number;
+  size: number;
+  duration: number;
+  delay: number;
+  drift: number;
+  kind: 'crystal' | 'dot';
+  opacity: number;
+};
+
+const FLAKES: Flake[] = [
+  { left: 2, size: 20, duration: 17, delay: -3, drift: 24, kind: 'crystal', opacity: 0.95 },
+  { left: 5, size: 10, duration: 13, delay: -8, drift: -16, kind: 'dot', opacity: 0.9 },
+  { left: 9, size: 14, duration: 15, delay: -1, drift: 18, kind: 'crystal', opacity: 0.85 },
+  { left: 13, size: 26, duration: 21, delay: -12, drift: -26, kind: 'dot', opacity: 0.5 },
+  { left: 17, size: 16, duration: 16, delay: -6, drift: 20, kind: 'crystal', opacity: 0.9 },
+  { left: 21, size: 9, duration: 12, delay: -4, drift: -14, kind: 'dot', opacity: 0.95 },
+  { left: 25, size: 22, duration: 19, delay: -10, drift: 26, kind: 'crystal', opacity: 0.9 },
+  { left: 29, size: 12, duration: 14, delay: -2, drift: -18, kind: 'crystal', opacity: 0.8 },
+  { left: 33, size: 18, duration: 22, delay: -15, drift: 22, kind: 'dot', opacity: 0.55 },
+  { left: 37, size: 15, duration: 16.5, delay: -7, drift: -20, kind: 'crystal', opacity: 0.9 },
+  { left: 41, size: 8, duration: 11.5, delay: -5, drift: 12, kind: 'dot', opacity: 0.95 },
+  { left: 45, size: 24, duration: 20, delay: -13, drift: -24, kind: 'crystal', opacity: 0.9 },
+  { left: 49, size: 11, duration: 13.5, delay: -9, drift: 16, kind: 'crystal', opacity: 0.8 },
+  { left: 53, size: 20, duration: 23, delay: -17, drift: -22, kind: 'dot', opacity: 0.5 },
+  { left: 57, size: 14, duration: 15.5, delay: -3.5, drift: 20, kind: 'crystal', opacity: 0.9 },
+  { left: 61, size: 9, duration: 12.5, delay: -6.5, drift: -12, kind: 'dot', opacity: 0.95 },
+  { left: 65, size: 22, duration: 18.5, delay: -11, drift: 24, kind: 'crystal', opacity: 0.9 },
+  { left: 69, size: 13, duration: 14.5, delay: -1.5, drift: -16, kind: 'crystal', opacity: 0.85 },
+  { left: 73, size: 28, duration: 24, delay: -14, drift: 28, kind: 'dot', opacity: 0.45 },
+  { left: 77, size: 16, duration: 16, delay: -8.5, drift: -20, kind: 'crystal', opacity: 0.9 },
+  { left: 81, size: 10, duration: 12, delay: -2.5, drift: 14, kind: 'dot', opacity: 0.95 },
+  { left: 85, size: 21, duration: 19.5, delay: -10.5, drift: -24, kind: 'crystal', opacity: 0.9 },
+  { left: 89, size: 12, duration: 14, delay: -5.5, drift: 18, kind: 'crystal', opacity: 0.85 },
+  { left: 93, size: 17, duration: 21, delay: -16, drift: -18, kind: 'dot', opacity: 0.55 },
+  { left: 97, size: 15, duration: 17.5, delay: -7.5, drift: 20, kind: 'crystal', opacity: 0.9 },
+  { left: 31, size: 11, duration: 18, delay: -19, drift: 14, kind: 'crystal', opacity: 0.8 },
+  { left: 63, size: 12, duration: 17, delay: -20, drift: -14, kind: 'crystal', opacity: 0.8 },
+  { left: 87, size: 8, duration: 13, delay: -21, drift: 10, kind: 'dot', opacity: 0.9 },
+];
+
+function CrystalIcon({ size, color }: { size: number; color: string }) {
+  const arms = [0, 60, 120];
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden="true">
+      {arms.map(deg => (
+        <g key={deg} transform={`rotate(${deg} 12 12)`} stroke={color} strokeWidth="1.7" strokeLinecap="round">
+          <line x1="12" y1="2" x2="12" y2="22" />
+          <polyline points="9,5 12,8 15,5" />
+          <polyline points="9,19 12,16 15,19" />
+        </g>
+      ))}
+      <circle cx="12" cy="12" r="1.8" fill={color} />
+    </svg>
+  );
+}
+
+export function AnimatedSnowfall({ variant = 'light' }: { variant?: 'light' | 'dark' }) {
+  const isDark = variant === 'dark';
+  const crystalColor = isDark ? '#FFFFFF' : '#5E9BD1';
+  const crystalGlow = isDark
+    ? 'drop-shadow(0 0 4px rgba(255,255,255,0.7))'
+    : 'drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 1px 2px rgba(60,120,190,0.35))';
+  const dotBg = isDark
+    ? 'radial-gradient(circle at 35% 30%, #FFFFFF, rgba(255,255,255,0.55) 65%, rgba(255,255,255,0.15))'
+    : 'radial-gradient(circle at 35% 30%, #FFFFFF, #D3E8F8 55%, #A5CBEA)';
+  const dotBorder = isDark ? '1px solid rgba(255,255,255,0.5)' : '1px solid rgba(120,175,225,0.7)';
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden z-[1]"
-    >
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[1]">
       <style jsx>{`
         @keyframes jrsSnowFall {
-          0% {
-            transform: translate3d(0, -12%, 0) rotate(0deg);
-          }
-          25% {
-            transform: translate3d(var(--drift), 24%, 0) rotate(90deg);
-          }
-          50% {
-            transform: translate3d(calc(var(--drift) * -0.6), 52%, 0) rotate(180deg);
-          }
-          75% {
-            transform: translate3d(calc(var(--drift) * 0.7), 80%, 0) rotate(270deg);
-          }
-          100% {
-            transform: translate3d(0, 112%, 0) rotate(360deg);
-          }
+          0% { transform: translate3d(0, -8vh, 0) rotate(0deg); }
+          25% { transform: translate3d(var(--drift), 22%, 0) rotate(70deg); }
+          50% { transform: translate3d(calc(var(--drift) * -0.7), 50%, 0) rotate(150deg); }
+          75% { transform: translate3d(calc(var(--drift) * 0.8), 78%, 0) rotate(230deg); }
+          100% { transform: translate3d(0, 112%, 0) rotate(320deg); }
         }
-        .jrs-snowflake {
+        .jrs-flake {
           position: absolute;
-          top: -16px;
-          border-radius: 9999px;
+          top: -40px;
           will-change: transform;
           animation-name: jrsSnowFall;
           animation-timing-function: linear;
           animation-iteration-count: infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .jrs-snowflake {
-            animation: none;
-            opacity: 0.25;
-            top: 20%;
-          }
+          .jrs-flake { animation: none; top: 18%; }
         }
       `}</style>
 
-      {HERO_FLAKES.map((flake, idx) => (
+      {FLAKES.map((f, idx) => (
         <span
           key={idx}
-          className="jrs-snowflake"
+          className="jrs-flake"
           style={
             {
-              left: flake.left,
-              width: `${flake.size}px`,
-              height: `${flake.size}px`,
-              opacity: variant === 'dark' ? flake.opacity * 0.7 : flake.opacity,
-              backgroundColor: flakeColor,
-              boxShadow: flakeShadow,
-              filter: flake.blur ? 'blur(0.7px)' : undefined,
-              animationDuration: `${flake.duration}s`,
-              animationDelay: `${flake.delay}s`,
-              '--drift': `${flake.drift}px`,
+              left: `${f.left}%`,
+              opacity: f.opacity,
+              animationDuration: `${f.duration}s`,
+              animationDelay: `${f.delay}s`,
+              '--drift': `${f.drift}px`,
             } as React.CSSProperties
           }
-        />
+        >
+          {f.kind === 'crystal' ? (
+            <span style={{ display: 'block', filter: crystalGlow }}>
+              <CrystalIcon size={f.size} color={crystalColor} />
+            </span>
+          ) : (
+            <span
+              style={{
+                display: 'block',
+                width: f.size,
+                height: f.size,
+                borderRadius: '9999px',
+                background: dotBg,
+                border: dotBorder,
+                filter: f.size > 17 ? 'blur(1.2px)' : undefined,
+              }}
+            />
+          )}
+        </span>
       ))}
     </div>
   );
 }
 
-/**
- * Ramas de pino dinámicas en las esquinas superiores con balanceo suave tipo brisa
- * y lucecitas cálidas doradas titilando de forma alternada.
- */
+/* ───────────────────── Guirnalda de luces navideñas ───────────────────── */
+
+const BULB_COLORS = ['#EF4444', '#FBBF24', '#FFFFFF', '#38BDF8', '#F97316', '#22C55E'];
+
+export function StringLights() {
+  const swags = 6;
+  const swagW = 240;
+  const items: React.ReactNode[] = [];
+  const wires: React.ReactNode[] = [];
+
+  for (let s = 0; s < swags; s++) {
+    const p0 = { x: s * swagW, y: 4 };
+    const p1 = { x: s * swagW + swagW / 2, y: 54 };
+    const p2 = { x: (s + 1) * swagW, y: 4 };
+    wires.push(
+      <path
+        key={`w-${s}`}
+        d={`M${p0.x} ${p0.y} Q${p1.x} ${p1.y} ${p2.x} ${p2.y}`}
+        stroke="#2F4F43"
+        strokeWidth="1.6"
+        fill="none"
+      />
+    );
+    for (let b = 1; b <= 5; b++) {
+      const t = b / 6;
+      const pt = bez(p0, p1, p2, t);
+      const color = BULB_COLORS[(s * 5 + b) % BULB_COLORS.length];
+      const phase = (s * 5 + b) % 3;
+      items.push(
+        <g key={`b-${s}-${b}`} className={`jrs-bulb jrs-bulb-${phase}`}>
+          <circle cx={r1(pt.x)} cy={r1(pt.y + 5)} r="9" fill={color} fillOpacity="0.28" />
+          <ellipse cx={r1(pt.x)} cy={r1(pt.y + 6)} rx="3.6" ry="5.2" fill={color} />
+          <rect x={r1(pt.x - 2)} y={r1(pt.y - 1)} width="4" height="3.5" rx="1" fill="#475569" />
+        </g>
+      );
+    }
+  }
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-12 sm:h-16 overflow-hidden">
+      <style jsx>{`
+        @keyframes jrsBulbTwinkle {
+          0%, 100% { opacity: 0.45; }
+          50% { opacity: 1; }
+        }
+        .jrs-bulb-0 { animation: jrsBulbTwinkle 2.2s ease-in-out infinite; }
+        .jrs-bulb-1 { animation: jrsBulbTwinkle 2.9s ease-in-out 0.7s infinite; }
+        .jrs-bulb-2 { animation: jrsBulbTwinkle 3.5s ease-in-out 1.4s infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .jrs-bulb-0, .jrs-bulb-1, .jrs-bulb-2 { animation: none; }
+        }
+      `}</style>
+      <svg
+        viewBox="0 0 1440 70"
+        preserveAspectRatio="xMidYMin slice"
+        className="w-full h-full"
+        fill="none"
+      >
+        {wires}
+        {items}
+      </svg>
+    </div>
+  );
+}
+
+/* ───────────────────── Ramas de pino completas y dinámicas ───────────────────── */
+
+function PineBranchArt() {
+  const m0 = { x: 4, y: 12 };
+  const m1 = { x: 150, y: 14 };
+  const m2 = { x: 318, y: 96 };
+
+  const bAt = (t: number) => bez(m0, m1, m2, t);
+  const s1a = bAt(0.28);
+  const s1 = { p0: s1a, p1: { x: s1a.x + 6, y: s1a.y + 60 }, p2: { x: s1a.x - 18, y: s1a.y + 128 } };
+  const s2a = bAt(0.6);
+  const s2 = { p0: s2a, p1: { x: s2a.x + 18, y: s2a.y + 52 }, p2: { x: s2a.x + 6, y: s2a.y + 112 } };
+
+  const cone = bAt(0.46);
+  const berry1 = bAt(0.2);
+  const berry2 = bAt(0.72);
+  const orn = bAt(0.88);
+  const snowTs = [0.06, 0.16, 0.28, 0.4, 0.52, 0.64, 0.76, 0.88];
+
+  return (
+    <svg viewBox="0 0 340 250" fill="none" className="w-full h-auto" aria-hidden="true">
+      {/* Troncos */}
+      <path d={`M${m0.x} ${m0.y} Q${m1.x} ${m1.y} ${m2.x} ${m2.y}`} stroke="#4A3425" strokeWidth="4.5" strokeLinecap="round" />
+      <path d={`M${s1.p0.x} ${s1.p0.y} Q${s1.p1.x} ${s1.p1.y} ${s1.p2.x} ${s1.p2.y}`} stroke="#4A3425" strokeWidth="3.4" strokeLinecap="round" />
+      <path d={`M${s2.p0.x} ${s2.p0.y} Q${s2.p1.x} ${s2.p1.y} ${s2.p2.x} ${s2.p2.y}`} stroke="#4A3425" strokeWidth="3.2" strokeLinecap="round" />
+
+      {/* Agujas */}
+      {needlesAlong(s1.p0, s1.p1, s1.p2, 16, 30, 's1')}
+      {needlesAlong(s2.p0, s2.p1, s2.p2, 14, 28, 's2')}
+      {needlesAlong(m0, m1, m2, 30, 42, 'm')}
+
+      {/* Nieve acumulada sobre la rama */}
+      {snowTs.map((t, i) => {
+        const p = bAt(t);
+        return (
+          <ellipse
+            key={`sn-${i}`}
+            cx={r1(p.x)}
+            cy={r1(p.y - 7)}
+            rx={9 + (i % 3) * 3}
+            ry={3.6}
+            fill="#FFFFFF"
+            fillOpacity="0.95"
+            transform={`rotate(${r1(i % 2 === 0 ? 8 : 18)} ${r1(p.x)} ${r1(p.y - 7)})`}
+          />
+        );
+      })}
+
+      {/* Piña */}
+      <g transform={`translate(${r1(cone.x)} ${r1(cone.y + 8)})`}>
+        <line x1="0" y1="-8" x2="0" y2="2" stroke="#3B2A1E" strokeWidth="2" />
+        <ellipse cx="0" cy="18" rx="10" ry="17" fill="#7A4B2A" />
+        {[6, 12, 18, 24, 30].map(y => (
+          <path key={y} d={`M-9 ${y - 2} Q0 ${y + 6} 9 ${y - 2}`} stroke="#4A2D17" strokeWidth="1.6" fill="none" />
+        ))}
+        <ellipse cx="-3" cy="10" rx="3" ry="6" fill="#A06B42" fillOpacity="0.55" />
+      </g>
+
+      {/* Bayas rojas */}
+      {[berry1, berry2].map((b, i) => (
+        <g key={`by-${i}`}>
+          {[
+            [0, 4, 5.4],
+            [9, 9, 5],
+            [-8, 10, 4.8],
+          ].map(([dx, dy, r], k) => (
+            <g key={k}>
+              <circle cx={r1(b.x + dx)} cy={r1(b.y + dy)} r={r} fill="#D41F3A" />
+              <circle cx={r1(b.x + dx - 1.6)} cy={r1(b.y + dy - 1.8)} r={1.5} fill="#FFFFFF" fillOpacity="0.75" />
+            </g>
+          ))}
+        </g>
+      ))}
+
+      {/* Esfera dorada colgante */}
+      <g>
+        <line x1={r1(orn.x)} y1={r1(orn.y)} x2={r1(orn.x)} y2={r1(orn.y + 12)} stroke="#B8860B" strokeWidth="1.4" />
+        <rect x={r1(orn.x - 3.5)} y={r1(orn.y + 11)} width="7" height="4" rx="1" fill="#C98F12" />
+        <circle cx={r1(orn.x)} cy={r1(orn.y + 25)} r="11" fill="url(#jrsBranchGold)" />
+        <ellipse cx={r1(orn.x - 3.4)} cy={r1(orn.y + 20)} rx="3" ry="4.4" fill="#FFFFFF" fillOpacity="0.6" />
+      </g>
+
+      <defs>
+        <radialGradient id="jrsBranchGold" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0%" stopColor="#FFF3B0" />
+          <stop offset="55%" stopColor="#F5B820" />
+          <stop offset="100%" stopColor="#B7791F" />
+        </radialGradient>
+      </defs>
+    </svg>
+  );
+}
+
 export function DynamicPineBranches() {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 z-[2] overflow-hidden h-44 sm:h-52"
-    >
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[4] h-72 overflow-hidden">
       <style jsx>{`
-        @keyframes jrsBranchSwayLeft {
-          0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
-          50% { transform: rotate(2.4deg) translate3d(2px, 2px, 0); }
+        @keyframes jrsBranchSway {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(2.6deg); }
         }
-        @keyframes jrsBranchSwayRight {
-          0%, 100% { transform: scaleX(-1) rotate(0deg) translate3d(0, 0, 0); }
-          50% { transform: scaleX(-1) rotate(2.4deg) translate3d(2px, 2px, 0); }
-        }
-        @keyframes jrsFairyTwinkle {
-          0%, 100% { opacity: 0.35; transform: scale(0.82); }
-          50% { opacity: 1; transform: scale(1.22); }
-        }
-        .jrs-pine-left {
-          transform-origin: top left;
+        .jrs-branch-sway {
+          transform-origin: 0% 0%;
           will-change: transform;
-          animation: jrsBranchSwayLeft 5.8s ease-in-out infinite;
+          animation: jrsBranchSway 6s ease-in-out infinite;
         }
-        .jrs-pine-right {
-          transform-origin: top right;
-          will-change: transform;
-          animation: jrsBranchSwayRight 6.4s ease-in-out infinite;
+        .jrs-branch-sway-b {
+          animation-duration: 7.2s;
+          animation-delay: -2s;
         }
-        .jrs-fairy-1 { animation: jrsFairyTwinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-        .jrs-fairy-2 { animation: jrsFairyTwinkle 3.1s ease-in-out 0.8s infinite; transform-box: fill-box; transform-origin: center; }
-        .jrs-fairy-3 { animation: jrsFairyTwinkle 2.7s ease-in-out 1.5s infinite; transform-box: fill-box; transform-origin: center; }
         @media (prefers-reduced-motion: reduce) {
-          .jrs-pine-left, .jrs-pine-right, .jrs-fairy-1, .jrs-fairy-2, .jrs-fairy-3 {
-            animation: none;
-          }
+          .jrs-branch-sway { animation: none; }
         }
       `}</style>
 
-      {/* Rama superior izquierda */}
-      <svg
-        viewBox="0 0 260 150"
-        fill="none"
-        className="jrs-pine-left absolute -top-2 -left-4 w-36 sm:w-52 lg:w-64 h-auto opacity-85"
+      <div className="absolute left-0 top-0 w-36 sm:w-48 lg:w-64 xl:w-80 -translate-x-2 -translate-y-1">
+        <div className="jrs-branch-sway">
+          <PineBranchArt />
+        </div>
+      </div>
+
+      <div
+        className="absolute right-0 top-0 w-36 sm:w-48 lg:w-64 xl:w-80"
+        style={{ transform: 'translate(0.5rem, -0.25rem) scaleX(-1)' }}
       >
-        {/* Hilo dorado sutil de luces */}
+        <div className="jrs-branch-sway jrs-branch-sway-b">
+          <PineBranchArt />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────── Nieve acumulada (borde inferior y tarjeta) ───────────────────── */
+
+export function SnowDrift() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-10 sm:h-14">
+      <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="w-full h-full" fill="none">
         <path
-          d="M0 10 Q 90 42, 220 18"
-          stroke="#F59E0B"
-          strokeOpacity="0.45"
-          strokeWidth="1.2"
-          fill="none"
+          d="M0 40 C120 10 220 14 340 34 C470 56 560 18 700 22 C840 26 930 58 1070 36 C1190 18 1320 8 1440 34 L1440 80 L0 80 Z"
+          fill="#CFE5F6"
         />
-        {/* Tallo principal */}
-        <path d="M-8 6 Q 55 24, 138 14" stroke="#1E4638" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M0 10 Q 38 48, 86 92" stroke="#1E4638" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M8 14 Q 18 68, 30 124" stroke="#245443" strokeWidth="1.8" strokeLinecap="round" />
-
-        {/* Agujas de pino superiores */}
-        <g stroke="#2C6450" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M22 14 L34 2" /><path d="M36 17 L50 4" /><path d="M52 18 L66 5" />
-          <path d="M68 18 L82 6" /><path d="M84 18 L99 6" /><path d="M100 17 L115 7" />
-          <path d="M116 16 L130 9" /><path d="M28 16 L40 30" /><path d="M46 18 L59 33" />
-          <path d="M64 19 L77 34" /><path d="M82 19 L95 33" /><path d="M102 18 L113 30" />
-        </g>
-
-        {/* Agujas de pino diagonales */}
-        <g stroke="#3A7A63" strokeWidth="1.4" strokeLinecap="round">
-          <path d="M24 32 L44 28" /><path d="M36 44 L58 40" /><path d="M48 56 L70 54" />
-          <path d="M60 68 L82 68" /><path d="M72 80 L92 82" />
-          <path d="M22 34 L12 52" /><path d="M34 46 L22 66" /><path d="M46 58 L35 78" />
-          <path d="M58 70 L48 90" /><path d="M70 82 L63 102" />
-        </g>
-
-        {/* Agujas de pino verticales suaves */}
-        <g stroke="#4E8D76" strokeWidth="1.2" strokeLinecap="round">
-          <path d="M14 48 L3 62" /><path d="M18 66 L6 80" /><path d="M22 84 L10 98" />
-          <path d="M26 102 L16 116" /><path d="M16 54 L28 66" /><path d="M20 74 L33 85" />
-          <path d="M24 94 L37 104" />
-        </g>
-
-        {/* Lucecitas cálidas doradas titilando */}
-        <g>
-          <circle cx="62" cy="24" r="6" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-1" />
-          <circle cx="62" cy="24" r="2.4" fill="#F59E0B" className="jrs-fairy-1" />
-
-          <circle cx="132" cy="24" r="7" fill="#FDE68A" fillOpacity="0.4" className="jrs-fairy-2" />
-          <circle cx="132" cy="24" r="2.6" fill="#FBBF24" className="jrs-fairy-2" />
-
-          <circle cx="195" cy="20" r="5.5" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-3" />
-          <circle cx="195" cy="20" r="2.2" fill="#F59E0B" className="jrs-fairy-3" />
-
-          <circle cx="66" cy="72" r="6" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-2" />
-          <circle cx="66" cy="72" r="2.3" fill="#FBBF24" className="jrs-fairy-2" />
-
-          <circle cx="24" cy="96" r="5" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-1" />
-          <circle cx="24" cy="96" r="2" fill="#F59E0B" className="jrs-fairy-1" />
-        </g>
-      </svg>
-
-      {/* Rama superior derecha (espejo dinámico) */}
-      <svg
-        viewBox="0 0 260 150"
-        fill="none"
-        className="jrs-pine-right absolute -top-2 -right-4 w-36 sm:w-52 lg:w-64 h-auto opacity-85"
-      >
         <path
-          d="M0 10 Q 90 42, 220 18"
-          stroke="#F59E0B"
-          strokeOpacity="0.45"
-          strokeWidth="1.2"
-          fill="none"
+          d="M0 52 C130 28 240 30 360 48 C480 66 580 36 720 40 C860 44 950 68 1090 52 C1210 38 1330 30 1440 50 L1440 80 L0 80 Z"
+          fill="#FFFFFF"
         />
-        <path d="M-8 6 Q 55 24, 138 14" stroke="#1E4638" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M0 10 Q 38 48, 86 92" stroke="#1E4638" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M8 14 Q 18 68, 30 124" stroke="#245443" strokeWidth="1.8" strokeLinecap="round" />
-
-        <g stroke="#2C6450" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M22 14 L34 2" /><path d="M36 17 L50 4" /><path d="M52 18 L66 5" />
-          <path d="M68 18 L82 6" /><path d="M84 18 L99 6" /><path d="M100 17 L115 7" />
-          <path d="M116 16 L130 9" /><path d="M28 16 L40 30" /><path d="M46 18 L59 33" />
-          <path d="M64 19 L77 34" /><path d="M82 19 L95 33" /><path d="M102 18 L113 30" />
-        </g>
-
-        <g stroke="#3A7A63" strokeWidth="1.4" strokeLinecap="round">
-          <path d="M24 32 L44 28" /><path d="M36 44 L58 40" /><path d="M48 56 L70 54" />
-          <path d="M60 68 L82 68" /><path d="M72 80 L92 82" />
-          <path d="M22 34 L12 52" /><path d="M34 46 L22 66" /><path d="M46 58 L35 78" />
-          <path d="M58 70 L48 90" /><path d="M70 82 L63 102" />
-        </g>
-
-        <g stroke="#4E8D76" strokeWidth="1.2" strokeLinecap="round">
-          <path d="M14 48 L3 62" /><path d="M18 66 L6 80" /><path d="M22 84 L10 98" />
-          <path d="M26 102 L16 116" /><path d="M16 54 L28 66" /><path d="M20 74 L33 85" />
-          <path d="M24 94 L37 104" />
-        </g>
-
-        <g>
-          <circle cx="62" cy="24" r="6" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-3" />
-          <circle cx="62" cy="24" r="2.4" fill="#F59E0B" className="jrs-fairy-3" />
-
-          <circle cx="132" cy="24" r="7" fill="#FDE68A" fillOpacity="0.4" className="jrs-fairy-1" />
-          <circle cx="132" cy="24" r="2.6" fill="#FBBF24" className="jrs-fairy-1" />
-
-          <circle cx="195" cy="20" r="5.5" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-2" />
-          <circle cx="195" cy="20" r="2.2" fill="#F59E0B" className="jrs-fairy-2" />
-
-          <circle cx="66" cy="72" r="6" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-1" />
-          <circle cx="66" cy="72" r="2.3" fill="#FBBF24" className="jrs-fairy-1" />
-
-          <circle cx="24" cy="96" r="5" fill="#FDE68A" fillOpacity="0.35" className="jrs-fairy-3" />
-          <circle cx="24" cy="96" r="2" fill="#F59E0B" className="jrs-fairy-3" />
-        </g>
       </svg>
     </div>
   );
 }
 
-/**
- * Corona minimalista dorada y de pino para el núcleo central del Hero
- */
+export function SnowCap() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-12 top-0 z-[40] h-8">
+      <svg viewBox="0 0 400 40" preserveAspectRatio="none" className="w-full h-full" fill="none">
+        <path
+          d="M0 0 H400 V12 C392 12 392 28 384 28 C376 28 374 14 364 14 C346 14 348 34 336 34 C322 34 326 16 308 16 C288 16 292 30 276 30 C258 30 262 12 240 12 C218 12 222 26 204 26 C186 26 190 10 168 10 C146 10 150 32 132 32 C114 32 118 14 96 14 C74 14 78 28 60 28 C42 28 46 12 28 12 C14 12 12 22 0 22 Z"
+          fill="#FFFFFF"
+          stroke="#D3E7F7"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </div>
+  );
+}
+
+/* ───────────────────── Corona navideña grande con moño ───────────────────── */
+
 export function HolidayWreathRing() {
-  const leafAngles = Array.from({ length: 24 }, (_, i) => i * 15);
+  const sprigs: React.ReactNode[] = [];
+  const total = 40;
+  for (let i = 0; i < total; i++) {
+    const deg = (i / total) * 360;
+    const inner = i % 2 === 0;
+    const c1 = NEEDLE_COLORS[i % NEEDLE_COLORS.length];
+    const c2 = NEEDLE_COLORS[(i + 2) % NEEDLE_COLORS.length];
+    const baseR = inner ? 80 : 92;
+    sprigs.push(
+      <g key={`sp-${i}`} transform={`rotate(${r1(deg)} 120 120)`}>
+        <line x1="120" y1={120 - baseR + 12} x2="120" y2={120 - baseR - 14} stroke={c1} strokeWidth="2.6" strokeLinecap="round" />
+        <line x1="120" y1={120 - baseR + 4} x2="112" y2={120 - baseR - 10} stroke={c2} strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="120" y1={120 - baseR + 4} x2="128" y2={120 - baseR - 10} stroke={c2} strokeWidth="2.4" strokeLinecap="round" />
+        <line x1="120" y1={120 - baseR - 2} x2="114" y2={120 - baseR - 16} stroke={c1} strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="120" y1={120 - baseR - 2} x2="126" y2={120 - baseR - 16} stroke={c1} strokeWidth="2.2" strokeLinecap="round" />
+      </g>
+    );
+  }
+
+  const berries: React.ReactNode[] = [];
+  for (let i = 0; i < 12; i++) {
+    const deg = i * 30 + 12;
+    berries.push(
+      <g key={`br-${i}`} transform={`rotate(${deg} 120 120)`}>
+        <circle cx="120" cy="22" r="4.6" fill="#D41F3A" />
+        <circle cx="127" cy="26" r="3.8" fill="#C41B35" />
+        <circle cx="118.4" cy="20.6" r="1.3" fill="#FFFFFF" fillOpacity="0.8" />
+      </g>
+    );
+  }
+
+  const balls = [50, 170, 280].map(deg => (
+    <g key={`gb-${deg}`} transform={`rotate(${deg} 120 120)`}>
+      <circle cx="120" cy="24" r="7" fill="url(#jrsWreathGold)" />
+      <ellipse cx="117.6" cy="21.4" rx="2" ry="2.8" fill="#FFFFFF" fillOpacity="0.65" />
+    </g>
+  ));
+
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute w-[12.2rem] h-[12.2rem] flex items-center justify-center z-10"
+      className="pointer-events-none absolute w-[14.5rem] h-[14.5rem] flex items-center justify-center z-10"
     >
       <style jsx>{`
-        @keyframes jrsWreathPulse {
-          0%, 100% { transform: scale(1) rotate(0deg); }
-          50% { transform: scale(1.018) rotate(3deg); }
+        @keyframes jrsWreathBreath {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.02); }
         }
-        .jrs-wreath-spin {
-          will-change: transform;
-          animation: jrsWreathPulse 9s ease-in-out infinite;
+        @keyframes jrsWreathGlow {
+          0%, 100% { opacity: 0.55; }
+          50% { opacity: 0.95; }
+        }
+        .jrs-wreath-sway {
+          transform-origin: 120px 120px;
+          animation: jrsWreathBreath 7s ease-in-out infinite;
+        }
+        .jrs-wreath-glow {
+          animation: jrsWreathGlow 3.4s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .jrs-wreath-spin { animation: none; }
+          .jrs-wreath-sway, .jrs-wreath-glow { animation: none; }
         }
       `}</style>
-      <svg viewBox="0 0 220 220" fill="none" className="w-full h-full jrs-wreath-spin">
-        {/* Aro dorado sutil */}
-        <circle cx="110" cy="110" r="90" stroke="#F59E0B" strokeOpacity="0.55" strokeWidth="1.8" />
-        <circle cx="110" cy="110" r="85" stroke="#1E5641" strokeOpacity="0.35" strokeWidth="1.2" strokeDasharray="3 5" />
+      <svg viewBox="0 0 240 240" fill="none" className="w-full h-full overflow-visible">
+        <circle cx="120" cy="120" r="112" fill="url(#jrsWreathHalo)" className="jrs-wreath-glow" />
+        <circle cx="120" cy="120" r="74" stroke="#F5B820" strokeWidth="2.2" strokeOpacity="0.85" />
+        <g className="jrs-wreath-sway">
+          {sprigs}
+          {berries}
+          {balls}
+        </g>
 
-        {/* Hojitas de pino minimalistas alrededor del círculo */}
-        {leafAngles.map((deg, idx) => (
-          <g key={deg} transform={`rotate(${deg} 110 110)`}>
-            <path
-              d="M110 18 L116 26 M110 18 L104 26 M110 22 L117 30 M110 22 L103 30"
-              stroke={idx % 2 === 0 ? '#2C6B54' : '#438A70'}
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            {idx % 3 === 0 && (
-              <circle cx="110" cy="20" r="2.3" fill={idx % 6 === 0 ? '#EF4444' : '#F59E0B'} />
-            )}
-          </g>
-        ))}
+        {/* Moño de terciopelo rojo */}
+        <g transform="translate(120 212)">
+          <path d="M0 0 C-10 14 -16 26 -22 38 L-10 32 L-2 40 Z" fill="#B3112B" />
+          <path d="M0 0 C10 14 16 26 22 38 L10 32 L2 40 Z" fill="#9E0E25" />
+          <path d="M0 0 C-14 -16 -40 -18 -44 -4 C-46 8 -22 12 0 0 Z" fill="url(#jrsBowRed)" />
+          <path d="M0 0 C14 -16 40 -18 44 -4 C46 8 22 12 0 0 Z" fill="url(#jrsBowRed)" />
+          <path d="M-30 -6 C-20 -9 -12 -6 -4 -1" stroke="#7F0A1E" strokeWidth="1.4" fill="none" />
+          <path d="M30 -6 C20 -9 12 -6 4 -1" stroke="#7F0A1E" strokeWidth="1.4" fill="none" />
+          <ellipse cx="0" cy="0" rx="7" ry="8" fill="#C8102E" />
+          <ellipse cx="-2" cy="-2.4" rx="2.4" ry="3" fill="#FFFFFF" fillOpacity="0.4" />
+        </g>
+
+        <defs>
+          <radialGradient id="jrsWreathHalo" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="55%" stopColor="#FDE68A" stopOpacity="0" />
+            <stop offset="80%" stopColor="#FDE68A" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#FDE68A" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="jrsWreathGold" cx="0.35" cy="0.3" r="0.8">
+            <stop offset="0%" stopColor="#FFF3B0" />
+            <stop offset="60%" stopColor="#F5B820" />
+            <stop offset="100%" stopColor="#B7791F" />
+          </radialGradient>
+          <linearGradient id="jrsBowRed" x1="0" y1="-18" x2="0" y2="12" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E11D48" />
+            <stop offset="100%" stopColor="#A50F2A" />
+          </linearGradient>
+        </defs>
       </svg>
     </div>
   );
 }
 
-/**
- * Cajita de regalo minimalista para adornar las rutas de la órbita del Hero
- */
+/* ───────────────────── Regalos y esferas flotando en la órbita ───────────────────── */
+
+function GiftBoxArt({ body, ribbon }: { body: string; ribbon: string }) {
+  return (
+    <svg viewBox="0 0 48 52" fill="none" className="w-full h-full drop-shadow-md" aria-hidden="true">
+      <rect x="6" y="22" width="36" height="26" rx="3" fill={body} />
+      <rect x="3" y="15" width="42" height="11" rx="3" fill={body} />
+      <rect x="3" y="15" width="42" height="4" rx="2" fill="#FFFFFF" fillOpacity="0.22" />
+      <rect x="21" y="15" width="6" height="33" fill={ribbon} />
+      <path
+        d="M24 15 C16 3 5 7 11 13 C15 16 21 15 24 15 Z M24 15 C32 3 43 7 37 13 C33 16 27 15 24 15 Z"
+        fill={ribbon}
+        stroke="#00000022"
+        strokeWidth="0.8"
+      />
+      <circle cx="24" cy="14" r="3" fill={ribbon} />
+    </svg>
+  );
+}
+
+function OrnamentArt({ c1, c2 }: { c1: string; c2: string }) {
+  return (
+    <svg viewBox="0 0 40 54" fill="none" className="w-full h-full drop-shadow-md" aria-hidden="true">
+      <line x1="20" y1="0" x2="20" y2="10" stroke="#B8860B" strokeWidth="1.4" />
+      <rect x="15.5" y="9" width="9" height="6" rx="1.5" fill="#D4A017" />
+      <circle cx="20" cy="33" r="17" fill={`url(#jrsOrn-${c1.replace('#', '')})`} />
+      <ellipse cx="14" cy="26" rx="4.4" ry="7" fill="#FFFFFF" fillOpacity="0.5" />
+      <path d="M5 33 Q20 41 35 33" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="1.8" fill="none" />
+      <defs>
+        <radialGradient id={`jrsOrn-${c1.replace('#', '')}`} cx="0.35" cy="0.3" r="0.85">
+          <stop offset="0%" stopColor={c1} />
+          <stop offset="100%" stopColor={c2} />
+        </radialGradient>
+      </defs>
+    </svg>
+  );
+}
+
+type Floater = {
+  top: string;
+  left: string;
+  size: string;
+  delay: number;
+  dur: number;
+  kind: 'gift-red' | 'gift-gold' | 'orn-red' | 'orn-gold';
+};
+
+const FLOATERS: Floater[] = [
+  { top: '7%', left: '45%', size: '2.9rem', delay: 0, dur: 4.6, kind: 'gift-red' },
+  { top: '44%', left: '84%', size: '2.4rem', delay: -1.2, dur: 5.2, kind: 'orn-gold' },
+  { top: '84%', left: '43%', size: '2.8rem', delay: -2.4, dur: 4.9, kind: 'gift-gold' },
+  { top: '44%', left: '8%', size: '2.4rem', delay: -3.1, dur: 5.6, kind: 'orn-red' },
+  { top: '30%', left: '67%', size: '1.9rem', delay: -0.6, dur: 4.2, kind: 'gift-gold' },
+  { top: '66%', left: '24%', size: '1.9rem', delay: -1.9, dur: 4.8, kind: 'gift-red' },
+];
+
+export function OrbitFestiveDecor() {
+  return (
+    <>
+      <style jsx>{`
+        @keyframes jrsFloatBob {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+          50% { transform: translate3d(0, -9px, 0) rotate(4deg); }
+        }
+        .jrs-floater {
+          will-change: transform;
+          animation: jrsFloatBob 5s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .jrs-floater { animation: none; }
+        }
+      `}</style>
+      {FLOATERS.map((f, i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="pointer-events-none absolute z-[25]"
+          style={{ top: f.top, left: f.left, width: f.size }}
+        >
+          <div
+            className="jrs-floater"
+            style={{ animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
+          >
+            {f.kind === 'gift-red' && <GiftBoxArt body="#DC2626" ribbon="#FBBF24" />}
+            {f.kind === 'gift-gold' && <GiftBoxArt body="#E8A317" ribbon="#DC2626" />}
+            {f.kind === 'orn-red' && <OrnamentArt c1="#FF6B7F" c2="#A50F2A" />}
+            {f.kind === 'orn-gold' && <OrnamentArt c1="#FFE08A" c2="#B7791F" />}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/* Compatibilidad con versión anterior */
 export function MiniGiftBadge({ className = '' }: { className?: string }) {
   return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none w-7 h-7 rounded-lg bg-white/95 border border-amber-200/80 shadow-sm flex items-center justify-center ${className}`}
-    >
-      <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4">
-        <rect x="4" y="10" width="16" height="10" rx="2" fill="#EF4444" />
-        <rect x="3" y="7" width="18" height="4" rx="1.2" fill="#DC2626" />
-        <rect x="10.7" y="7" width="2.6" height="13" fill="#FACC15" />
-        <path
-          d="M12 7 C10 4, 6.5 4, 7.5 6.5 C8.2 7.5, 10.5 7.2, 12 7 Z M12 7 C14 4, 17.5 4, 16.5 6.5 C15.8 7.5, 13.5 7.2, 12 7 Z"
-          fill="#F59E0B"
-        />
-      </svg>
+    <div aria-hidden="true" className={`pointer-events-none w-9 h-9 ${className}`}>
+      <GiftBoxArt body="#DC2626" ribbon="#FBBF24" />
     </div>
   );
 }

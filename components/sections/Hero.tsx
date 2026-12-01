@@ -18,7 +18,11 @@ import {
   AnimatedSnowfall,
   DynamicPineBranches,
   HolidayWreathRing,
-  MiniGiftBadge,
+  OrbitFestiveDecor,
+  SnowCap,
+  SnowDrift,
+  StringLights,
+  SantaHatSvg,
 } from '@/components/ui/ChristmasDecor';
 import {
   HalloweenMiniPumpkin,
@@ -168,20 +172,22 @@ export default function Hero() {
   return (
     <section
       ref={heroRef}
-      className={`relative pt-6 sm:pt-8 lg:pt-10 pb-12 lg:pb-16 overflow-hidden ${
+      className={`relative pt-6 sm:pt-8 lg:pt-10 pb-14 sm:pb-16 lg:pb-20 overflow-hidden ${
         showChristmas
-          ? 'bg-gradient-to-b from-[#EAF4FC] via-[#F4F9FD] to-white'
+          ? 'bg-gradient-to-b from-[#D6EBFA] via-[#EAF4FC] to-[#F7FBFE]'
           : 'bg-white'
       }`}
     >
       {/* Halloween Dynamic Background Layer */}
       <HalloweenHeroBackground />
 
-      {/* Christmas Dynamic Snowfall & Swaying Pine Branches (vigente hasta 30 dic 2026) */}
+      {/* Edición Navideña "Día Nevado Premium" (vigente hasta 30 dic 2026) */}
       {showChristmas && (
         <>
           <AnimatedSnowfall variant="light" />
+          <StringLights />
           <DynamicPineBranches />
+          <SnowDrift />
         </>
       )}
 
@@ -283,7 +289,7 @@ export default function Hero() {
             ) : (
               <h1 className="text-[2.5rem] sm:text-5xl lg:text-[4.5rem] font-black text-brand-blue leading-[1.1] mb-6 text-balance tracking-tight">
                 {t.hero.titleLine1} <br className="hidden lg:block" />
-                <span className="text-brand-red">{t.hero.titleHighlight}</span>{' '}
+                <span className={showChristmas ? 'text-[#D61F3D]' : 'text-brand-red'}>{t.hero.titleHighlight}</span>{' '}
                 <br className="hidden lg:block" />
                 {t.hero.titleLine2}
               </h1>
@@ -307,9 +313,16 @@ export default function Hero() {
             <div className="flex flex-col sm:flex-row gap-4 mb-10">
               <a
                 href="/portal/registro"
-                className={`btn-primary py-4 px-8 text-base shadow-xl shadow-brand-blue/20 ${
-                  showChristmas ? 'ring-2 ring-amber-400/55 shadow-amber-500/15' : ''
-                }`}
+                className="btn-primary py-4 px-8 text-base shadow-xl shadow-brand-blue/20"
+                style={
+                  showChristmas
+                    ? {
+                        border: '3px solid transparent',
+                        background:
+                          'linear-gradient(#12435E, #0B2737) padding-box, repeating-linear-gradient(45deg, #DC2626 0 8px, #FFFFFF 8px 16px) border-box',
+                      }
+                    : undefined
+                }
               >
                 {t.hero.openLocker}
                 <ArrowRight size={20} />
@@ -351,10 +364,15 @@ export default function Hero() {
           {/* Visual/Image (3-Layer GSAP ScrollTrigger Parallax + GPU-Composited Animations) */}
           <div className="relative lg:h-[600px] hidden lg:block">
             <div 
-              className="hero-radar-container absolute inset-0 bg-slate-50/60 rounded-[3rem] border border-slate-200/80 shadow-[0_10px_30px_rgb(0,0,0,0.03)] overflow-hidden flex items-center justify-center [container-type:size]"
+              className={`hero-radar-container absolute inset-0 rounded-[3rem] border shadow-[0_10px_30px_rgb(0,0,0,0.03)] overflow-hidden flex items-center justify-center [container-type:size] ${
+                showChristmas
+                  ? 'bg-white/55 backdrop-blur-sm border-white/90 shadow-[0_18px_50px_rgba(70,130,190,0.18)]'
+                  : 'bg-slate-50/60 border-slate-200/80'
+              }`}
               style={{ containerType: 'size' }}
             >
               {/* CAPA 1 (Fondo): Mapa logístico sutil y Anillos Radar */}
+              {showChristmas && <SnowCap />}
               <div
                 ref={bgLayerRef}
                 data-parallax-layer="bg"
@@ -589,15 +607,8 @@ export default function Hero() {
                   </div>
                 </div>
 
-                {/* Cajitas de regalo sutiles en la órbita (Edición Navideña) */}
-                {showChristmas && (
-                  <>
-                    <MiniGiftBadge className="absolute top-[19%] left-1/2 -translate-x-1/2 z-20 animate-pulse" />
-                    <MiniGiftBadge className="absolute bottom-[19%] left-1/2 -translate-x-1/2 z-20 animate-pulse" />
-                    <MiniGiftBadge className="absolute top-1/2 left-[14%] -translate-y-1/2 z-20 animate-pulse" />
-                    <MiniGiftBadge className="absolute top-1/2 right-[14%] -translate-y-1/2 z-20 animate-pulse" />
-                  </>
-                )}
+                {/* Regalos y esferas flotando en la órbita (Edición Navideña) */}
+                {showChristmas && <OrbitFestiveDecor />}
 
                 {/* Floating Cards (GPU-Composited) */}
 
@@ -609,6 +620,9 @@ export default function Hero() {
                   }}
                   className="absolute top-[10%] right-[3%] bg-white p-3.5 rounded-2xl shadow-xl border border-white/80 z-30 flex items-center gap-3 hover:shadow-2xl transition-shadow cursor-default"
                 >
+                  {showChristmas && (
+                    <SantaHatSvg className="pointer-events-none absolute -top-5 -left-3 w-10 h-10 -rotate-[14deg] z-10 drop-shadow-sm" />
+                  )}
                   <div className="w-11 h-11 bg-gradient-to-br from-brand-blue to-[#1e5c82] rounded-xl flex items-center justify-center text-brand-yellow shadow-inner relative overflow-hidden">
                     <div className="absolute inset-0 bg-white/10"></div>
                     <Plane size={22} className="relative z-10" />
