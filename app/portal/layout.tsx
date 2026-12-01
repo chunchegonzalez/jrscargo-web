@@ -42,6 +42,31 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   const [client, setClient] = useState<PortalClient | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [greeting, setGreeting] = useState('Buenos días');
+
+  useEffect(() => {
+    const computeGreeting = () => {
+      try {
+        const hourStr = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Costa_Rica',
+          hour: '2-digit',
+          hour12: false,
+        }).format(new Date());
+        const hour = parseInt(hourStr, 10);
+        if (hour >= 5 && hour < 12) return 'Buenos días';
+        if (hour >= 12 && hour < 18) return 'Buenas tardes';
+        return 'Buenas noches';
+      } catch {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return 'Buenos días';
+        if (h >= 12 && h < 18) return 'Buenas tardes';
+        return 'Buenas noches';
+      }
+    };
+    setGreeting(computeGreeting());
+    const id = setInterval(() => setGreeting(computeGreeting()), 5 * 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -332,7 +357,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             <div>
               <p className="text-xs font-semibold text-slate-400 leading-none">Portal de Clientes</p>
               <p className="text-sm font-bold text-[#0B2737] mt-0.5">
-                {client?.name ? `Hola, ${client.name.split(' ')[0]}` : 'JRS Cargo'}
+                {client?.name
+                  ? `${greeting}, ${client.name.trim().split(/\s+/).slice(0, 2).join(' ')}`
+                  : 'JRS Cargo'}
               </p>
             </div>
           </div>
