@@ -147,6 +147,22 @@ export async function POST(request: Request) {
 
     const ops = await loadPortalOpsState();
 
+    if (action === 'set_package_service') {
+      const trackingNumber = String(body.trackingNumber || '').trim().toUpperCase();
+      const serviceType: 'Aéreo' | 'Marítimo' = body.serviceType === 'Marítimo' ? 'Marítimo' : 'Aéreo';
+      if (!trackingNumber) {
+        return NextResponse.json({ success: false, error: 'Número de tracking requerido.' }, { status: 400 });
+      }
+      ops.serviceOverrides = ops.serviceOverrides || {};
+      if (serviceType === 'Marítimo') {
+        ops.serviceOverrides[trackingNumber] = 'Marítimo';
+      } else {
+        delete ops.serviceOverrides[trackingNumber];
+      }
+      await savePortalOpsState(ops);
+      return NextResponse.json({ success: true, trackingNumber, serviceType });
+    }
+
     if (action === 'create_retention') {
       const trackingNumber = String(body.trackingNumber || '').trim();
       const clientName = String(body.clientName || '').trim();

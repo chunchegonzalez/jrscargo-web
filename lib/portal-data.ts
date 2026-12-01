@@ -620,6 +620,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
   ]);
 
   const claimsMap = opsState.claims || {};
+  const serviceOverrides = opsState.serviceOverrides || {};
   const isClaimedByMe = (trkUpper: string) => {
     const c = claimsMap[trkUpper];
     if (!c) return false;
@@ -694,12 +695,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       weight: weightVal,
       weightUnit,
       originWarehouse: originRaw,
-      serviceType: detectPackageServiceType(
-        originRaw,
-        String(pkg.description || ''),
-        String(pkg.serviceType || pkg.service || ''),
-        weightUnit
-      ),
+      serviceType: serviceOverrides[trkUpper] || 'Aéreo',
       manifestCode: manifestInfo.code,
       manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
@@ -746,7 +742,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
         weight: String(item.weight || '—'),
         weightUnit: '',
         originWarehouse: 'Bodega CR',
-        serviceType: detectPackageServiceType(String(item.company || ''), String(item.notes || ''), '', String(item.weight || '')),
+        serviceType: serviceOverrides[trkUpper] || 'Aéreo',
         statusKey: statusInfo.key,
         statusLabel: statusInfo.label,
         updatedAt: localDate,
@@ -766,7 +762,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       weight: claim.weight || '0',
       weightUnit: claim.weightUnit || 'lbs',
       originWarehouse: claim.originWarehouse || 'Miami, Florida',
-      serviceType: detectPackageServiceType(claim.originWarehouse, claim.description, '', claim.weightUnit),
+      serviceType: serviceOverrides[trkUpper] || 'Aéreo',
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
       processedAt: claim.updatedAt || claim.claimedAtIso,
@@ -814,6 +810,10 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
               container.claims && typeof container.claims === 'object'
                 ? (container.claims as PortalOpsState['claims'])
                 : {},
+            serviceOverrides:
+              container.serviceOverrides && typeof container.serviceOverrides === 'object'
+                ? (container.serviceOverrides as PortalOpsState['serviceOverrides'])
+                : {},
           };
         }
       }
@@ -821,7 +821,7 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
   } catch (err) {
     console.error('Error loading portal ops state:', err);
   }
-  return { retentions: [], manifests: [], claims: {} };
+  return { retentions: [], manifests: [], claims: {}, serviceOverrides: {} };
 }
 
 export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
@@ -841,6 +841,7 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
         retentions: (state.retentions || []).slice(0, 300),
         manifests: (state.manifests || []).slice(0, 200),
         claims: state.claims || {},
+        serviceOverrides: state.serviceOverrides || {},
       },
     ],
   };
@@ -883,7 +884,7 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
 
   let apiWarning: string | undefined;
 
-  const [wbPackages, localInventory] = await Promise.all([
+  const [wbPackages, localInventory, opsState] = await Promise.all([
     (async () => {
       if (!apiToken) {
         apiWarning = 'TRACKING_API_TOKEN no está configurado en el servidor.';
@@ -913,7 +914,12 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       }
     })(),
     getInventory().catch(() => []),
+    loadPortalOpsState().catch(
+      (): PortalOpsState => ({ retentions: [], manifests: [], claims: {}, serviceOverrides: {} })
+    ),
   ]);
+
+  const serviceOverrides = opsState.serviceOverrides || {};
 
   const extractDate = (obj: Record<string, unknown>): string => {
     for (const k of [
@@ -956,7 +962,8 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     const weightUnit = String(pkg.weightUnit || 'lb');
 
     const consignee = extractWorldboxConsignee(pkg);
-    byTracking.set(trk.toUpperCase(), {
+    const trkUpper = trk.toUpperCase();
+    byTracking.set(trkUpper, {
       trackingNumber: trk,
       clientName: consignee || 'Sin cliente',
       clientCode: String(pkg.clientCode || '').trim(),
@@ -964,12 +971,7 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       weight: weightVal,
       weightUnit,
       originWarehouse: originRaw,
-      serviceType: detectPackageServiceType(
-        originRaw,
-        String(pkg.description || ''),
-        String(pkg.serviceType || pkg.service || ''),
-        weightUnit
-      ),
+      serviceType: serviceOverrides[trkUpper] || 'Aéreo',
       manifestCode: manifestInfo.code,
       manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
@@ -1001,7 +1003,7 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       weight: String(item.weight || '—'),
       weightUnit: '',
       originWarehouse: 'Bodega CR',
-      serviceType: detectPackageServiceType(String(item.company || ''), String(item.notes || ''), '', String(item.weight || '')),
+      serviceType: serviceOverrides[trk.toUpperCase()] || 'Aéreo',
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
       updatedAt: extractDate(item),

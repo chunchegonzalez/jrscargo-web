@@ -90,6 +90,7 @@ export interface PortalOpsState {
   retentions: PortalRetention[];
   manifests: PortalManifest[];
   claims?: Record<string, PortalPackageClaim>; // keyed by uppercase trackingNumber
+  serviceOverrides?: Record<string, 'Aéreo' | 'Marítimo'>; // assigned manually by portal admin
 }
 
 export interface PortalAuthToken {

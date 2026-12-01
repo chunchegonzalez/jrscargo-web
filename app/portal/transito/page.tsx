@@ -51,6 +51,7 @@ export default function PortalAdminTransitoPage() {
   const [serviceTab, setServiceTab] = useState<'all' | 'Aéreo' | 'Marítimo'>('all');
   const [statusFilter, setStatusFilter] = useState<'transito_bodega' | 'en_transito' | 'bodega_origen'>('transito_bodega');
   const [search, setSearch] = useState('');
+  const [togglingTrk, setTogglingTrk] = useState('');
 
   const loadData = async () => {
     setLoading(true);
@@ -77,6 +78,49 @@ export default function PortalAdminTransitoPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const toggleServiceType = async (pkg: AdminPackage) => {
+    const nextService: 'Aéreo' | 'Marítimo' = pkg.serviceType === 'Marítimo' ? 'Aéreo' : 'Marítimo';
+    setTogglingTrk(pkg.trackingNumber);
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set_package_service',
+          trackingNumber: pkg.trackingNumber,
+          serviceType: nextService,
+        }),
+      });
+      if (res.ok) {
+        setPackages(prev => {
+          const updated = prev.map(p =>
+            p.trackingNumber === pkg.trackingNumber ? { ...p, serviceType: nextService } : p
+          );
+          setSummary(s =>
+            s
+              ? {
+                  ...s,
+                  aereo: updated.filter(x => x.serviceType === 'Aéreo').length,
+                  maritimo: updated.filter(x => x.serviceType === 'Marítimo').length,
+                  transito_aereo: updated.filter(
+                    x => (x.statusKey === 'en_transito' || x.statusKey === 'bodega_origen') && x.serviceType === 'Aéreo'
+                  ).length,
+                  transito_maritimo: updated.filter(
+                    x => (x.statusKey === 'en_transito' || x.statusKey === 'bodega_origen') && x.serviceType === 'Marítimo'
+                  ).length,
+                }
+              : s
+          );
+          return updated;
+        });
+      }
+    } catch {
+      // ignore
+    } finally {
+      setTogglingTrk('');
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -316,16 +360,20 @@ export default function PortalAdminTransitoPage() {
                       {pkg.clientCode && <p className="text-[11px] font-mono text-slate-400">{pkg.clientCode}</p>}
                     </td>
                     <td className="py-3 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      <button
+                        type="button"
+                        disabled={togglingTrk === pkg.trackingNumber}
+                        onClick={() => toggleServiceType(pkg)}
+                        title="Clic para cambiar entre Aéreo y Marítimo"
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
                           pkg.serviceType === 'Marítimo'
-                            ? 'bg-sky-50 text-[#12435E] border-sky-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                            ? 'bg-sky-50 hover:bg-sky-100 text-[#12435E] border-sky-200'
+                            : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
                         }`}
                       >
                         {pkg.serviceType === 'Marítimo' ? <Ship size={11} /> : <Plane size={11} />}
                         {pkg.serviceType}
-                      </span>
+                      </button>
                     </td>
                     <td className="py-3 px-4 text-slate-600">
                       <p className="font-medium">{pkg.originWarehouse}</p>
