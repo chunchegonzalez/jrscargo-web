@@ -377,16 +377,85 @@ function matchesClientOwner(
   return false;
 }
 
+function extractManifestInfo(pkg: Record<string, unknown>): { code?: string; awb?: string } {
+  const manifestObj =
+    pkg.manifest && typeof pkg.manifest === 'object'
+      ? (pkg.manifest as Record<string, unknown>)
+      : pkg.manifiesto && typeof pkg.manifiesto === 'object'
+      ? (pkg.manifiesto as Record<string, unknown>)
+      : null;
+
+  const codeCandidate =
+    pkg.manifestCode ||
+    pkg.manifest_code ||
+    pkg.manifestNumber ||
+    pkg.manifest_number ||
+    (typeof pkg.manifest === 'string' ? pkg.manifest : '') ||
+    (typeof pkg.manifiesto === 'string' ? pkg.manifiesto : '') ||
+    manifestObj?.code ||
+    manifestObj?.number ||
+    manifestObj?.manifestCode ||
+    manifestObj?.manifest_code ||
+    manifestObj?.name ||
+    '';
+
+  const awbCandidate =
+    pkg.manifestAwb ||
+    pkg.manifest_awb ||
+    pkg.awb ||
+    pkg.masterAwb ||
+    pkg.master_awb ||
+    pkg.guia_madre ||
+    manifestObj?.awb ||
+    manifestObj?.masterAwb ||
+    manifestObj?.master_awb ||
+    '';
+
+  const code = String(codeCandidate || '').trim();
+  const awb = String(awbCandidate || '').trim();
+  return {
+    code: code && code !== '-' ? code : undefined,
+    awb: awb && awb !== '-' ? awb : undefined,
+  };
+}
+
+function extractWorldboxStatusText(pkg: Record<string, unknown>): string {
+  const candidates = [
+    pkg.statusLabel,
+    pkg.status_label,
+    pkg.status,
+    pkg.estado,
+    pkg.currentStatus,
+    pkg.current_status,
+    pkg.statusName,
+    pkg.status_name,
+    pkg.statusCode,
+    pkg.status_code,
+    pkg.lastStatus,
+    pkg.last_status,
+    pkg.state,
+  ];
+  return candidates
+    .filter(v => typeof v === 'string' && v.trim())
+    .map(v => String(v).trim())
+    .join(' ');
+}
+
 function classifyPackageStatus(
   localStatus?: string | null,
-  wbStatus?: string | null
+  wbStatus?: string | null,
+  hasManifest = false
 ): { key: PortalPackageItem['statusKey']; label: string } {
   const local = normalizeStr(localStatus);
   if (local.includes('entregad')) return { key: 'entregado', label: 'Entregado' };
   if (local && local !== 'eliminado') return { key: 'disponible', label: 'Disponible en Bodega CR' };
 
-  const wb = normalizeStr(wbStatus);
-  if (wb.includes('entregad') && !wb.includes('por entregar') && !wb.includes('disponible')) {
+  const wb = normalizeStr(wbStatus).replace(/[_-]+/g, ' ');
+  if (
+    (wb.includes('entregad') || wb.includes('delivered')) &&
+    !wb.includes('por entregar') &&
+    !wb.includes('disponible')
+  ) {
     return { key: 'entregado', label: 'Entregado' };
   }
   if (
@@ -394,11 +463,34 @@ function classifyPackageStatus(
     wb.includes('por entregar') ||
     wb.includes('bodega cr') ||
     wb.includes('costa rica') ||
-    wb.includes('listo')
+    wb.includes('listo') ||
+    wb.includes('available') ||
+    wb.includes('ready') ||
+    wb.includes('pickup')
   ) {
     return { key: 'disponible', label: 'Disponible en Bodega CR' };
   }
-  if (wb.includes('transito') || wb.includes('vuelo') || wb.includes('manifiesto') || wb.includes('aduana') || wb.includes('embarcad')) {
+  if (
+    hasManifest ||
+    wb.includes('transito') ||
+    wb.includes('transit') ||
+    wb.includes('vuelo') ||
+    wb.includes('flight') ||
+    wb.includes('manifiesto') ||
+    wb.includes('manifest') ||
+    wb.includes('programad') ||
+    wb.includes('scheduled') ||
+    wb.includes('aduana') ||
+    wb.includes('customs') ||
+    wb.includes('embarcad') ||
+    wb.includes('despachad') ||
+    wb.includes('shipped') ||
+    wb.includes('departed') ||
+    wb.includes('camino') ||
+    wb.includes('en ruta') ||
+    wb.includes('in route') ||
+    wb.includes('enviado')
+  ) {
     return { key: 'en_transito', label: 'En tránsito hacia CR' };
   }
   return { key: 'bodega_origen', label: 'En bodega origen' };
@@ -486,7 +578,12 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       matchesClientOwner(session, String(pkg.consignatario || ''), String(pkg.clientCode || ''));
     if (!ownerMatches) continue;
 
-    const statusInfo = classifyPackageStatus(null, String(pkg.status || pkg.lastStatus || ''));
+    const manifestInfo = extractManifestInfo(pkg);
+    const statusInfo = classifyPackageStatus(
+      null,
+      extractWorldboxStatusText(pkg),
+      Boolean(manifestInfo.code || manifestInfo.awb)
+    );
     const originRaw = String(pkg.originWarehouse || pkg.originCountry || pkg.origin || 'Miami');
     const weightVal = pkg.weight !== undefined && pkg.weight !== null ? String(pkg.weight) : '—';
     const weightUnit = String(pkg.weightUnit || 'lb');
@@ -505,8 +602,8 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
         String(pkg.serviceType || pkg.service || ''),
         weightUnit
       ),
-      manifestCode: pkg.manifestCode ? String(pkg.manifestCode) : undefined,
-      manifestAwb: pkg.manifestAwb ? String(pkg.manifestAwb) : undefined,
+      manifestCode: manifestInfo.code,
+      manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
       updatedAt: extractBestDate(pkg),
@@ -712,7 +809,12 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
   for (const pkg of wbPackages as Array<Record<string, unknown>>) {
     const trk = String(pkg.trackingNumber || '').trim();
     if (!trk) continue;
-    const statusInfo = classifyPackageStatus(null, String(pkg.status || pkg.lastStatus || ''));
+    const manifestInfo = extractManifestInfo(pkg);
+    const statusInfo = classifyPackageStatus(
+      null,
+      extractWorldboxStatusText(pkg),
+      Boolean(manifestInfo.code || manifestInfo.awb)
+    );
     const originRaw = String(pkg.originWarehouse || pkg.originCountry || pkg.origin || 'Miami');
     const weightVal = pkg.weight !== undefined && pkg.weight !== null ? String(pkg.weight) : '—';
     const weightUnit = String(pkg.weightUnit || 'lb');
@@ -731,8 +833,8 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
         String(pkg.serviceType || pkg.service || ''),
         weightUnit
       ),
-      manifestCode: pkg.manifestCode ? String(pkg.manifestCode) : undefined,
-      manifestAwb: pkg.manifestAwb ? String(pkg.manifestAwb) : undefined,
+      manifestCode: manifestInfo.code,
+      manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
       updatedAt: extractDate(pkg),
