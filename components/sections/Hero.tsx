@@ -13,6 +13,13 @@ if (typeof window !== 'undefined') {
 }
 import { useHalloween } from '@/components/ui/HalloweenProvider';
 import { HalloweenHeroBackground } from '@/components/ui/HalloweenHeroDecorations';
+import { useChristmasSeason } from '@/lib/holiday';
+import {
+  AnimatedSnowfall,
+  DynamicPineBranches,
+  HolidayWreathRing,
+  MiniGiftBadge,
+} from '@/components/ui/ChristmasDecor';
 import {
   HalloweenMiniPumpkin,
   HalloweenWitchHat,
@@ -69,6 +76,8 @@ function SpookyAnimatedWords({
 export default function Hero() {
   const { t } = useLanguage();
   const { isHalloween } = useHalloween();
+  const isChristmas = useChristmasSeason();
+  const showChristmas = isChristmas && !isHalloween;
 
   const heroRef = useRef<HTMLElement>(null);
   const bgLayerRef = useRef<HTMLDivElement>(null);
@@ -159,10 +168,22 @@ export default function Hero() {
   return (
     <section
       ref={heroRef}
-      className="relative pt-6 sm:pt-8 lg:pt-10 pb-12 lg:pb-16 overflow-hidden bg-white"
+      className={`relative pt-6 sm:pt-8 lg:pt-10 pb-12 lg:pb-16 overflow-hidden ${
+        showChristmas
+          ? 'bg-gradient-to-b from-[#EAF4FC] via-[#F4F9FD] to-white'
+          : 'bg-white'
+      }`}
     >
       {/* Halloween Dynamic Background Layer */}
       <HalloweenHeroBackground />
+
+      {/* Christmas Dynamic Snowfall & Swaying Pine Branches (vigente hasta 30 dic 2026) */}
+      {showChristmas && (
+        <>
+          <AnimatedSnowfall variant="light" />
+          <DynamicPineBranches />
+        </>
+      )}
 
       <div className="container-max relative z-10 px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-12 items-center">
@@ -286,9 +307,9 @@ export default function Hero() {
             <div className="flex flex-col sm:flex-row gap-4 mb-10">
               <a
                 href="/portal/registro"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary py-4 px-8 text-base shadow-xl shadow-brand-blue/20"
+                className={`btn-primary py-4 px-8 text-base shadow-xl shadow-brand-blue/20 ${
+                  showChristmas ? 'ring-2 ring-amber-400/55 shadow-amber-500/15' : ''
+                }`}
               >
                 {t.hero.openLocker}
                 <ArrowRight size={20} />
@@ -514,6 +535,7 @@ export default function Hero() {
               >
                 {/* Center Premium Hub */}
                 <div className="relative z-20 flex items-center justify-center">
+                  {showChristmas && <HolidayWreathRing />}
                   {isHalloween && (
                     <div
                       className="absolute w-64 h-64 rounded-full pointer-events-none"
@@ -566,6 +588,16 @@ export default function Hero() {
                     />
                   </div>
                 </div>
+
+                {/* Cajitas de regalo sutiles en la órbita (Edición Navideña) */}
+                {showChristmas && (
+                  <>
+                    <MiniGiftBadge className="absolute top-[19%] left-1/2 -translate-x-1/2 z-20 animate-pulse" />
+                    <MiniGiftBadge className="absolute bottom-[19%] left-1/2 -translate-x-1/2 z-20 animate-pulse" />
+                    <MiniGiftBadge className="absolute top-1/2 left-[14%] -translate-y-1/2 z-20 animate-pulse" />
+                    <MiniGiftBadge className="absolute top-1/2 right-[14%] -translate-y-1/2 z-20 animate-pulse" />
+                  </>
+                )}
 
                 {/* Floating Cards (GPU-Composited) */}
 

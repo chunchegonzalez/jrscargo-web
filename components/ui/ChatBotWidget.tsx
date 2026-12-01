@@ -10,6 +10,8 @@ import {
 import Image from 'next/image';
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
+import { useChristmasSeason } from '@/lib/holiday';
+import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
 
 const AnimatedRobotFace = ({
   isHovered = false,
@@ -18,6 +20,7 @@ const AnimatedRobotFace = ({
   isHovered?: boolean;
   isPatriotic?: boolean;
 }) => {
+  const isChristmas = useChristmasSeason();
   const faceRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -131,8 +134,13 @@ const AnimatedRobotFace = ({
         repeat: Infinity,
         ease: "easeInOut",
       }}
-      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-gray-50 to-gray-200 shadow-[0_12px_35px_rgba(18,67,94,0.35)] flex items-center justify-center relative overflow-hidden border-2 border-white select-none"
+      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-gray-50 to-gray-200 shadow-[0_12px_35px_rgba(18,67,94,0.35)] flex items-center justify-center relative border-2 border-white select-none"
     >
+      {/* Gorrito navideño sutil sobre el orbe de Clari AI */}
+      {isChristmas && (
+        <SantaHatSvg className="pointer-events-none absolute -top-4 -right-2 w-9 h-9 z-30 rotate-12 drop-shadow-md" />
+      )}
+      <div className="absolute inset-0 rounded-full overflow-hidden flex items-center justify-center">
       {/* Outer Multi-color JRS Halo Ring - GPU CSS Spin */}
       <div
         style={{
@@ -208,6 +216,7 @@ const AnimatedRobotFace = ({
           />
         </motion.div>
       </motion.div>
+      </div>
     </motion.div>
   );
 };

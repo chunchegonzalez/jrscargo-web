@@ -17,10 +17,13 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { useChristmasSeason } from '@/lib/holiday';
+import { AnimatedSnowfall } from '@/components/ui/ChristmasDecor';
 
 export default function PortalLoginPage() {
   const router = useRouter();
   const { language, setLanguage } = useLanguage();
+  const isChristmas = useChristmasSeason();
   const isEn = language === 'en';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -128,6 +131,7 @@ export default function PortalLoginPage() {
       `}</style>
 
       {/* Cuadrícula sutil de fondo */}
+      {isChristmas && <AnimatedSnowfall variant="dark" />}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.07]"

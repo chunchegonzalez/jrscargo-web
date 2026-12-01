@@ -8,6 +8,8 @@ import { Menu, X, UserCircle, PackageOpen, ChevronRight, MessageCircle, Globe } 
 import { useLanguage } from '@/context/LanguageContext';
 import { useHalloween } from '@/components/ui/HalloweenProvider';
 import { HalloweenMiniPumpkin } from '@/components/ui/HalloweenIcons';
+import { useChristmasSeason } from '@/lib/holiday';
+import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
 
 export default function Header() {
   const pathname = usePathname();
@@ -18,6 +20,7 @@ export default function Header() {
   const navScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { language, setLanguage, t } = useLanguage();
   const { isHalloween } = useHalloween();
+  const isChristmas = useChristmasSeason();
 
   const navLinks = [
     { id: 'inicio', name: t.nav.home, href: '/' },
@@ -205,13 +208,20 @@ export default function Header() {
               : 'bg-transparent border-transparent shadow-none py-3 px-4 sm:px-6 lg:px-8'
           }`}
         >
-          {/* Logo Normal (sin efectos ni distorsiones) */}
+          {/* Logo Normal (con detalle sutil de gorrito navideño en temporada) */}
           <Link
             href="/"
-            className="flex-shrink-0 flex items-center outline-none focus:outline-none"
+            className="relative flex-shrink-0 flex items-center outline-none focus:outline-none"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             onClick={(e) => handleNavClick(e, '/')}
           >
+            {isChristmas && !isHalloween && (
+              <SantaHatSvg
+                className={`pointer-events-none absolute -top-2 -left-1.5 z-20 -rotate-12 drop-shadow-sm transition-all duration-500 ${
+                  isScrolled && !isMobileMenuOpen ? 'w-6 h-6' : 'w-7 h-7 sm:w-8 sm:h-8'
+                }`}
+              />
+            )}
             <Image
               src="/logo.png"
               alt="JRS CARGO"
