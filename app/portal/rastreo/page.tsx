@@ -19,6 +19,7 @@ import {
   Copy,
   Check,
   ArrowRight,
+  UserPlus,
 } from 'lucide-react';
 
 interface PackagePhoto {
@@ -72,6 +73,9 @@ export default function PortalRastreoPage() {
   const [result, setResult] = useState<TrackingData | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [copiedTracking, setCopiedTracking] = useState(false);
+  const [claimStatus, setClaimStatus] = useState<'idle' | 'mine' | 'claimable' | 'assigned_other' | 'not_found'>('idle');
+  const [claiming, setClaiming] = useState(false);
+  const [claimMessage, setClaimMessage] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -119,6 +123,8 @@ export default function PortalRastreoPage() {
       setTrackingNumber(clean);
       saveRecent(clean);
       setIsLoading(true);
+      setClaimStatus('idle');
+      setClaimMessage('');
       try {
         const response = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
           cache: 'no-store',
@@ -133,6 +139,17 @@ export default function PortalRastreoPage() {
           });
         } else {
           setResult(data);
+          const resolvedTrk = data?.rawData?.package?.tracking || data?.trackingNumber || clean;
+          fetch(`/api/portal/packages/claim?tracking=${encodeURIComponent(resolvedTrk)}`, {
+            cache: 'no-store',
+          })
+            .then(r => r.json())
+            .then(cData => {
+              if (cData?.success && cData.claimStatus) {
+                setClaimStatus(cData.claimStatus);
+              }
+            })
+            .catch(() => {});
         }
 
         setTimeout(() => {
@@ -185,6 +202,30 @@ export default function PortalRastreoPage() {
       setTimeout(() => setCopiedTracking(false), 1800);
     } catch {
       // ignore
+    }
+  };
+
+  const handleClaimPackage = async (trk: string) => {
+    setClaiming(true);
+    setClaimMessage('');
+    try {
+      const res = await fetch('/api/portal/packages/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingNumber: trk }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setClaimStatus('mine');
+        setClaimMessage(data.message || '¡Paquete asignado a tu cuenta!');
+      } else {
+        setClaimMessage(data.error || 'No se pudo asignar el paquete.');
+        if (res.status === 409) setClaimStatus('assigned_other');
+      }
+    } catch {
+      setClaimMessage('Error de conexión al asignar el paquete.');
+    } finally {
+      setClaiming(false);
     }
   };
 
@@ -440,6 +481,36 @@ export default function PortalRastreoPage() {
                     </p>
                   </div>
                 </div>
+
+                {/* Barra de auto-asignación si el paquete aún no tiene cliente asignado */}
+                {claimStatus === 'claimable' && (
+                  <div className="mx-6 mt-5 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0B2737]">
+                        ¿Este paquete es tuyo? Aún no tiene cliente asignado
+                      </p>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        Asígnalo a tu cuenta para verlo automáticamente en <strong>Mis Paquetes</strong>.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={claiming}
+                      onClick={() => handleClaimPackage(pkg.tracking)}
+                      className="h-9 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer shrink-0"
+                    >
+                      <UserPlus size={14} className="text-[#FACC15]" />
+                      <span>{claiming ? 'Asignando...' : 'Asignar a mi cuenta'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {claimStatus === 'mine' && claimMessage && (
+                  <div className="mx-6 mt-5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-xs font-semibold text-emerald-800">
+                    <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                    <span>{claimMessage}</span>
+                  </div>
+                )}
 
                 {/* Barra interactiva de 4 etapas */}
                 <div className="px-6 pt-6 pb-2 border-b border-slate-100 bg-slate-50/60">

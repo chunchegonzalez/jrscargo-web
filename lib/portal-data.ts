@@ -419,7 +419,7 @@ function extractWorldboxConsignee(pkg: Record<string, unknown>): string {
   return consigneeCandidate || clientNameCandidate || '';
 }
 
-function matchesClientOwner(
+export function matchesClientOwner(
   session: PortalClientSession,
   candidateName?: string | null,
   candidateCode?: string | null
@@ -586,7 +586,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
 
   let apiWarning: string | undefined;
 
-  const [wbPackages, localInventory] = await Promise.all([
+  const [wbPackages, localInventory, opsState] = await Promise.all([
     (async () => {
       if (!apiToken) {
         apiWarning = 'La conexión con la API de paquetes no está configurada en el servidor.';
@@ -616,7 +616,23 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       }
     })(),
     getInventory().catch(() => []),
+    loadPortalOpsState().catch(() => ({ retentions: [], manifests: [], claims: {} })),
   ]);
+
+  const claimsMap = opsState.claims || {};
+  const isClaimedByMe = (trkUpper: string) => {
+    const c = claimsMap[trkUpper];
+    if (!c) return false;
+    return (
+      c.clientId === session.clientId ||
+      c.clientEmail.toLowerCase() === session.email.toLowerCase()
+    );
+  };
+  const isClaimedByOther = (trkUpper: string) => {
+    const c = claimsMap[trkUpper];
+    if (!c) return false;
+    return !isClaimedByMe(trkUpper);
+  };
 
   const byTracking = new Map<string, PortalPackageItem>();
 
@@ -646,12 +662,15 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     return '';
   };
 
-  // 1. Add Worldbox packages strictly belonging to this authenticated client
+  // 1. Add Worldbox packages strictly belonging to this authenticated client (or claimed by them)
   for (const pkg of wbPackages as Array<Record<string, unknown>>) {
     const trk = String(pkg.trackingNumber || '').trim();
     if (!trk) continue;
+    const trkUpper = trk.toUpperCase();
+    if (isClaimedByOther(trkUpper)) continue;
     const consignee = extractWorldboxConsignee(pkg);
     const ownerMatches =
+      isClaimedByMe(trkUpper) ||
       matchesClientOwner(session, consignee, String(pkg.clientCode || '')) ||
       matchesClientOwner(session, String(pkg.consignatario || pkg.Consignatario || ''), String(pkg.clientCode || '')) ||
       matchesClientOwner(session, String(pkg.clientName || pkg.client_name || ''), String(pkg.clientCode || ''));
@@ -703,9 +722,12 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     const trk = String(item.id || '').trim();
     if (!trk || trk.startsWith('__JRS_')) continue;
 
-    const existing = byTracking.get(trk.toUpperCase());
+    const trkUpper = trk.toUpperCase();
+    if (isClaimedByOther(trkUpper)) continue;
+    const existing = byTracking.get(trkUpper);
     const ownerMatches =
       Boolean(existing) ||
+      isClaimedByMe(trkUpper) ||
       matchesClientOwner(session, String(item.client || ''), String(item.company || ''));
     if (!ownerMatches) continue;
 
@@ -767,6 +789,10 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
           return {
             retentions: Array.isArray(container.retentions) ? container.retentions : [],
             manifests: Array.isArray(container.manifests) ? container.manifests : [],
+            claims:
+              container.claims && typeof container.claims === 'object'
+                ? (container.claims as PortalOpsState['claims'])
+                : {},
           };
         }
       }
@@ -774,7 +800,7 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
   } catch (err) {
     console.error('Error loading portal ops state:', err);
   }
-  return { retentions: [], manifests: [] };
+  return { retentions: [], manifests: [], claims: {} };
 }
 
 export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
@@ -793,6 +819,7 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
         updatedAt: new Date().toISOString(),
         retentions: (state.retentions || []).slice(0, 300),
         manifests: (state.manifests || []).slice(0, 200),
+        claims: state.claims || {},
       },
     ],
   };

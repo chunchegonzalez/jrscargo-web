@@ -71,9 +71,18 @@ export interface PortalManifest {
   createdAtIso: string;
 }
 
+export interface PortalPackageClaim {
+  trackingNumber: string;
+  clientId: string;
+  clientEmail: string;
+  clientName: string;
+  claimedAtIso: string;
+}
+
 export interface PortalOpsState {
   retentions: PortalRetention[];
   manifests: PortalManifest[];
+  claims?: Record<string, PortalPackageClaim>; // keyed by uppercase trackingNumber
 }
 
 export interface PortalAuthToken {
