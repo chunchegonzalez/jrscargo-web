@@ -26,6 +26,7 @@ import {
   ClipboardCopy,
   UserPlus,
 } from 'lucide-react';
+import AdminOverview from './AdminOverview';
 
 type PackageItem = {
   trackingNumber: string;
@@ -834,7 +835,11 @@ export default function PortalDashboardPage() {
         </div>
       )}
 
-      {/* ==================== 4 KPI CARDS ==================== */}
+      {isAdmin ? (
+        <AdminOverview />
+      ) : (
+        <>
+          {/* ==================== 4 KPI CARDS ==================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <Link
           href="/portal/paquetes?estado=bodega_origen"
@@ -1032,82 +1037,7 @@ export default function PortalDashboardPage() {
           ))}
         </div>
       </div>
-
-      {/* ==================== PAQUETES RECIENTES (SOLO ADMIN EN INICIO) ==================== */}
-      {isAdmin && (
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-[#0B2737]">Paquetes recientes</h2>
-            <p className="text-xs text-slate-500">
-              {isAdmin
-                ? 'Paquetes activos en Bodega Miami y En Tránsito hacia Costa Rica'
-                : 'Movimientos asociados a tu casillero desde noviembre 2026'}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={loadDashboard}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-              <span>Actualizar</span>
-            </button>
-            <Link
-              href="/portal/paquetes"
-              className="text-xs font-bold text-[#12435E] hover:underline"
-            >
-              Ver todos →
-            </Link>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="p-8 text-center text-xs text-slate-400">Cargando tus paquetes...</div>
-        ) : packages.length === 0 ? (
-          <div className="p-8 text-center space-y-2">
-            <p className="text-sm font-semibold text-slate-700">Aún no tienes paquetes registrados</p>
-            <p className="text-xs text-slate-500">
-              Cuando compres en línea, crea una prealerta o rastrea tu guía directamente arriba.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {packages.slice(0, 6).map(pkg => (
-              <button
-                key={pkg.trackingNumber}
-                type="button"
-                onClick={() => searchTrackingInline(pkg.trackingNumber)}
-                className="w-full text-left px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/90 transition-colors cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="font-mono text-xs font-bold text-[#0B2737] truncate">
-                    {pkg.trackingNumber}
-                  </p>
-                  <p className="text-xs text-slate-500 truncate mt-0.5">
-                    {pkg.description} &middot; {pkg.originWarehouse}
-                    {pkg.weight && pkg.weight !== '—' ? ` · ${pkg.weight} ${pkg.weightUnit}`.trim() : ''}
-                  </p>
-                </div>
-                <span
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold w-fit shrink-0 ${
-                    pkg.statusKey === 'disponible'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : pkg.statusKey === 'en_transito'
-                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                        : pkg.statusKey === 'entregado'
-                          ? 'bg-slate-100 text-slate-600 border border-slate-200'
-                          : 'bg-[#0B2737]/10 text-[#0B2737] border border-[#0B2737]/15'
-                  }`}
-                >
-                  {pkg.statusLabel}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+        </>
       )}
     </div>
   );

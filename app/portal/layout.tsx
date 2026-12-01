@@ -195,21 +195,25 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   const isAdmin = isPortalAdminSession(client);
 
-  const navItems = [
+  const clientNavItems = [
     { href: '/portal', label: 'Inicio', icon: Home, exact: true },
     { href: '/portal/paquetes', label: 'Mis paquetes', icon: Package, exact: false },
     { href: '/portal/rastreo', label: 'Rastreo', icon: MapPin, exact: false },
-    { href: '/portal/prealertas', label: isAdmin ? 'Prealertas (Todas)' : 'Prealertas', icon: Bell, exact: false },
+    { href: '/portal/prealertas', label: 'Prealertas', icon: Bell, exact: false },
     { href: '/portal/direcciones', label: 'Mis direcciones', icon: Building2, exact: false },
     { href: '/portal/perfil', label: 'Mi perfil', icon: User, exact: false },
   ];
 
   const adminNavItems = [
-    { href: '/portal/transito', label: 'Tránsito (Aéreo / Marítimo)', icon: Plane },
-    { href: '/portal/clientes', label: 'Clientes', icon: Users },
-    { href: '/portal/recepciones', label: 'Recepciones', icon: Inbox },
-    { href: '/portal/retenciones', label: 'Retenciones', icon: ShieldAlert },
-    { href: '/portal/manifiestos', label: 'Manifiestos', icon: ClipboardList },
+    { href: '/portal', label: 'Resumen y Estadísticas', icon: Home, exact: true },
+    { href: '/portal/transito', label: 'Tránsito (Aéreo / Marítimo)', icon: Plane, exact: false },
+    { href: '/portal/prealertas', label: 'Prealertas de Clientes', icon: Bell, exact: false },
+    { href: '/portal/clientes', label: 'Clientes y Solicitudes', icon: Users, exact: false },
+    { href: '/portal/recepciones', label: 'Recepciones CR', icon: Inbox, exact: false },
+    { href: '/portal/retenciones', label: 'Retenciones', icon: ShieldAlert, exact: false },
+    { href: '/portal/manifiestos', label: 'Manifiestos', icon: ClipboardList, exact: false },
+    { href: '/portal/rastreo', label: 'Rastreo Rápido', icon: MapPin, exact: false },
+    { href: '/portal/perfil', label: 'Seguridad / Clave', icon: User, exact: false },
   ];
 
   return (
@@ -235,7 +239,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             <div>
               <p className="font-bold text-sm leading-none tracking-tight">JRS CARGO</p>
               <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#FACC15] mt-1">
-                Portal Clientes
+                {isAdmin ? 'Portal Admin' : 'Portal Clientes'}
               </p>
             </div>
           </Link>
@@ -249,33 +253,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {navItems.map(item => {
-            const Icon = item.icon;
-            const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
-                  active
-                    ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-                }`}
-              >
-                <Icon size={16} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-
-          {isAdmin && (
-            <div className="pt-3 mt-3 border-t border-white/10 space-y-1">
-              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FACC15]/80">
-                Administración
+          {isAdmin ? (
+            <>
+              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FACC15]/85">
+                Administración Portal
               </p>
               {adminNavItems.map(item => {
                 const Icon = item.icon;
-                const active = pathname.startsWith(item.href);
+                const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
@@ -291,37 +276,60 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   </Link>
                 );
               })}
-            </div>
-          )}
+            </>
+          ) : (
+            <>
+              {clientNavItems.map(item => {
+                const Icon = item.icon;
+                const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                      active
+                        ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                        : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <Icon size={16} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
 
-          {client?.clientId && !isAdmin && (
-            <Link
-              href="/portal/estado-cuenta"
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
-                pathname.startsWith('/portal/estado-cuenta')
-                  ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
-              }`}
-            >
-              <FileText
-                size={16}
-                className={pathname.startsWith('/portal/estado-cuenta') ? 'text-[#FACC15]' : 'text-slate-400'}
-              />
-              <span>Mi estado de cuenta</span>
-            </Link>
+              {client?.clientId && (
+                <Link
+                  href="/portal/estado-cuenta"
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                    pathname.startsWith('/portal/estado-cuenta')
+                      ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <FileText
+                    size={16}
+                    className={pathname.startsWith('/portal/estado-cuenta') ? 'text-[#FACC15]' : 'text-slate-400'}
+                  />
+                  <span>Mi estado de cuenta</span>
+                </Link>
+              )}
+            </>
           )}
         </nav>
 
         <div className="p-3 border-t border-white/10 space-y-1.5">
-          <a
-            href="https://wa.me/50672601238?text=Hola%20JRS%20Cargo%2C%20necesito%20ayuda%20en%20el%20portal%20de%20clientes."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/[0.06] transition-colors"
-          >
-            <MessageCircle size={15} />
-            <span>Soporte WhatsApp</span>
-          </a>
+          {!isAdmin && (
+            <a
+              href="https://wa.me/50672601238?text=Hola%20JRS%20Cargo%2C%20necesito%20ayuda%20en%20el%20portal%20de%20clientes."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/[0.06] transition-colors"
+            >
+              <MessageCircle size={15} />
+              <span>Soporte WhatsApp</span>
+            </a>
+          )}
           <button
             type="button"
             onClick={handleLogout}
@@ -346,7 +354,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <Menu size={18} />
             </button>
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-semibold text-slate-400 leading-none">Portal de Clientes</p>
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-400 leading-none">
+                {isAdmin ? 'Panel Administrativo' : 'Portal de Clientes'}
+              </p>
               <p className="text-xs sm:text-sm font-bold text-[#0B2737] mt-0.5 truncate">
                 {client?.name
                   ? `${greeting}, ${client.name.trim().split(/\s+/).slice(0, 2).join(' ')}`
@@ -356,14 +366,25 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/portal/prealertas"
-              className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Bell size={13} className="text-[#FACC15]" />
-              <span className="hidden sm:inline">Nueva prealerta</span>
-              <span className="sm:hidden">Prealertar</span>
-            </Link>
+            {isAdmin ? (
+              <Link
+                href="/portal/clientes"
+                className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Users size={13} className="text-[#FACC15]" />
+                <span className="hidden sm:inline">Clientes y Solicitudes</span>
+                <span className="sm:hidden">Clientes</span>
+              </Link>
+            ) : (
+              <Link
+                href="/portal/prealertas"
+                className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Bell size={13} className="text-[#FACC15]" />
+                <span className="hidden sm:inline">Nueva prealerta</span>
+                <span className="sm:hidden">Prealertar</span>
+              </Link>
+            )}
           </div>
         </header>
 
