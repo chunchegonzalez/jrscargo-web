@@ -178,6 +178,7 @@ export default function PortalDashboardPage() {
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingResult, setTrackingResult] = useState<InlineTrackingResult | null>(null);
   const [showFullTimeline, setShowFullTimeline] = useState(true);
+  const [showPhotos, setShowPhotos] = useState(false);
   const [copiedTracking, setCopiedTracking] = useState(false);
   const trackingCardRef = useRef<HTMLDivElement>(null);
 
@@ -277,6 +278,7 @@ export default function PortalDashboardPage() {
     setQuickTracking(clean);
     setTrackingLoading(true);
     setTrackingResult(null);
+    setShowPhotos(false);
 
     try {
       const res = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
@@ -500,47 +502,60 @@ export default function PortalDashboardPage() {
 
               return (
                 <div>
-                  {/* Cabecera de la tarjeta de tracking */}
-                  <div className="px-5 sm:px-7 py-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                        Número de Tracking
-                      </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <p className="text-lg sm:text-2xl font-mono font-black text-[#0B2737] tracking-tight truncate">
-                          {p.tracking}
+                  {/* Cabecera ordenada del pop-up (tracking completo + fila de estado/peso) */}
+                  <div className="px-5 sm:px-7 py-5 border-b border-slate-100 space-y-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                          Número de Tracking
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyTracking(p.tracking)}
-                          className="h-8 w-8 rounded-lg border border-slate-200 hover:border-[#0B2737] text-slate-400 hover:text-[#0B2737] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                          title="Copiar tracking"
-                        >
-                          {copiedTracking ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                        </button>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          <p className="text-base sm:text-xl font-mono font-black text-[#0B2737] tracking-tight break-all">
+                            {p.tracking}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyTracking(p.tracking)}
+                            className="h-7 px-2 rounded-lg border border-slate-200 hover:border-[#0B2737] text-slate-500 hover:text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                            title="Copiar tracking"
+                          >
+                            {copiedTracking ? (
+                              <>
+                                <Check size={12} className="text-emerald-600" />
+                                <span className="text-emerald-700">Copiado</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={12} />
+                                <span>Copiar</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#0B2737]/[0.06] border border-[#0B2737]/15 text-[#12435E] text-xs font-bold">
-                        <Plane size={13} />
-                        {p.serviceType || 'Aéreo'}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-amber-50 border border-amber-200/90 text-amber-900 text-xs font-bold">
-                        <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
-                        {p.statusLabel}
-                      </span>
-                      <span className="inline-flex items-center h-8 px-3 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold tabular-nums">
-                        {weightFormatted}
-                      </span>
                       <button
                         type="button"
                         onClick={() => setTrackingResult(null)}
-                        className="h-8 w-8 rounded-full border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-50 flex items-center justify-center cursor-pointer ml-1"
+                        className="h-8 w-8 rounded-full border border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-50 flex items-center justify-center cursor-pointer shrink-0"
                         title="Cerrar vista de rastreo"
                       >
-                        <X size={14} />
+                        <X size={15} />
                       </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-[#0B2737]/[0.06] border border-[#0B2737]/15 text-[#12435E] text-xs font-bold">
+                        {p.serviceType === 'Marítimo' ? <Ship size={12} /> : <Plane size={12} />}
+                        {p.serviceType || 'Aéreo'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-amber-50 border border-amber-200/90 text-amber-900 text-xs font-bold">
+                        <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+                        {p.statusLabel}
+                      </span>
+                      <span className="inline-flex items-center h-7 px-3 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold tabular-nums">
+                        {weightFormatted}
+                      </span>
                     </div>
                   </div>
 
@@ -624,8 +639,8 @@ export default function PortalDashboardPage() {
                     </div>
 
                     {showFullTimeline && (
-                      <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-3 gap-5">
-                        <div className="lg:col-span-2 space-y-3">
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-4">
+                        <div className="space-y-3">
                           {trackingResult.timeline.length > 0 ? (
                             <div className="relative border-l-2 border-slate-200/80 ml-3 pl-5 space-y-3">
                               {trackingResult.timeline.map((ev, i) => (
@@ -661,29 +676,43 @@ export default function PortalDashboardPage() {
                         </div>
 
                         {p.fotos && p.fotos.length > 0 && (
-                          <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                              <ImageIcon size={13} className="text-[#12435E]" />
-                              Evidencia fotográfica
-                            </p>
-                            <div className="grid grid-cols-2 gap-2">
-                              {p.fotos.map((f, idx) => (
-                                <a
-                                  key={f.id ?? idx}
-                                  href={f.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="block aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-50"
-                                >
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={f.url}
-                                    alt={`Foto ${idx + 1}`}
-                                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
-                                  />
-                                </a>
-                              ))}
-                            </div>
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setShowPhotos(prev => !prev)}
+                              className="w-full h-10 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-[#0B2737] flex items-center justify-between transition-colors cursor-pointer"
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <ImageIcon size={14} className="text-[#12435E]" />
+                                <span>
+                                  {showPhotos
+                                    ? `Ocultar fotos del paquete (${p.fotos.length})`
+                                    : `Ver fotos del paquete (${p.fotos.length})`}
+                                </span>
+                              </span>
+                              {showPhotos ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                            </button>
+
+                            {showPhotos && (
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-3">
+                                {p.fotos.map((f, idx) => (
+                                  <a
+                                    key={f.id ?? idx}
+                                    href={f.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-50"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={f.url}
+                                      alt={`Foto ${idx + 1}`}
+                                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                                    />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

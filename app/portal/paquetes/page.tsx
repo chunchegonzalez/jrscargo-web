@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   Copy,
   Check,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 type PackageItem = {
@@ -111,6 +113,7 @@ export default function PortalPaquetesPage() {
   // Interactive Detail & Photo Modal
   const [selectedPkg, setSelectedPkg] = useState<PackageItem | null>(null);
   const [detail, setDetail] = useState<TrackingDetail | null>(null);
+  const [showModalPhotos, setShowModalPhotos] = useState(false);
   const [copiedTrk, setCopiedTrk] = useState(false);
 
   useEffect(() => {
@@ -145,6 +148,7 @@ export default function PortalPaquetesPage() {
 
   const openPackageDetail = async (pkg: PackageItem) => {
     setSelectedPkg(pkg);
+    setShowModalPhotos(false);
     setDetail({ loading: true, timeline: [] });
     try {
       const res = await fetch(`/api/tracking?number=${encodeURIComponent(pkg.trackingNumber)}`, {
@@ -610,7 +614,7 @@ export default function PortalPaquetesPage() {
                   Detalle de Paquete · {selectedPkg.serviceType || 'Aéreo'}
                 </p>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <h2 className="font-mono font-bold text-base sm:text-lg truncate">
+                  <h2 className="font-mono font-bold text-sm sm:text-lg break-all">
                     {selectedPkg.trackingNumber}
                   </h2>
                   <button
@@ -677,33 +681,49 @@ export default function PortalPaquetesPage() {
                 )}
               </div>
 
-              {/* Evidencia fotográfica */}
+              {/* Evidencia fotográfica desplegable */}
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
-                  <ImageIcon size={14} className="text-[#12435E]" />
-                  Imágenes del paquete ({modalPhotos.length})
-                </h3>
                 {modalPhotos.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {modalPhotos.map((foto, i) => (
-                      <a
-                        key={foto.id ?? i}
-                        href={foto.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="relative aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 block group"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={foto.url}
-                          alt={`Foto ${i + 1} de ${selectedPkg.trackingNumber}`}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </a>
-                    ))}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowModalPhotos(prev => !prev)}
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-[#0B2737] flex items-center justify-between transition-colors cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <ImageIcon size={14} className="text-[#12435E]" />
+                        <span>
+                          {showModalPhotos
+                            ? `Ocultar fotos del paquete (${modalPhotos.length})`
+                            : `Ver fotos del paquete (${modalPhotos.length})`}
+                        </span>
+                      </span>
+                      {showModalPhotos ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                    </button>
+
+                    {showModalPhotos && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
+                        {modalPhotos.map((foto, i) => (
+                          <a
+                            key={foto.id ?? i}
+                            href={foto.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="relative aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 block group"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={foto.url}
+                              alt={`Foto ${i + 1} de ${selectedPkg.trackingNumber}`}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">
                     Este paquete no tiene fotografía adjunta en bodega.
                   </div>
                 )}
