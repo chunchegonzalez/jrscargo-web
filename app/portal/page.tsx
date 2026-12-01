@@ -444,7 +444,7 @@ export default function PortalDashboardPage() {
             value={quickTracking}
             onChange={e => setQuickTracking(e.target.value)}
             placeholder="Rastrear número de guía o tracking..."
-            className="w-full h-11 pl-10 pr-9 rounded-xl bg-slate-50/80 focus:bg-white text-[#0B2737] font-mono font-bold text-sm placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#12435E]/25 transition-all"
+            className="w-full h-11 pl-10 pr-9 rounded-xl bg-slate-50/80 focus:bg-white text-[#0B2737] font-mono font-bold text-base sm:text-sm placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#12435E]/25 transition-all"
           />
           {quickTracking && (
             <button
@@ -490,7 +490,7 @@ export default function PortalDashboardPage() {
           <div
             ref={trackingCardRef}
             onClick={e => e.stopPropagation()}
-            className="relative bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto border border-slate-200/90 shadow-2xl transition-all"
+            className="relative bg-white rounded-3xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto border border-slate-200/90 shadow-2xl transition-all"
           >
             {/* Marca de agua corporativa JRS Cargo */}
             <div

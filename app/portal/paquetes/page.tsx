@@ -426,7 +426,7 @@ export default function PortalPaquetesPage() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Buscar tracking, contenido..."
-              className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#12435E] outline-none"
+              className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs focus:bg-white focus:border-[#12435E] outline-none"
             />
           </div>
         </div>
@@ -488,8 +488,81 @@ export default function PortalPaquetesPage() {
         )}
       </div>
 
-      {/* Tabla compacta y completa */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
+      {/* Vista Móvil en Tarjetas (sin scroll horizontal) */}
+      <div className="md:hidden space-y-2.5">
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-xs text-slate-400">
+            Cargando paquetes...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-xs text-slate-400">
+            No se encontraron paquetes con los filtros seleccionados.
+          </div>
+        ) : (
+          filtered.map(pkg => {
+            const thumb = pkg.images && pkg.images.length > 0 ? pkg.images[0].url : null;
+            return (
+              <button
+                key={pkg.trackingNumber}
+                type="button"
+                onClick={() => openPackageDetail(pkg)}
+                className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-2xs active:scale-[0.99] transition-all flex items-start gap-3 cursor-pointer"
+              >
+                <div className="w-12 h-12 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 mt-0.5">
+                  {thumb ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={thumb} alt={pkg.trackingNumber} className="w-full h-full object-cover" />
+                  ) : (
+                    <ImageIcon size={16} className="text-slate-300" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="font-mono text-xs font-extrabold text-[#0B2737] break-all leading-snug">
+                    {pkg.trackingNumber}
+                  </p>
+                  <p className="text-xs text-slate-600 line-clamp-2">{pkg.description}</p>
+
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                        pkg.statusKey === 'disponible'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : pkg.statusKey === 'en_transito'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : pkg.statusKey === 'entregado'
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : 'bg-[#0B2737]/10 text-[#0B2737] border-[#0B2737]/15'
+                      }`}
+                    >
+                      {pkg.statusLabel}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                        pkg.serviceType === 'Marítimo'
+                          ? 'bg-sky-50 text-[#12435E] border-sky-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      {pkg.serviceType === 'Marítimo' ? <Ship size={10} /> : <Plane size={10} />}
+                      {pkg.serviceType || 'Aéreo'}
+                    </span>
+                    <span className="text-[11px] font-bold text-[#0B2737] tabular-nums">
+                      {formatWeightInLbs(pkg.weight, pkg.weightUnit)}
+                    </span>
+                    <span className="text-[10.5px] text-slate-400 tabular-nums ml-auto">
+                      {formatShortDate(pkg.processedAt || pkg.updatedAt)}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tabla compacta y completa (Escritorio / Tablet) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -641,7 +714,7 @@ export default function PortalPaquetesPage() {
           onClick={() => setSelectedPkg(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col"
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[92dvh] overflow-hidden shadow-2xl flex flex-col"
             onClick={e => e.stopPropagation()}
           >
             {/* Header oscuro */}

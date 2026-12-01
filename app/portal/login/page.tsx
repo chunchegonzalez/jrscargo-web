@@ -96,11 +96,88 @@ export default function PortalLoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#040D14] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-40 -left-32 w-[30rem] h-[30rem] rounded-full bg-[#12435E]/40 blur-[130px]" />
-      <div className="pointer-events-none absolute -bottom-44 -right-32 w-[30rem] h-[30rem] rounded-full bg-[#F59E0B]/14 blur-[140px]" />
+    <div className="min-h-[100dvh] bg-gradient-to-br from-[#040E17] via-[#092132] to-[#0E3349] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+      {/* Animaciones CSS puras para el fondo dinámico */}
+      <style jsx>{`
+        @keyframes jrsFloatSlow {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(28px, -22px, 0) scale(1.08); }
+        }
+        @keyframes jrsFloatReverse {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(-26px, 20px, 0) scale(1.06); }
+        }
+        @keyframes jrsRouteFlow {
+          from { stroke-dashoffset: 64; }
+          to { stroke-dashoffset: 0; }
+        }
+        .jrs-orb-1 { animation: jrsFloatSlow 14s ease-in-out infinite; }
+        .jrs-orb-2 { animation: jrsFloatReverse 17s ease-in-out infinite; }
+        .jrs-orb-3 { animation: jrsFloatSlow 20s ease-in-out infinite; }
+        .jrs-route { stroke-dasharray: 6 10; animation: jrsRouteFlow 3.5s linear infinite; }
+      `}</style>
 
-      <div className="relative z-10 w-full max-w-[440px] rounded-[2rem] bg-white shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] border border-white/15 overflow-hidden">
+      {/* Cuadrícula sutil de fondo */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+        }}
+      />
+
+      {/* Orbes luminosos corporativos animados */}
+      <div className="jrs-orb-1 pointer-events-none absolute -top-36 -left-28 w-[30rem] h-[30rem] rounded-full bg-[#12435E]/55 blur-[120px]" />
+      <div className="jrs-orb-2 pointer-events-none absolute -bottom-40 -right-28 w-[28rem] h-[28rem] rounded-full bg-[#F59E0B]/22 blur-[130px]" />
+      <div className="jrs-orb-3 pointer-events-none absolute top-1/3 right-[12%] w-[18rem] h-[18rem] rounded-full bg-[#EF4444]/14 blur-[110px]" />
+
+      {/* Rutas logísticas internacionales animadas (Miami · Madrid · China -> Costa Rica) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
+      >
+        <path
+          d="M -60 220 Q 340 80 720 460 T 1500 280"
+          fill="none"
+          stroke="#F59E0B"
+          strokeWidth="1.5"
+          className="jrs-route"
+        />
+        <path
+          d="M -40 720 Q 420 520 760 460 T 1490 660"
+          fill="none"
+          stroke="#38BDF8"
+          strokeWidth="1.3"
+          className="jrs-route"
+        />
+        <path
+          d="M 180 -40 Q 480 280 720 460 T 1240 940"
+          fill="none"
+          stroke="#EF4444"
+          strokeWidth="1.2"
+          opacity="0.7"
+          className="jrs-route"
+        />
+        <circle cx="240" cy="185" r="4" fill="#FACC15" opacity="0.85" />
+        <circle cx="1180" cy="310" r="4" fill="#38BDF8" opacity="0.85" />
+        <circle cx="1120" cy="650" r="3.5" fill="#EF4444" opacity="0.8" />
+      </svg>
+
+      {/* Etiquetas flotantes discretas en escritorio */}
+      <div className="pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-slate-300 backdrop-blur-md absolute top-8 left-8">
+        <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+        <span>Miami · Madrid · China → Costa Rica</span>
+      </div>
+      <div className="pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-emerald-300 backdrop-blur-md absolute bottom-8 right-8">
+        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        <span>Rastreo en Tiempo Real</span>
+      </div>
+
+      <div className="relative z-10 w-full max-w-[440px] rounded-[2rem] bg-white/98 backdrop-blur-xl shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] border border-white/20 overflow-hidden">
         <div className="flex h-1 w-full">
           <div className="w-[55%] bg-[#0B2737]" />
           <div className="w-[27%] bg-[#F59E0B]" />
@@ -152,7 +229,7 @@ export default function PortalLoginPage() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="tucorreo@ejemplo.com"
-                  className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-all"
+                  className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-all"
                 />
               </div>
             </div>
@@ -181,7 +258,7 @@ export default function PortalLoginPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-12 pl-10 pr-11 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-all"
+                  className="w-full h-12 pl-10 pr-11 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-all"
                 />
                 <button
                   type="button"

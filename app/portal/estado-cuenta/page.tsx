@@ -62,7 +62,7 @@ export default function PortalEstadoCuentaPage() {
           key={frameKey}
           src={`/estado-cuenta/${encodeURIComponent(clientId)}`}
           title="Mi Estado de Cuenta - JRS Cargo"
-          className="w-full h-[calc(100vh-11rem)] min-h-[680px] border-0 bg-white"
+          className="w-full h-[calc(100dvh-10.5rem)] min-h-[540px] border-0 bg-white"
         />
       </div>
     </div>

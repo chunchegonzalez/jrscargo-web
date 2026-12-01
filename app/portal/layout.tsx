@@ -213,7 +213,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-slate-900 flex">
+    <div className="min-h-[100dvh] bg-[#F5F7FA] text-slate-900 flex overflow-x-hidden">
       {mobileOpen && (
         <div
           className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 lg:hidden"
@@ -223,7 +223,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 w-64 bg-[#0B2737] text-white flex flex-col z-50 transform transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 w-64 max-w-[82vw] h-[100dvh] bg-[#0B2737] text-white flex flex-col z-50 transform transition-transform duration-300 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -334,19 +334,20 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 lg:pl-64 min-w-0 flex flex-col min-h-screen">
-        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+      <div className="flex-1 lg:pl-64 min-w-0 flex flex-col min-h-[100dvh]">
+        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+              className="lg:hidden w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 cursor-pointer shrink-0"
+              aria-label="Abrir menú"
             >
               <Menu size={18} />
             </button>
-            <div>
-              <p className="text-xs font-semibold text-slate-400 leading-none">Portal de Clientes</p>
-              <p className="text-sm font-bold text-[#0B2737] mt-0.5">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-400 leading-none">Portal de Clientes</p>
+              <p className="text-xs sm:text-sm font-bold text-[#0B2737] mt-0.5 truncate">
                 {client?.name
                   ? `${greeting}, ${client.name.trim().split(/\s+/).slice(0, 2).join(' ')}`
                   : 'JRS Cargo'}
@@ -354,7 +355,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/portal/prealertas"
               className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
