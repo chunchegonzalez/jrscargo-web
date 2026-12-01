@@ -19,7 +19,7 @@ import {
   PauseCircle,
 } from 'lucide-react';
 
-type PrealertStatus = 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
+type PrealertStatus = 'Registrada' | 'Procesada' | 'Recibida en Bodega' | 'Cancelada';
 type PrealertServiceType = 'Aéreo' | 'Marítimo';
 
 type Prealert = {
@@ -40,6 +40,7 @@ type Prealert = {
   invoiceFileName?: string;
   invoiceFileData?: string;
   status: PrealertStatus;
+  processedAtIso?: string;
   createdAtIso: string;
 };
 
@@ -215,7 +216,8 @@ export default function PortalPrealertasPage() {
   }, [prealerts, search, warehouseFilter, serviceFilter, statusFilter, onlyHoldFilter]);
 
   const statusBadgeClass = (st: string) => {
-    if (st === 'Recibida en Bodega') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (st === 'Procesada') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (st === 'Recibida en Bodega') return 'bg-sky-50 text-[#12435E] border-sky-200';
     if (st === 'Cancelada') return 'bg-red-50 text-red-700 border-red-200';
     return 'bg-amber-50 text-amber-800 border-amber-200';
   };
@@ -563,6 +565,7 @@ export default function PortalPrealertasPage() {
             >
               <option value="all">Todos los estados</option>
               <option value="Registrada">Registrada</option>
+              <option value="Procesada">Procesada</option>
               <option value="Recibida en Bodega">Recibida en Bodega</option>
               <option value="Cancelada">Cancelada</option>
             </select>
@@ -599,11 +602,12 @@ export default function PortalPrealertasPage() {
                       {p.warehouse}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${statusBadgeClass(
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${statusBadgeClass(
                         p.status
                       )}`}
                     >
-                      {p.status}
+                      {p.status === 'Procesada' && <CheckCircle2 size={10} />}
+                      {p.status === 'Procesada' ? 'Procesada por JRS Cargo' : p.status}
                     </span>
                     {p.holdPackage && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-50 text-[#EF4444] border border-red-200">
@@ -671,7 +675,19 @@ export default function PortalPrealertasPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 self-start lg:self-center shrink-0">
+                <div className="flex items-center gap-2 self-start lg:self-center shrink-0 flex-wrap">
+                  {isAdmin && p.status === 'Registrada' && (
+                    <button
+                      type="button"
+                      disabled={updatingId === p.id}
+                      onClick={() => handleStatusChange(p.id, 'Procesada')}
+                      className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle2 size={13} />
+                      <span>Marcar procesada</span>
+                    </button>
+                  )}
+
                   {isAdmin && (
                     <select
                       value={p.status}
@@ -680,6 +696,7 @@ export default function PortalPrealertasPage() {
                       className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-[#12435E] outline-none cursor-pointer disabled:opacity-50"
                     >
                       <option value="Registrada">Registrada</option>
+                      <option value="Procesada">Procesada</option>
                       <option value="Recibida en Bodega">Recibida en Bodega</option>
                       <option value="Cancelada">Cancelada</option>
                     </select>

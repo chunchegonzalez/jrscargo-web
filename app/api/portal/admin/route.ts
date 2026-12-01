@@ -204,8 +204,8 @@ export async function POST(request: Request) {
 
     if (action === 'update_prealert_status') {
       const id = String(body.id || '').trim();
-      const status = body.status as 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
-      if (!id || !['Registrada', 'Recibida en Bodega', 'Cancelada'].includes(status)) {
+      const status = body.status as 'Registrada' | 'Procesada' | 'Recibida en Bodega' | 'Cancelada';
+      if (!id || !['Registrada', 'Procesada', 'Recibida en Bodega', 'Cancelada'].includes(status)) {
         return NextResponse.json(
           { success: false, error: 'ID o estado de prealerta inválido.' },
           { status: 400 }
@@ -216,7 +216,11 @@ export async function POST(request: Request) {
       if (idx === -1) {
         return NextResponse.json({ success: false, error: 'Prealerta no encontrada.' }, { status: 404 });
       }
-      all[idx] = { ...all[idx], status };
+      all[idx] = {
+        ...all[idx],
+        status,
+        processedAtIso: status === 'Procesada' ? new Date().toISOString() : all[idx].processedAtIso,
+      };
       await savePortalPrealerts(all);
       return NextResponse.json({ success: true, prealerts: all });
     }

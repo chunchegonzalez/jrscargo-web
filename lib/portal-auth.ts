@@ -126,7 +126,8 @@ export interface PortalPrealert {
   holdPackage?: boolean;
   invoiceFileName?: string;
   invoiceFileData?: string;
-  status: 'Registrada' | 'Recibida en Bodega' | 'Cancelada';
+  status: 'Registrada' | 'Procesada' | 'Recibida en Bodega' | 'Cancelada';
+  processedAtIso?: string;
   createdAtIso: string;
 }
 

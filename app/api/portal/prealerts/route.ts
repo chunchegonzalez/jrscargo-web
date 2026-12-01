@@ -187,7 +187,7 @@ export async function PATCH(request: Request) {
     const id = String(body.id || '').trim();
     const status = body.status as PortalPrealert['status'];
 
-    if (!id || !['Registrada', 'Recibida en Bodega', 'Cancelada'].includes(status)) {
+    if (!id || !['Registrada', 'Procesada', 'Recibida en Bodega', 'Cancelada'].includes(status)) {
       return NextResponse.json(
         { success: false, error: 'ID o estado de prealerta inválido.' },
         { status: 400 }
@@ -200,7 +200,11 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'Prealerta no encontrada.' }, { status: 404 });
     }
 
-    all[idx] = { ...all[idx], status };
+    all[idx] = {
+      ...all[idx],
+      status,
+      processedAtIso: status === 'Procesada' ? new Date().toISOString() : all[idx].processedAtIso,
+    };
     await savePortalPrealerts(all);
 
     return NextResponse.json({ success: true, prealert: all[idx], prealerts: all });
