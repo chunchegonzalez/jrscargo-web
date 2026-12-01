@@ -249,14 +249,14 @@ export default function PortalPrealertasPage() {
       {/* Resumen administrativo (solo para Admin) o Formulario (solo para Clientes) */}
       {isAdmin ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Prealertas</span>
             <p className="text-2xl font-extrabold text-[#0B2737] mt-1">{prealerts.length}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">
               {prealerts.filter(p => p.status === 'Registrada').length} pendientes
             </p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Aéreo / Marítimo</span>
             <p className="text-2xl font-extrabold text-[#0B2737] mt-1">
               {prealerts.filter(p => (p.serviceType || 'Aéreo') === 'Aéreo').length}
@@ -268,7 +268,7 @@ export default function PortalPrealertasPage() {
           <button
             type="button"
             onClick={() => setOnlyHoldFilter(prev => !prev)}
-            className={`text-left rounded-2xl border p-4 shadow-2xs transition-colors cursor-pointer ${
+            className={`text-left rounded-2xl border p-4 shadow-sm transition-colors cursor-pointer ${
               onlyHoldFilter
                 ? 'bg-red-50 border-red-300'
                 : 'bg-white border-slate-200/80 hover:border-red-300'
@@ -282,7 +282,7 @@ export default function PortalPrealertasPage() {
               {onlyHoldFilter ? 'Mostrando solo retenciones' : 'Clic para filtrar'}
             </p>
           </button>
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">Otro Consignatario</span>
             <p className="text-2xl font-extrabold text-[#12435E] mt-1">
               {prealerts.filter(p => Boolean(p.otherConsignee)).length}
@@ -293,7 +293,7 @@ export default function PortalPrealertasPage() {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4"
+          className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4"
         >
         <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
           <Bell size={16} className="text-amber-500" />
@@ -403,7 +403,7 @@ export default function PortalPrealertasPage() {
                     onClick={() => setServiceType(opt)}
                     className={`rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#0B2737] text-white shadow-xs'
+                        ? 'bg-[#0B2737] text-white shadow-sm'
                         : 'text-slate-600 hover:text-[#0B2737]'
                     }`}
                   >
@@ -442,7 +442,7 @@ export default function PortalPrealertasPage() {
           onClick={() => setHoldPackage(prev => !prev)}
           className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-4 cursor-pointer ${
             holdPackage
-              ? 'bg-amber-50/80 border-amber-300 shadow-2xs'
+              ? 'bg-amber-50/80 border-amber-300 shadow-sm'
               : 'bg-slate-50/80 border-slate-200 hover:border-slate-300'
           }`}
         >
@@ -476,7 +476,7 @@ export default function PortalPrealertasPage() {
               holdPackage ? 'bg-[#0B2737] justify-end' : 'bg-slate-300 justify-start'
             }`}
           >
-            <span className="w-5 h-5 rounded-full bg-white shadow-xs block" />
+            <span className="w-5 h-5 rounded-full bg-white shadow-sm block" />
           </div>
         </button>
 
@@ -519,7 +519,7 @@ export default function PortalPrealertasPage() {
       )}
 
       {/* Listado */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-[#0B2737]">
             {isAdmin ? `Todas las prealertas (${filtered.length})` : `Mis prealertas registradas (${filtered.length})`}
@@ -533,7 +533,7 @@ export default function PortalPrealertasPage() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder={isAdmin ? 'Buscar cliente, tracking o tienda...' : 'Buscar tracking o tienda...'}
-                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-52"
+                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-52"
               />
             </div>
 

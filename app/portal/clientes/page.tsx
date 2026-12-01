@@ -234,7 +234,7 @@ export default function PortalAdminClientesPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Clientes</span>
           <p className="text-2xl font-extrabold text-[#0B2737] mt-1.5">{clients.length}</p>
           <p className="text-[11px] text-slate-400 mt-0.5">{activeCount} con portal activo</p>
@@ -242,20 +242,20 @@ export default function PortalAdminClientesPage() {
         <button
           type="button"
           onClick={() => setMainTab('claims')}
-          className="text-left bg-white rounded-2xl border border-slate-200/80 hover:border-amber-400 p-4 shadow-2xs transition-colors cursor-pointer"
+          className="text-left bg-white rounded-2xl border border-slate-200/80 hover:border-amber-400 p-4 shadow-sm transition-colors cursor-pointer"
         >
           <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Solicitudes Manuales</span>
           <p className="text-2xl font-extrabold text-amber-600 mt-1.5">{claims.length}</p>
           <p className="text-[11px] text-slate-400 mt-0.5">Paquetes auto-asignados</p>
         </button>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">Con Paquetes</span>
           <p className="text-2xl font-extrabold text-[#12435E] mt-1.5">
             {clients.filter(c => c.packageCount > 0).length}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">Clientes con envíos activos</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Prealertas Totales</span>
           <p className="text-2xl font-extrabold text-emerald-700 mt-1.5">{totalPrealerts}</p>
           <p className="text-[11px] text-slate-400 mt-0.5">Registradas por usuarios</p>
@@ -269,7 +269,7 @@ export default function PortalAdminClientesPage() {
       )}
 
       {/* Pestañas principales: Clientes vs Solicitudes Manuales */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-slate-100 p-1 self-start">
             <button
@@ -304,7 +304,7 @@ export default function PortalAdminClientesPage() {
                 placeholder={
                   mainTab === 'clients' ? 'Buscar nombre, correo o teléfono...' : 'Buscar tracking o cliente...'
                 }
-                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-60"
+                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-60"
               />
             </div>
 
@@ -329,7 +329,59 @@ export default function PortalAdminClientesPage() {
           filteredClients.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-400">No se encontraron clientes.</div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Vista móvil en tarjetas */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {filteredClients.map(c => (
+                  <div
+                    key={c.id || c.email || c.name}
+                    onClick={() => {
+                      setSelectedClient(c);
+                      setModalTab('packages');
+                    }}
+                    className="p-4 space-y-2 active:bg-slate-50 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#0B2737] truncate">{c.name}</p>
+                        <p className="text-xs text-slate-500 truncate">{c.email || 'Sin correo'}</p>
+                      </div>
+                      {c.portalActive ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                          <CheckCircle2 size={10} />
+                          Activa
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                          <Clock size={10} />
+                          Pendiente
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#0B2737]/10 text-[#0B2737]">
+                        <Package size={10} />
+                        {c.packageCount} paq.
+                      </span>
+                      {c.prealertCount > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <Bell size={10} />
+                          {c.prealertCount} preal.
+                        </span>
+                      )}
+                      {c.claimCount > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <UserPlus size={10} />
+                          {c.claimCount} manual
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Vista escritorio en tabla */}
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
@@ -367,7 +419,7 @@ export default function PortalAdminClientesPage() {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#0B2737]/8 text-[#0B2737]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#0B2737]/10 text-[#0B2737]">
                             <Package size={10} />
                             {c.packageCount} paq.
                           </span>
@@ -433,6 +485,7 @@ export default function PortalAdminClientesPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )
         ) : filteredClaims.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-400">

@@ -239,7 +239,7 @@ export default function AdminOverview() {
       </div>
 
       {/* Resumen de Kilos Totales por Etapa (Worldbox + Inventario CR) */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3.5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <h2 className="text-sm font-bold text-[#0B2737]">Peso Total por Etapa (Kilogramos)</h2>
           <span className="text-[11px] text-slate-400">
@@ -283,7 +283,7 @@ export default function AdminOverview() {
 
       {/* Gráficos de barras limpias (Operación + Adopción + Bodegas) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
           <h2 className="text-sm font-bold text-[#0B2737]">Distribución Operativa Activa</h2>
 
           <div className="space-y-3 text-xs">
@@ -319,7 +319,7 @@ export default function AdminOverview() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
           <h2 className="text-sm font-bold text-[#0B2737]">Prealertas por Bodega y Modalidad</h2>
           <div className="grid grid-cols-3 gap-2.5">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
@@ -356,7 +356,7 @@ export default function AdminOverview() {
       {/* Actividad reciente de clientes: Prealertas + Solicitudes Manuales */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Últimas prealertas */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
               <Bell size={15} className="text-amber-500" />
@@ -400,7 +400,7 @@ export default function AdminOverview() {
         </div>
 
         {/* Últimas solicitudes manuales */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
               <UserPlus size={15} className="text-[#12435E]" />

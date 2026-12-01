@@ -225,7 +225,7 @@ export default function PortalAdminTransitoPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">En Bodega (Miami)</span>
             <Package size={16} className="text-[#0B2737]" />
@@ -238,7 +238,7 @@ export default function PortalAdminTransitoPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">En Tránsito a CR</span>
             <Plane size={16} className="text-amber-500" />
@@ -254,7 +254,7 @@ export default function PortalAdminTransitoPage() {
         <button
           type="button"
           onClick={() => setServiceTab(serviceTab === 'Aéreo' ? 'all' : 'Aéreo')}
-          className={`text-left rounded-2xl border p-4 shadow-2xs transition-all cursor-pointer ${
+          className={`text-left rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
             serviceTab === 'Aéreo'
               ? 'bg-[#0B2737] text-white border-[#0B2737]'
               : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]'
@@ -275,7 +275,7 @@ export default function PortalAdminTransitoPage() {
         <button
           type="button"
           onClick={() => setServiceTab(serviceTab === 'Marítimo' ? 'all' : 'Marítimo')}
-          className={`text-left rounded-2xl border p-4 shadow-2xs transition-all cursor-pointer ${
+          className={`text-left rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
             serviceTab === 'Marítimo'
               ? 'bg-[#12435E] text-white border-[#12435E]'
               : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]'
@@ -295,7 +295,7 @@ export default function PortalAdminTransitoPage() {
       </div>
 
       {/* Tabs Aéreo / Marítimo + Filtros */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-slate-100 p-1 self-start">
             {(['all', 'Aéreo', 'Marítimo'] as const).map(tab => (
@@ -305,7 +305,7 @@ export default function PortalAdminTransitoPage() {
                 onClick={() => setServiceTab(tab)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   serviceTab === tab
-                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-[#0B2737]'
                 }`}
               >
@@ -324,7 +324,7 @@ export default function PortalAdminTransitoPage() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Buscar tracking, cliente, manifiesto..."
-                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-60"
+                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-60"
               />
             </div>
 
@@ -347,7 +347,55 @@ export default function PortalAdminTransitoPage() {
             No se encontraron paquetes con los filtros seleccionados.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Vista móvil en tarjetas */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filtered.map(pkg => (
+                <div key={pkg.trackingNumber} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-extrabold text-[#0B2737] break-all">
+                        {pkg.trackingNumber}
+                      </p>
+                      <p className="text-xs font-semibold text-slate-700 mt-0.5 truncate">
+                        {pkg.clientName || 'Sin asignar'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={togglingTrk === pkg.trackingNumber}
+                      onClick={() => toggleServiceType(pkg)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 cursor-pointer disabled:opacity-50 ${
+                        pkg.serviceType === 'Marítimo'
+                          ? 'bg-sky-50 text-[#12435E] border-sky-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      {pkg.serviceType === 'Marítimo' ? <Ship size={11} /> : <Plane size={11} />}
+                      {pkg.serviceType}
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-2">{pkg.description}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-0.5">
+                    <span className="text-slate-500">
+                      {pkg.originWarehouse} · <strong className="text-[#0B2737]">{pkg.weight} {pkg.weightUnit}</strong>
+                    </span>
+                    <span
+                      className={`inline-flex px-2 py-0.5 rounded-full font-semibold border ${
+                        pkg.statusKey === 'en_transito'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-blue-50 text-blue-800 border-blue-200'
+                      }`}
+                    >
+                      {pkg.statusLabel}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Vista escritorio en tabla */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
@@ -421,6 +469,7 @@ export default function PortalAdminTransitoPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

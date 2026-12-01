@@ -98,21 +98,21 @@ export default function PortalAdminRecepcionesPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Recepciones CR</span>
           <p className="text-2xl font-extrabold text-[#0B2737] mt-1.5">{packages.length}</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Disponibles en Bodega</span>
           <p className="text-2xl font-extrabold text-emerald-700 mt-1.5">{disponibles}</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregados</span>
           <p className="text-2xl font-extrabold text-slate-700 mt-1.5">{entregados}</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-slate-100 p-1 self-start">
             {(['all', 'Aéreo', 'Marítimo'] as const).map(tab => (
@@ -139,7 +139,7 @@ export default function PortalAdminRecepcionesPage() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Buscar tracking o cliente..."
-                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-56"
+                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-56"
               />
             </div>
 

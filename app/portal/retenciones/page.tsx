@@ -181,7 +181,7 @@ export default function PortalAdminRetencionesPage() {
       {/* Nueva retención */}
       <form
         onSubmit={handleCreate}
-        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4"
+        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4"
       >
         <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
           <ShieldAlert size={16} className="text-[#EF4444]" />
@@ -273,7 +273,7 @@ export default function PortalAdminRetencionesPage() {
       </form>
 
       {/* Listado */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-[#0B2737]">Retenciones registradas ({filtered.length})</h2>
           <div className="flex flex-wrap items-center gap-2">
@@ -284,7 +284,7 @@ export default function PortalAdminRetencionesPage() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Buscar tracking, cliente o motivo..."
-                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs outline-none w-52"
+                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-base sm:text-xs outline-none w-full sm:w-52"
               />
             </div>
             <select

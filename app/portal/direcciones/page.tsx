@@ -144,7 +144,7 @@ export default function PortalDireccionesPage() {
         {warehouses.map(wh => (
           <div
             key={wh.id}
-            className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs flex flex-col"
+            className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm flex flex-col"
           >
             {/* Header */}
             <div

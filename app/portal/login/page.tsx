@@ -130,8 +130,8 @@ export default function PortalLoginPage() {
 
       {/* Orbes luminosos corporativos animados */}
       <div className="jrs-orb-1 pointer-events-none absolute -top-36 -left-28 w-[30rem] h-[30rem] rounded-full bg-[#12435E]/55 blur-[120px]" />
-      <div className="jrs-orb-2 pointer-events-none absolute -bottom-40 -right-28 w-[28rem] h-[28rem] rounded-full bg-[#F59E0B]/22 blur-[130px]" />
-      <div className="jrs-orb-3 pointer-events-none absolute top-1/3 right-[12%] w-[18rem] h-[18rem] rounded-full bg-[#EF4444]/14 blur-[110px]" />
+      <div className="jrs-orb-2 pointer-events-none absolute -bottom-40 -right-28 w-[28rem] h-[28rem] rounded-full bg-[#F59E0B]/20 blur-[130px]" />
+      <div className="jrs-orb-3 pointer-events-none absolute top-1/3 right-[12%] w-[18rem] h-[18rem] rounded-full bg-[#EF4444]/15 blur-[110px]" />
 
       {/* Rutas logísticas internacionales animadas (Miami · Madrid · China -> Costa Rica) */}
       <svg

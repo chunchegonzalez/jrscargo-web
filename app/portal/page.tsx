@@ -436,7 +436,7 @@ export default function PortalDashboardPage() {
       {/* ==================== BARRA DE RASTREO SENCILLA ==================== */}
       <form
         onSubmit={handleQuickTrack}
-        className="bg-white rounded-2xl border border-slate-200/90 p-2 sm:p-2.5 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+        className="bg-white rounded-2xl border border-slate-200/90 p-2 sm:p-2.5 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
       >
         <div className="relative flex-1">
           <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -702,7 +702,7 @@ export default function PortalDashboardPage() {
                                   isCurrent
                                     ? 'bg-[#0B2737] text-[#FACC15] ring-[6px] ring-[#0B2737]/12 shadow-md scale-105'
                                     : isCompleted
-                                      ? 'bg-[#12435E] text-white shadow-xs'
+                                      ? 'bg-[#12435E] text-white shadow-sm'
                                       : 'bg-white text-slate-400 border-2 border-slate-200'
                                 }`}
                               >
@@ -766,7 +766,7 @@ export default function PortalDashboardPage() {
                               {trackingResult.timeline.map((ev, i) => (
                                 <div key={i} className="relative">
                                   <span
-                                    className={`absolute -left-[27px] top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-2xs ${
+                                    className={`absolute -left-[27px] top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${
                                       i === 0 ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
                                     }`}
                                   >
@@ -982,7 +982,7 @@ export default function PortalDashboardPage() {
           {dashboardWarehouses.map(wh => (
             <div
               key={wh.id}
-              className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col hover:shadow-md transition-shadow"
+              className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow"
             >
               <div
                 className="bg-[#0B2737] text-white px-4 py-3.5 flex items-center justify-between gap-2"

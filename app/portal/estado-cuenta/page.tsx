@@ -57,7 +57,7 @@ export default function PortalEstadoCuentaPage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <iframe
           key={frameKey}
           src={`/estado-cuenta/${encodeURIComponent(clientId)}`}

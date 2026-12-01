@@ -89,7 +89,7 @@ export default function PortalPerfilPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Datos del cliente */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-sm">
           <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
             <User size={16} className="text-[#12435E]" />
             Datos de tu cuenta
@@ -127,7 +127,7 @@ export default function PortalPerfilPage() {
         </div>
 
         {/* Cambio directo de contraseña */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-2xs">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
               <Lock size={16} className="text-amber-500" />
@@ -223,7 +223,7 @@ export default function PortalPerfilPage() {
         </div>
 
         {/* Soporte JRS Cargo */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-2xs">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-sm">
           <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
             <MessageCircle size={16} className="text-emerald-600" />
             Contacto y Soporte JRS Cargo

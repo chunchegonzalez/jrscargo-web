@@ -219,7 +219,7 @@ export default function PortalAdminManifiestosPage() {
       {/* Nuevo Manifiesto */}
       <form
         onSubmit={handleCreate}
-        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4"
+        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4"
       >
         <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
           <ClipboardList size={16} className="text-amber-500" />
@@ -341,7 +341,7 @@ export default function PortalAdminManifiestosPage() {
       </form>
 
       {/* Listado */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-[#0B2737]">Manifiestos ({combined.length})</h2>
           <div className="inline-flex rounded-xl bg-slate-100 p-1 self-start">

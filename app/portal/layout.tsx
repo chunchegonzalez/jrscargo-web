@@ -273,7 +273,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                     href={item.href}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
                       active
-                        ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                        ? 'bg-white/[0.12] text-white border-l-2 border-[#F59E0B]'
                         : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                     }`}
                   >
@@ -294,7 +294,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                     href={item.href}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
                       active
-                        ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                        ? 'bg-white/[0.12] text-white border-l-2 border-[#F59E0B]'
                         : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                     }`}
                   >
@@ -309,7 +309,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   href="/portal/estado-cuenta"
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
                     pathname.startsWith('/portal/estado-cuenta')
-                      ? 'bg-white/12 text-white border-l-2 border-[#F59E0B]'
+                      ? 'bg-white/[0.12] text-white border-l-2 border-[#F59E0B]'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                   }`}
                 >

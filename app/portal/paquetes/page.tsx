@@ -338,7 +338,7 @@ export default function PortalPaquetesPage() {
       )}
 
       {/* Barra unificada de pestañas y controles */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 space-y-3 shadow-2xs">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 space-y-3 shadow-sm">
         {/* Fila 1: Pestañas de estado en barra segmentada */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 overflow-x-auto">
           {(isAdmin
@@ -363,7 +363,7 @@ export default function PortalPaquetesPage() {
                 onClick={() => setStatusFilter(tab.id)}
                 className={`flex-1 min-w-fit h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-[#0B2737] hover:bg-white/70'
                 }`}
               >
@@ -401,7 +401,7 @@ export default function PortalPaquetesPage() {
                   type="button"
                   onClick={() => setServiceFilter(svc)}
                   className={`h-7 px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-all ${
-                    serviceFilter === svc ? 'bg-[#0B2737] text-white shadow-2xs' : 'text-slate-600 hover:text-[#0B2737]'
+                    serviceFilter === svc ? 'bg-[#0B2737] text-white shadow-sm' : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
                   {svc === 'Aéreo' && <Plane size={11} className={serviceFilter === svc ? 'text-[#FACC15]' : 'text-amber-500'} />}
@@ -516,7 +516,7 @@ export default function PortalPaquetesPage() {
                 key={pkg.trackingNumber}
                 type="button"
                 onClick={() => openPackageDetail(pkg)}
-                className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-2xs active:scale-[0.99] transition-all flex items-start gap-3 cursor-pointer"
+                className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm active:scale-[0.99] transition-all flex items-start gap-3 cursor-pointer"
               >
                 <div className="w-12 h-12 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 mt-0.5">
                   {thumb ? (
@@ -572,7 +572,7 @@ export default function PortalPaquetesPage() {
       </div>
 
       {/* Tabla compacta y completa (Escritorio / Tablet) */}
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -876,7 +876,7 @@ export default function PortalPaquetesPage() {
                       return (
                         <div key={idx} className="relative pl-7">
                           <div
-                            className={`absolute -left-[13px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-xs ${
+                            className={`absolute -left-[13px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${
                               isLatest ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
                             }`}
                           >
