@@ -772,10 +772,10 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     });
   }
 
-  // Solo mostrar paquetes de noviembre 2026 en adelante (si un paquete activo de Worldbox no trae fecha, conservarlo)
+  // Solo mostrar paquetes procesados desde el 1 de noviembre 2026 en adelante
   const list = Array.from(byTracking.values())
     .filter(pkg => {
-      const ms = Date.parse(pkg.updatedAt || '');
+      const ms = Date.parse(pkg.processedAt || pkg.updatedAt || '');
       if (Number.isNaN(ms)) return pkg.source === 'worldbox' || pkg.source === 'ambos';
       return ms >= PORTAL_MIN_DATE_MS;
     })
@@ -1011,17 +1011,31 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     });
   }
 
-  const list = Array.from(byTracking.values()).sort((a, b) => {
-    const ta = Date.parse(a.updatedAt || '') || 0;
-    const tb = Date.parse(b.updatedAt || '') || 0;
-    return tb - ta;
-  });
+  const PORTAL_MIN_DATE_MS = Date.parse('2026-11-01T00:00:00-06:00');
 
-  receptions.sort((a, b) => {
-    const ta = Date.parse(a.updatedAt || '') || 0;
-    const tb = Date.parse(b.updatedAt || '') || 0;
-    return tb - ta;
-  });
+  const list = Array.from(byTracking.values())
+    .filter(pkg => {
+      const ms = Date.parse(pkg.processedAt || pkg.updatedAt || '');
+      if (Number.isNaN(ms)) return true;
+      return ms >= PORTAL_MIN_DATE_MS;
+    })
+    .sort((a, b) => {
+      const ta = Date.parse(a.processedAt || a.updatedAt || '') || 0;
+      const tb = Date.parse(b.processedAt || b.updatedAt || '') || 0;
+      return tb - ta;
+    });
 
-  return { packages: list, receptions, apiWarning };
+  const recentReceptions = receptions
+    .filter(pkg => {
+      const ms = Date.parse(pkg.updatedAt || '');
+      if (Number.isNaN(ms)) return false;
+      return ms >= PORTAL_MIN_DATE_MS;
+    })
+    .sort((a, b) => {
+      const ta = Date.parse(a.updatedAt || '') || 0;
+      const tb = Date.parse(b.updatedAt || '') || 0;
+      return tb - ta;
+    });
+
+  return { packages: list, receptions: recentReceptions, apiWarning };
 }

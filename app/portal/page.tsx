@@ -571,6 +571,15 @@ export default function PortalDashboardPage() {
                   : `${weightNum} lbs (${(weightNum * 0.453592).toFixed(2)} kg)`
                 : String(p.weight || '—');
 
+              const isLegacyPackage = (() => {
+                const minMs = Date.parse('2026-11-01T00:00:00-06:00');
+                const dates = (trackingResult.timeline || [])
+                  .map(ev => Date.parse(ev.date || ''))
+                  .filter(ms => !Number.isNaN(ms));
+                if (dates.length === 0) return false;
+                return Math.min(...dates) < minMs;
+              })();
+
               return (
                 <div>
                   {/* Cabecera ordenada del pop-up (tracking completo + fila de estado/peso) */}
@@ -629,6 +638,16 @@ export default function PortalDashboardPage() {
                       </span>
                     </div>
                   </div>
+
+                  {/* Aviso para paquetes anteriores al 1 de noviembre 2026 */}
+                  {isLegacyPackage && (
+                    <div className="mx-5 sm:mx-7 mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
+                      <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Paquete anterior al 1 de noviembre de 2026:</strong> La información o el historial de este envío puede estar incompleto en el nuevo portal.
+                      </span>
+                    </div>
+                  )}
 
                   {/* Barra de auto-asignación si el paquete no tiene cliente asignado */}
                   {!isAdmin && claimStatus === 'claimable' && (

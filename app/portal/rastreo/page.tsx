@@ -273,6 +273,14 @@ export default function PortalRastreoPage() {
   const pkg = result?.rawData?.package;
   const photos = pkg?.fotos && pkg.fotos.length > 0 ? pkg.fotos : pkg?.images || [];
   const activeStep = pkg ? computeActiveStep(pkg.statusLabel || pkg.status || '', result?.rawData?.timeline || []) : 0;
+  const isLegacyPackage = (() => {
+    const minMs = Date.parse('2026-11-01T00:00:00-06:00');
+    const dates = (result?.rawData?.timeline || [])
+      .map(ev => Date.parse(ev.date || ''))
+      .filter(ms => !Number.isNaN(ms));
+    if (dates.length === 0) return false;
+    return Math.min(...dates) < minMs;
+  })();
 
   return (
     <div className="space-y-6">
@@ -481,6 +489,16 @@ export default function PortalRastreoPage() {
                     </p>
                   </div>
                 </div>
+
+                {/* Aviso para paquetes anteriores al 1 de noviembre 2026 */}
+                {isLegacyPackage && (
+                  <div className="mx-6 mt-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
+                    <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Paquete anterior al 1 de noviembre de 2026:</strong> La información o el historial de este envío puede estar incompleto en el nuevo portal.
+                    </span>
+                  </div>
+                )}
 
                 {/* Barra de auto-asignación si el paquete aún no tiene cliente asignado */}
                 {claimStatus === 'claimable' && (
