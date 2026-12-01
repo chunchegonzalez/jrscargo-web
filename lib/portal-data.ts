@@ -385,7 +385,37 @@ function extractPersonTokens(raw?: string | null): string[] {
   if (!norm) return [];
   return norm
     .split(' ')
-    .filter(t => t.length >= 2 && !NAME_NOISE_WORDS.has(t) && !/^\d+$/.test(t));
+    .filter(t => t.length >= 2 && !NAME_NOISE_WORDS.has(t) && !/\d/.test(t));
+}
+
+function extractWorldboxConsignee(pkg: Record<string, unknown>): string {
+  const genericNames = new Set([
+    'jrs cargo',
+    'jrs logistica',
+    'jr logistics',
+    'atlantic imports',
+    'trinity box',
+    'sin cliente',
+  ]);
+  const consigneeCandidate = String(
+    pkg.consignatario ||
+      pkg.Consignatario ||
+      pkg.consignee ||
+      pkg.receiverName ||
+      pkg.recipient ||
+      ''
+  ).trim();
+  const clientNameCandidate = String(
+    pkg.clientName || pkg.client_name || pkg.customerName || ''
+  ).trim();
+
+  if (consigneeCandidate && !genericNames.has(normalizeStr(consigneeCandidate))) {
+    return consigneeCandidate;
+  }
+  if (clientNameCandidate && !genericNames.has(normalizeStr(clientNameCandidate))) {
+    return clientNameCandidate;
+  }
+  return consigneeCandidate || clientNameCandidate || '';
 }
 
 function matchesClientOwner(
@@ -629,9 +659,11 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
   for (const pkg of wbPackages as Array<Record<string, unknown>>) {
     const trk = String(pkg.trackingNumber || '').trim();
     if (!trk) continue;
+    const consignee = extractWorldboxConsignee(pkg);
     const ownerMatches =
-      matchesClientOwner(session, String(pkg.clientName || ''), String(pkg.clientCode || '')) ||
-      matchesClientOwner(session, String(pkg.consignatario || ''), String(pkg.clientCode || ''));
+      matchesClientOwner(session, consignee, String(pkg.clientCode || '')) ||
+      matchesClientOwner(session, String(pkg.consignatario || pkg.Consignatario || ''), String(pkg.clientCode || '')) ||
+      matchesClientOwner(session, String(pkg.clientName || pkg.client_name || ''), String(pkg.clientCode || ''));
     if (!ownerMatches) continue;
 
     const manifestInfo = extractManifestInfo(pkg);
@@ -646,7 +678,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
 
     byTracking.set(trk.toUpperCase(), {
       trackingNumber: trk,
-      clientName: String(pkg.clientName || pkg.consignatario || '').trim(),
+      clientName: consignee || String(pkg.clientName || '').trim(),
       clientCode: String(pkg.clientCode || '').trim(),
       description: String(pkg.description || 'Paquete internacional').trim(),
       weight: weightVal,
@@ -707,11 +739,11 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     }
   }
 
-  // Solo mostrar paquetes de noviembre 2026 en adelante
+  // Solo mostrar paquetes de noviembre 2026 en adelante (si un paquete activo de Worldbox no trae fecha, conservarlo)
   const list = Array.from(byTracking.values())
     .filter(pkg => {
       const ms = Date.parse(pkg.updatedAt || '');
-      if (Number.isNaN(ms)) return false;
+      if (Number.isNaN(ms)) return pkg.source === 'worldbox' || pkg.source === 'ambos';
       return ms >= PORTAL_MIN_DATE_MS;
     })
     .sort((a, b) => {
@@ -881,9 +913,10 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     const weightVal = pkg.weight !== undefined && pkg.weight !== null ? String(pkg.weight) : '—';
     const weightUnit = String(pkg.weightUnit || 'lb');
 
+    const consignee = extractWorldboxConsignee(pkg);
     byTracking.set(trk.toUpperCase(), {
       trackingNumber: trk,
-      clientName: String(pkg.clientName || pkg.consignatario || 'Sin cliente').trim(),
+      clientName: consignee || 'Sin cliente',
       clientCode: String(pkg.clientCode || '').trim(),
       description: String(pkg.description || 'Paquete internacional').trim(),
       weight: weightVal,
