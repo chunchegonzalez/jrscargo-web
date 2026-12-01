@@ -9,8 +9,6 @@ import {
   Users,
   Bell,
   UserPlus,
-  ShieldAlert,
-  ClipboardList,
   RefreshCw,
   ArrowRight,
   PauseCircle,
@@ -95,14 +93,11 @@ export default function AdminOverview() {
   const clients = data?.clients || [];
   const prealerts = data?.prealerts || [];
   const claims = data?.claims || [];
-  const retentions = data?.retentions || [];
-  const manifests = data?.manifests || [];
 
   const activeClients = clients.filter(c => c.portalActive).length;
   const activationPct = clients.length > 0 ? Math.round((activeClients / clients.length) * 100) : 0;
   const pendingPrealerts = prealerts.filter(p => p.status === 'Registrada').length;
   const holdPrealerts = prealerts.filter(p => p.holdPackage).length;
-  const activeRetentions = retentions.filter(r => r.status === 'Retenido').length;
 
   const totalActivePkgs = (summary?.bodega_origen || 0) + (summary?.en_transito || 0);
   const bodegaPct = totalActivePkgs > 0 ? Math.round(((summary?.bodega_origen || 0) / totalActivePkgs) * 100) : 0;
@@ -217,18 +212,18 @@ export default function AdminOverview() {
         </Link>
 
         <Link
-          href="/portal/retenciones"
+          href="/portal/prealertas"
           className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-red-300 hover:shadow-md transition-all relative overflow-hidden"
         >
           <div className="absolute top-0 inset-x-0 h-1 bg-[#EF4444]" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Retenciones / Manifiestos</span>
-            <ShieldAlert size={16} className="text-[#EF4444]" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Solicitudes Retener</span>
+            <PauseCircle size={16} className="text-[#EF4444]" />
           </div>
           <p className="text-3xl font-black text-[#EF4444] tabular-nums mt-2">
-            {loading ? '—' : activeRetentions}
+            {loading ? '—' : holdPrealerts}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{manifests.length} manifiestos registrados</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Paquetes pedidos en retención</p>
         </Link>
       </div>
 
@@ -296,9 +291,9 @@ export default function AdminOverview() {
               <Ship size={14} className="text-[#12435E]" />
               Marítimos: {summary?.maritimo || 0}
             </span>
-            <Link href="/portal/manifiestos" className="inline-flex items-center gap-1 font-bold text-[#0B2737] hover:underline">
-              <ClipboardList size={13} />
-              <span>Manifiestos</span>
+            <Link href="/portal/prealertas" className="inline-flex items-center gap-1 font-bold text-[#0B2737] hover:underline">
+              <span>Ver prealertas</span>
+              <ArrowRight size={12} />
             </Link>
           </div>
         </div>

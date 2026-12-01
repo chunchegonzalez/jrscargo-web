@@ -57,6 +57,7 @@ export default function PortalPrealertasPage() {
   const [warehouseFilter, setWarehouseFilter] = useState<'all' | 'Miami' | 'Madrid' | 'China'>('all');
   const [serviceFilter, setServiceFilter] = useState<'all' | PrealertServiceType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | PrealertStatus>('all');
+  const [onlyHoldFilter, setOnlyHoldFilter] = useState(false);
 
   // Form state
   const [trackingNumber, setTrackingNumber] = useState('');
@@ -200,6 +201,7 @@ export default function PortalPrealertasPage() {
       if (warehouseFilter !== 'all' && p.warehouse !== warehouseFilter) return false;
       if (serviceFilter !== 'all' && (p.serviceType || 'Aéreo') !== serviceFilter) return false;
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (onlyHoldFilter && !p.holdPackage) return false;
       if (!q) return true;
       return (
         p.trackingNumber.toLowerCase().includes(q) ||
@@ -210,7 +212,7 @@ export default function PortalPrealertasPage() {
         (p.otherConsignee || '').toLowerCase().includes(q)
       );
     });
-  }, [prealerts, search, warehouseFilter, serviceFilter, statusFilter]);
+  }, [prealerts, search, warehouseFilter, serviceFilter, statusFilter, onlyHoldFilter]);
 
   const statusBadgeClass = (st: string) => {
     if (st === 'Recibida en Bodega') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -242,11 +244,55 @@ export default function PortalPrealertasPage() {
         </button>
       </div>
 
-      {/* Formulario */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4"
-      >
+      {/* Resumen administrativo (solo para Admin) o Formulario (solo para Clientes) */}
+      {isAdmin ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Prealertas</span>
+            <p className="text-2xl font-extrabold text-[#0B2737] mt-1">{prealerts.length}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {prealerts.filter(p => p.status === 'Registrada').length} pendientes
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Aéreo / Marítimo</span>
+            <p className="text-2xl font-extrabold text-[#0B2737] mt-1">
+              {prealerts.filter(p => (p.serviceType || 'Aéreo') === 'Aéreo').length}
+              <span className="text-slate-300 font-normal mx-1.5">/</span>
+              <span className="text-[#12435E]">{prealerts.filter(p => p.serviceType === 'Marítimo').length}</span>
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Aéreas vs Marítimas</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOnlyHoldFilter(prev => !prev)}
+            className={`text-left rounded-2xl border p-4 shadow-2xs transition-colors cursor-pointer ${
+              onlyHoldFilter
+                ? 'bg-red-50 border-red-300'
+                : 'bg-white border-slate-200/80 hover:border-red-300'
+            }`}
+          >
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#EF4444]">Solicitan Retener</span>
+            <p className="text-2xl font-extrabold text-[#EF4444] mt-1">
+              {prealerts.filter(p => p.holdPackage).length}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {onlyHoldFilter ? 'Mostrando solo retenciones' : 'Clic para filtrar'}
+            </p>
+          </button>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">Otro Consignatario</span>
+            <p className="text-2xl font-extrabold text-[#12435E] mt-1">
+              {prealerts.filter(p => Boolean(p.otherConsignee)).length}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">A nombre de un tercero</p>
+          </div>
+        </div>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4"
+        >
         <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
           <Bell size={16} className="text-amber-500" />
           Nueva prealerta de paquete
@@ -468,6 +514,7 @@ export default function PortalPrealertasPage() {
           </div>
         )}
       </form>
+      )}
 
       {/* Listado */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">

@@ -18,9 +18,7 @@ import {
   MessageCircle,
   Plane,
   Users,
-  Inbox,
-  ShieldAlert,
-  ClipboardList,
+  ShieldCheck,
 } from 'lucide-react';
 import { CLIENT_IDLE_TIMEOUT_MS, isPortalAdminSession } from '@/lib/portal-auth';
 
@@ -209,11 +207,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     { href: '/portal/transito', label: 'Tránsito (Aéreo / Marítimo)', icon: Plane, exact: false },
     { href: '/portal/prealertas', label: 'Prealertas de Clientes', icon: Bell, exact: false },
     { href: '/portal/clientes', label: 'Clientes y Solicitudes', icon: Users, exact: false },
-    { href: '/portal/recepciones', label: 'Recepciones CR', icon: Inbox, exact: false },
-    { href: '/portal/retenciones', label: 'Retenciones', icon: ShieldAlert, exact: false },
-    { href: '/portal/manifiestos', label: 'Manifiestos', icon: ClipboardList, exact: false },
-    { href: '/portal/rastreo', label: 'Rastreo Rápido', icon: MapPin, exact: false },
-    { href: '/portal/perfil', label: 'Seguridad / Clave', icon: User, exact: false },
   ];
 
   return (
@@ -237,9 +230,22 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <Image src="/logo.png" alt="JRS Cargo" width={26} height={26} className="object-contain" />
             </div>
             <div>
-              <p className="font-bold text-sm leading-none tracking-tight">JRS CARGO</p>
+              <div className="flex items-center gap-1.5">
+                <p className="font-bold text-sm leading-none tracking-tight">JRS CARGO</p>
+                {client && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider leading-none ${
+                      isAdmin
+                        ? 'bg-[#F59E0B] text-[#0B2737]'
+                        : 'bg-white/15 text-slate-200'
+                    }`}
+                  >
+                    {isAdmin ? 'Admin' : 'Cliente'}
+                  </span>
+                )}
+              </div>
               <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#FACC15] mt-1">
-                {isAdmin ? 'Portal Admin' : 'Portal Clientes'}
+                {isAdmin ? 'Portal Administrativo' : 'Portal Clientes'}
               </p>
             </div>
           </Link>
@@ -354,9 +360,23 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <Menu size={18} />
             </button>
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-semibold text-slate-400 leading-none">
-                {isAdmin ? 'Panel Administrativo' : 'Portal de Clientes'}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-[11px] sm:text-xs font-semibold text-slate-400 leading-none">
+                  {isAdmin ? 'Portal Administrativo' : 'Portal de Clientes'}
+                </p>
+                {client && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase tracking-wider leading-none ${
+                      isAdmin
+                        ? 'bg-[#0B2737] text-[#FACC15]'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {isAdmin && <ShieldCheck size={10} />}
+                    {isAdmin ? 'Administrador' : 'Cliente'}
+                  </span>
+                )}
+              </div>
               <p className="text-xs sm:text-sm font-bold text-[#0B2737] mt-0.5 truncate">
                 {client?.name
                   ? `${greeting}, ${client.name.trim().split(/\s+/).slice(0, 2).join(' ')}`
