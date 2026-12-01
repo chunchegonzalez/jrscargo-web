@@ -39,6 +39,13 @@ type AdminSummary = {
   maritimo: number;
   transito_aereo: number;
   transito_maritimo: number;
+  weightsKg?: {
+    bodega_origen: number;
+    en_transito: number;
+    disponible: number;
+    entregado: number;
+    total_activo: number;
+  };
 };
 
 export default function PortalAdminTransitoPage() {
@@ -226,7 +233,9 @@ export default function PortalAdminTransitoPage() {
           <p className="text-2xl font-extrabold text-[#0B2737] mt-2">
             {summary?.bodega_origen || 0}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">En bodega de origen</p>
+          <p className="text-[11px] font-semibold text-[#12435E] mt-0.5">
+            {(summary?.weightsKg?.bodega_origen || 0).toFixed(1)} kg en bodega origen
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
@@ -237,7 +246,9 @@ export default function PortalAdminTransitoPage() {
           <p className="text-2xl font-extrabold text-amber-600 mt-2">
             {summary?.en_transito || 0}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">En camino hacia Costa Rica</p>
+          <p className="text-[11px] font-semibold text-amber-700 mt-0.5">
+            {(summary?.weightsKg?.en_transito || 0).toFixed(1)} kg en camino a CR
+          </p>
         </div>
 
         <button

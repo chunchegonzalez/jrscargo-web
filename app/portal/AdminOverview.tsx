@@ -20,8 +20,17 @@ type AdminStatsResponse = {
     total: number;
     bodega_origen: number;
     en_transito: number;
+    disponible: number;
+    entregado: number;
     aereo: number;
     maritimo: number;
+    weightsKg?: {
+      bodega_origen: number;
+      en_transito: number;
+      disponible: number;
+      entregado: number;
+      total_activo: number;
+    };
   };
   clients?: Array<{
     id: string;
@@ -142,7 +151,9 @@ export default function AdminOverview() {
           <p className="text-3xl font-black text-[#0B2737] tabular-nums mt-2">
             {loading ? '—' : summary?.bodega_origen || 0}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Pendientes de despacho</p>
+          <p className="text-[11px] font-semibold text-[#12435E] mt-0.5">
+            {loading ? '—' : `${(summary?.weightsKg?.bodega_origen || 0).toFixed(1)} kg`} en Miami
+          </p>
         </Link>
 
         <Link
@@ -157,8 +168,8 @@ export default function AdminOverview() {
           <p className="text-3xl font-black text-amber-600 tabular-nums mt-2">
             {loading ? '—' : summary?.en_transito || 0}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            {summary?.aereo || 0} aéreos · {summary?.maritimo || 0} marítimos
+          <p className="text-[11px] font-semibold text-amber-700 mt-0.5">
+            {loading ? '—' : `${(summary?.weightsKg?.en_transito || 0).toFixed(1)} kg`} · {summary?.aereo || 0} aéreos · {summary?.maritimo || 0} marítimos
           </p>
         </Link>
 
@@ -225,6 +236,49 @@ export default function AdminOverview() {
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">Paquetes pedidos en retención</p>
         </Link>
+      </div>
+
+      {/* Resumen de Kilos Totales por Etapa (Worldbox + Inventario CR) */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h2 className="text-sm font-bold text-[#0B2737]">Peso Total por Etapa (Kilogramos)</h2>
+          <span className="text-[11px] text-slate-400">
+            Bodega Miami y Tránsito desde Worldbox · Disponible y Entregado desde Inventario CR
+          </span>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">En Bodega Miami</p>
+            <p className="text-xl font-black text-[#0B2737] tabular-nums mt-1">
+              {loading ? '—' : `${(summary?.weightsKg?.bodega_origen || 0).toFixed(1)} kg`}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">{summary?.bodega_origen || 0} paquetes</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-amber-800">En Tránsito a CR</p>
+            <p className="text-xl font-black text-amber-700 tabular-nums mt-1">
+              {loading ? '—' : `${(summary?.weightsKg?.en_transito || 0).toFixed(1)} kg`}
+            </p>
+            <p className="text-[11px] text-amber-700/80 mt-0.5">{summary?.en_transito || 0} paquetes</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-800">Disponible (Inventario CR)</p>
+            <p className="text-xl font-black text-emerald-700 tabular-nums mt-1">
+              {loading ? '—' : `${(summary?.weightsKg?.disponible || 0).toFixed(1)} kg`}
+            </p>
+            <p className="text-[11px] text-emerald-700/80 mt-0.5">{summary?.disponible || 0} paquetes</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Entregado (Inventario CR)</p>
+            <p className="text-xl font-black text-slate-700 tabular-nums mt-1">
+              {loading ? '—' : `${(summary?.weightsKg?.entregado || 0).toFixed(1)} kg`}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">{summary?.entregado || 0} paquetes</p>
+          </div>
+        </div>
       </div>
 
       {/* Gráficos de barras limpias (Operación + Adopción + Bodegas) */}

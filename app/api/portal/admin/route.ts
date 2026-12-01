@@ -44,12 +44,29 @@ export async function GET(request: Request) {
       getClients().catch(() => []),
     ]);
 
+    const parseKg = (weightRaw?: string | number, unitRaw?: string): number => {
+      const str = String(weightRaw ?? '').trim();
+      const num = parseFloat(str.replace(/[^\d.]/g, ''));
+      if (Number.isNaN(num) || num <= 0) return 0;
+      const combined = `${str} ${unitRaw || ''}`.toLowerCase();
+      if (combined.includes('kg') || combined.includes('kilo')) return num;
+      return num * 0.453592;
+    };
+
+    const sumKg = (items: Array<{ weight?: string; weightUnit?: string }>): number =>
+      Math.round(items.reduce((acc, p) => acc + parseKg(p.weight, p.weightUnit), 0) * 10) / 10;
+
+    const bodegaPkgs = packages.filter(p => p.statusKey === 'bodega_origen');
+    const transitoPkgs = packages.filter(p => p.statusKey === 'en_transito');
+    const disponiblePkgs = receptions.filter(p => p.statusKey === 'disponible');
+    const entregadoPkgs = receptions.filter(p => p.statusKey === 'entregado');
+
     const summary = {
       total: packages.length,
-      bodega_origen: packages.filter(p => p.statusKey === 'bodega_origen').length,
-      en_transito: packages.filter(p => p.statusKey === 'en_transito').length,
-      disponible: packages.filter(p => p.statusKey === 'disponible').length,
-      entregado: packages.filter(p => p.statusKey === 'entregado').length,
+      bodega_origen: bodegaPkgs.length,
+      en_transito: transitoPkgs.length,
+      disponible: disponiblePkgs.length,
+      entregado: entregadoPkgs.length,
       aereo: packages.filter(p => p.serviceType === 'Aéreo').length,
       maritimo: packages.filter(p => p.serviceType === 'Marítimo').length,
       transito_aereo: packages.filter(
@@ -58,6 +75,13 @@ export async function GET(request: Request) {
       transito_maritimo: packages.filter(
         p => (p.statusKey === 'en_transito' || p.statusKey === 'bodega_origen') && p.serviceType === 'Marítimo'
       ).length,
+      weightsKg: {
+        bodega_origen: sumKg(bodegaPkgs),
+        en_transito: sumKg(transitoPkgs),
+        disponible: sumKg(disponiblePkgs),
+        entregado: sumKg(entregadoPkgs),
+        total_activo: Math.round((sumKg(bodegaPkgs) + sumKg(transitoPkgs)) * 10) / 10,
+      },
     };
 
     const accountsMap = accountsState.accounts || {};
