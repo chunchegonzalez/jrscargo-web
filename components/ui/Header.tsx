@@ -217,8 +217,10 @@ export default function Header() {
           >
             {isChristmas && !isHalloween && (
               <SantaHatSvg
-                className={`pointer-events-none absolute -top-2 -left-1.5 z-20 -rotate-12 drop-shadow-sm transition-all duration-500 ${
-                  isScrolled && !isMobileMenuOpen ? 'w-6 h-6' : 'w-7 h-7 sm:w-8 sm:h-8'
+                className={`pointer-events-none absolute left-[60%] -translate-x-1/2 -rotate-6 z-20 drop-shadow-sm transition-all duration-500 ${
+                  isScrolled && !isMobileMenuOpen
+                    ? '-top-1 w-6 h-6'
+                    : '-top-0.5 w-7 h-7 sm:w-8 sm:h-8'
                 }`}
               />
             )}
