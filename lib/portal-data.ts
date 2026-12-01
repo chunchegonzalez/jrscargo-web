@@ -29,6 +29,7 @@ export interface PortalPackageItem {
   manifestAwb?: string;
   statusKey: 'bodega_origen' | 'en_transito' | 'disponible' | 'entregado';
   statusLabel: string;
+  processedAt?: string;
   updatedAt: string;
   source: 'worldbox' | 'bodega_cr' | 'ambos';
   images?: Array<{ id?: number | string; url: string }>;
@@ -684,6 +685,9 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
       statusLabel: statusInfo.label,
+      processedAt:
+        String(pkg.createdAt || pkg.receivedAt || pkg.entryDate || pkg.created_at || pkg.received_date || '').trim() ||
+        extractBestDate(pkg),
       updatedAt: extractBestDate(pkg),
       source: 'worldbox',
       images: Array.isArray(pkg.images)
@@ -922,8 +926,14 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
       statusLabel: statusInfo.key === 'bodega_origen' ? 'En Bodega (Miami)' : 'En Tránsito a CR',
+      processedAt:
+        String(pkg.createdAt || pkg.receivedAt || pkg.entryDate || pkg.created_at || pkg.received_date || '').trim() ||
+        extractDate(pkg),
       updatedAt: extractDate(pkg),
       source: 'worldbox',
+      images: Array.isArray(pkg.images)
+        ? (pkg.images as Array<{ id?: number | string; url: string }>)
+        : undefined,
     });
   }
 

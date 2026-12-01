@@ -2,7 +2,25 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, Download, RefreshCw, AlertTriangle, ExternalLink, Plane, Ship } from 'lucide-react';
+import {
+  Search,
+  Download,
+  RefreshCw,
+  AlertTriangle,
+  ExternalLink,
+  Plane,
+  Ship,
+  SlidersHorizontal,
+  Calendar,
+  Image as ImageIcon,
+  X,
+  Package,
+  MapPin,
+  Warehouse,
+  CheckCircle2,
+  Copy,
+  Check,
+} from 'lucide-react';
 
 type PackageItem = {
   trackingNumber: string;
@@ -16,17 +34,84 @@ type PackageItem = {
   manifestCode?: string;
   statusKey: 'bodega_origen' | 'en_transito' | 'disponible' | 'entregado';
   statusLabel: string;
+  processedAt?: string;
   updatedAt: string;
+  images?: Array<{ id?: number | string; url: string }>;
 };
+
+type TrackingDetail = {
+  loading: boolean;
+  error?: string;
+  pkg?: {
+    tracking: string;
+    statusLabel: string;
+    weight: string | number;
+    weightUnit?: string;
+    description?: string;
+    consignatario?: string;
+    fotos?: Array<{ id?: number | string; url: string }>;
+    images?: Array<{ id?: number | string; url: string }>;
+  };
+  timeline: Array<{ date: string; status: string; description?: string; icon?: string }>;
+};
+
+function formatWeightInLbs(weightRaw: string | number, unitRaw?: string): string {
+  const num = parseFloat(String(weightRaw ?? '').replace(/[^\d.]/g, ''));
+  if (Number.isNaN(num)) return '—';
+  const unit = (unitRaw || 'lbs').toLowerCase();
+  if (unit.includes('kg')) {
+    const lbs = Math.round(num * 2.20462 * 10) / 10;
+    return `${lbs} lbs`;
+  }
+  return `${Math.round(num * 10) / 10} lbs`;
+}
+
+function formatShortDate(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-CR', {
+    timeZone: 'America/Costa_Rica',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(d);
+}
+
+function formatFullDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('es-CR', {
+    timeZone: 'America/Costa_Rica',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d);
+}
 
 export default function PortalPaquetesPage() {
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [apiWarning, setApiWarning] = useState('');
+
+  // Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('todos');
   const [serviceFilter, setServiceFilter] = useState<'all' | 'Aéreo' | 'Marítimo'>('all');
+  const [originFilter, setOriginFilter] = useState<'all' | 'Miami' | 'Madrid' | 'China'>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Interactive Detail & Photo Modal
+  const [selectedPkg, setSelectedPkg] = useState<PackageItem | null>(null);
+  const [detail, setDetail] = useState<TrackingDetail | null>(null);
+  const [copiedTrk, setCopiedTrk] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -58,11 +143,82 @@ export default function PortalPaquetesPage() {
     loadPackages();
   }, []);
 
+  const openPackageDetail = async (pkg: PackageItem) => {
+    setSelectedPkg(pkg);
+    setDetail({ loading: true, timeline: [] });
+    try {
+      const res = await fetch(`/api/tracking?number=${encodeURIComponent(pkg.trackingNumber)}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (res.ok && data?.rawData?.package) {
+        setDetail({
+          loading: false,
+          pkg: data.rawData.package,
+          timeline: Array.isArray(data.rawData.timeline) ? data.rawData.timeline : [],
+        });
+      } else {
+        setDetail({
+          loading: false,
+          error: data?.error || 'Mostrando datos registrados del paquete.',
+          timeline: [],
+        });
+      }
+    } catch {
+      setDetail({
+        loading: false,
+        error: 'No se pudo cargar el historial en vivo en este momento.',
+        timeline: [],
+      });
+    }
+  };
+
+  const handleCopyTracking = (code: string) => {
+    try {
+      navigator.clipboard.writeText(code);
+      setCopiedTrk(true);
+      setTimeout(() => setCopiedTrk(false), 1600);
+    } catch {
+      // ignore
+    }
+  };
+
+  const activeFilterCount =
+    (serviceFilter !== 'all' ? 1 : 0) +
+    (originFilter !== 'all' ? 1 : 0) +
+    (dateFrom ? 1 : 0) +
+    (dateTo ? 1 : 0);
+
+  const clearAdvancedFilters = () => {
+    setServiceFilter('all');
+    setOriginFilter('all');
+    setDateFrom('');
+    setDateTo('');
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const fromMs = dateFrom ? Date.parse(`${dateFrom}T00:00:00-06:00`) : null;
+    const toMs = dateTo ? Date.parse(`${dateTo}T23:59:59-06:00`) : null;
+
     return packages.filter(p => {
       if (statusFilter !== 'todos' && p.statusKey !== statusFilter) return false;
       if (serviceFilter !== 'all' && (p.serviceType || 'Aéreo') !== serviceFilter) return false;
+
+      if (originFilter !== 'all') {
+        const orig = (p.originWarehouse || '').toLowerCase();
+        if (originFilter === 'Miami' && !orig.includes('miami') && !orig.includes('florida')) return false;
+        if (originFilter === 'Madrid' && !orig.includes('madrid') && !orig.includes('espa')) return false;
+        if (originFilter === 'China' && !orig.includes('china') && !orig.includes('guangzhou')) return false;
+      }
+
+      if (fromMs || toMs) {
+        const pkgMs = Date.parse(p.updatedAt || p.processedAt || '');
+        if (Number.isNaN(pkgMs)) return false;
+        if (fromMs && pkgMs < fromMs) return false;
+        if (toMs && pkgMs > toMs) return false;
+      }
+
       if (!q) return true;
       return (
         p.trackingNumber.toLowerCase().includes(q) ||
@@ -73,32 +229,32 @@ export default function PortalPaquetesPage() {
         (p.manifestCode || '').toLowerCase().includes(q)
       );
     });
-  }, [packages, search, statusFilter, serviceFilter]);
+  }, [packages, search, statusFilter, serviceFilter, originFilter, dateFrom, dateTo]);
 
   const handleExportCsv = () => {
     if (filtered.length === 0) return;
-    const headers = isAdmin
-      ? ['Tracking', 'Cliente', 'Modalidad', 'Descripción', 'Bodega / Origen', 'Peso', 'Estado']
-      : ['Tracking', 'Descripción', 'Bodega / Origen', 'Peso', 'Estado'];
-    const rows = filtered.map(p =>
-      isAdmin
-        ? [
-            p.trackingNumber,
-            `"${(p.clientName || '').replace(/"/g, '""')}"`,
-            p.serviceType || 'Aéreo',
-            `"${(p.description || '').replace(/"/g, '""')}"`,
-            p.originWarehouse,
-            `${p.weight} ${p.weightUnit}`.trim(),
-            p.statusLabel,
-          ]
-        : [
-            p.trackingNumber,
-            `"${(p.description || '').replace(/"/g, '""')}"`,
-            p.originWarehouse,
-            `${p.weight} ${p.weightUnit}`.trim(),
-            p.statusLabel,
-          ]
-    );
+    const headers = [
+      'Tracking',
+      'Consignatario',
+      'Modalidad',
+      'Descripción',
+      'Origen',
+      'Peso (lbs)',
+      'Fecha Procesado',
+      'Última Modificación',
+      'Estado',
+    ];
+    const rows = filtered.map(p => [
+      p.trackingNumber,
+      `"${(p.clientName || '').replace(/"/g, '""')}"`,
+      p.serviceType || 'Aéreo',
+      `"${(p.description || '').replace(/"/g, '""')}"`,
+      p.originWarehouse,
+      formatWeightInLbs(p.weight, p.weightUnit),
+      formatShortDate(p.processedAt || p.updatedAt),
+      formatShortDate(p.updatedAt),
+      p.statusLabel,
+    ]);
     const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -109,6 +265,12 @@ export default function PortalPaquetesPage() {
     URL.revokeObjectURL(url);
   };
 
+  const modalPhotos = useMemo(() => {
+    const detailFotos = detail?.pkg?.fotos && detail.pkg.fotos.length > 0 ? detail.pkg.fotos : detail?.pkg?.images || [];
+    if (detailFotos.length > 0) return detailFotos;
+    return selectedPkg?.images || [];
+  }, [detail, selectedPkg]);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -118,11 +280,29 @@ export default function PortalPaquetesPage() {
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             {isAdmin
-              ? 'Vista administrativa completa con todos los paquetes registrados en Worldbox y Bodega CR.'
-              : 'Busca, filtra y exporta el historial de todos tus paquetes con JRS Cargo.'}
+              ? 'Vista administrativa completa con todos los paquetes registrados en Worldbox.'
+              : 'Filtra por fecha, modalidad (Aéreo / Marítimo) y haz clic en cualquier paquete para ver su foto e historial.'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowFilters(prev => !prev)}
+            className={`h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              showFilters || activeFilterCount > 0
+                ? 'bg-[#0B2737] text-white border-[#0B2737]'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <SlidersHorizontal size={13} className={showFilters || activeFilterCount > 0 ? 'text-[#FACC15]' : ''} />
+            <span>Filtros</span>
+            {activeFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-[#0B2737] text-[10px] font-black leading-none">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleExportCsv}
@@ -130,8 +310,9 @@ export default function PortalPaquetesPage() {
             className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
           >
             <Download size={14} />
-            <span>Exportar CSV</span>
+            <span>Exportar</span>
           </button>
+
           <button
             type="button"
             onClick={loadPackages}
@@ -150,8 +331,8 @@ export default function PortalPaquetesPage() {
         </div>
       )}
 
-      {/* Filtros */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 flex flex-col gap-3">
+      {/* Barra principal de pestañas + buscador + panel de filtros avanzados */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {(isAdmin
@@ -184,83 +365,169 @@ export default function PortalPaquetesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isAdmin && (
-              <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
-                {(['all', 'Aéreo', 'Marítimo'] as const).map(svc => (
-                  <button
-                    key={svc}
-                    type="button"
-                    onClick={() => setServiceFilter(svc)}
-                    className={`h-7 px-2.5 rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
-                      serviceFilter === svc ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
-                    }`}
-                  >
-                    {svc === 'Aéreo' && <Plane size={11} className="text-[#FACC15]" />}
-                    {svc === 'Marítimo' && <Ship size={11} className="text-[#FACC15]" />}
-                    <span>{svc === 'all' ? 'Todos' : svc}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {/* Slicer Aéreo / Marítimo siempre accesible */}
+            <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+              {(['all', 'Aéreo', 'Marítimo'] as const).map(svc => (
+                <button
+                  key={svc}
+                  type="button"
+                  onClick={() => setServiceFilter(svc)}
+                  className={`h-7 px-2.5 rounded-md text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    serviceFilter === svc ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
+                  }`}
+                >
+                  {svc === 'Aéreo' && <Plane size={11} className="text-[#FACC15]" />}
+                  {svc === 'Marítimo' && <Ship size={11} className="text-[#FACC15]" />}
+                  <span>{svc === 'all' ? 'Todos' : svc}</span>
+                </button>
+              ))}
+            </div>
 
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full sm:w-60">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder={isAdmin ? 'Buscar guía, cliente o contenido...' : 'Buscar guía, contenido o bodega...'}
-                className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:bg-white focus:border-[#12435E] outline-none"
+                placeholder="Buscar tracking, contenido..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-[#12435E] outline-none"
               />
             </div>
           </div>
         </div>
+
+        {/* Panel desplegable de Filtros por Fecha y Origen */}
+        {showFilters && (
+          <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Fecha desde
+              </label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={e => setDateFrom(e.target.value)}
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:bg-white focus:border-[#12435E] outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Fecha hasta
+              </label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={e => setDateTo(e.target.value)}
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:bg-white focus:border-[#12435E] outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Bodega de origen
+              </label>
+              <select
+                value={originFilter}
+                onChange={e => setOriginFilter(e.target.value as typeof originFilter)}
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 outline-none"
+              >
+                <option value="all">Todas las bodegas</option>
+                <option value="Miami">Miami, Florida</option>
+                <option value="Madrid">Madrid, España</option>
+                <option value="China">China</option>
+              </select>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={clearAdvancedFilters}
+                disabled={activeFilterCount === 0}
+                className="h-9 px-3.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Tabla */}
+      {/* Tabla compacta y completa */}
       <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Tracking</th>
-                {isAdmin && <th className="py-3 px-4">Cliente</th>}
-                {isAdmin && <th className="py-3 px-4">Modalidad</th>}
-                <th className="py-3 px-4">Descripción</th>
-                <th className="py-3 px-4">Origen</th>
-                <th className="py-3 px-4">Peso</th>
-                <th className="py-3 px-4">Estado</th>
-                <th className="py-3 px-4 text-right">Rastreo</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3 pl-4 pr-2 w-12">
+                  <ImageIcon size={14} className="text-slate-400" />
+                </th>
+                <th className="py-3 px-3">Tracking / Info</th>
+                <th className="py-3 px-3">Modalidad</th>
+                <th className="py-3 px-3">Peso (lbs)</th>
+                <th className="py-3 px-3">Fecha Procesado</th>
+                <th className="py-3 px-3">Última Modificación</th>
+                <th className="py-3 px-3">Estado</th>
+                <th className="py-3 pl-2 pr-4 text-right">Detalle</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+            <tbody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 6} className="py-10 text-center text-slate-400">
+                  <td colSpan={8} className="py-10 text-center text-slate-400">
                     Cargando paquetes...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 8 : 6} className="py-10 text-center text-slate-400">
+                  <td colSpan={8} className="py-10 text-center text-slate-400">
                     No se encontraron paquetes con los filtros seleccionados.
                   </td>
                 </tr>
               ) : (
-                filtered.map(pkg => (
-                  <tr key={pkg.trackingNumber} className="hover:bg-slate-50/80">
-                    <td className="py-3 px-4 font-mono font-bold text-[#0B2737] whitespace-nowrap">
-                      {pkg.trackingNumber}
-                    </td>
-                    {isAdmin && (
-                      <td className="py-3 px-4 text-slate-800 font-semibold max-w-[180px] truncate">
-                        {pkg.clientName || 'Sin asignar'}
+                filtered.map(pkg => {
+                  const thumb = pkg.images && pkg.images.length > 0 ? pkg.images[0].url : null;
+                  return (
+                    <tr
+                      key={pkg.trackingNumber}
+                      onClick={() => openPackageDetail(pkg)}
+                      className="hover:bg-slate-50/90 transition-colors cursor-pointer"
+                    >
+                      {/* Foto miniatura */}
+                      <td className="py-3 pl-4 pr-2">
+                        <div className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                          {thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={thumb}
+                              alt={pkg.trackingNumber}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon size={15} className="text-slate-300" />
+                          )}
+                        </div>
                       </td>
-                    )}
-                    {isAdmin && (
-                      <td className="py-3 px-4 whitespace-nowrap">
+
+                      {/* Tracking + Descripción + Consignatario */}
+                      <td className="py-3 px-3 max-w-[270px]">
+                        <p className="font-mono font-bold text-[#0B2737] truncate" title={pkg.trackingNumber}>
+                          {pkg.trackingNumber}
+                        </p>
+                        <p className="text-[11.5px] text-slate-600 truncate mt-0.5" title={pkg.description}>
+                          {pkg.description}
+                        </p>
+                        {pkg.clientName && (
+                          <p className="text-[10.5px] text-slate-400 truncate mt-0.5">
+                            Consignatario: {pkg.clientName}
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Modalidad Aéreo / Marítimo */}
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                             pkg.serviceType === 'Marítimo'
                               ? 'bg-sky-50 text-[#12435E] border-sky-200'
                               : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -270,43 +537,259 @@ export default function PortalPaquetesPage() {
                           {pkg.serviceType || 'Aéreo'}
                         </span>
                       </td>
-                    )}
-                    <td className="py-3 px-4 text-slate-700 max-w-xs truncate">{pkg.description}</td>
-                    <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{pkg.originWarehouse}</td>
-                    <td className="py-3 px-4 text-slate-700 font-semibold whitespace-nowrap tabular-nums">
-                      {pkg.weight !== '—' ? `${pkg.weight} ${pkg.weightUnit}`.trim() : '—'}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                          pkg.statusKey === 'disponible'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : pkg.statusKey === 'en_transito'
+
+                      {/* Peso en Libras */}
+                      <td className="py-3 px-3 font-bold text-[#0B2737] whitespace-nowrap tabular-nums">
+                        {formatWeightInLbs(pkg.weight, pkg.weightUnit)}
+                      </td>
+
+                      {/* Fecha Procesado */}
+                      <td className="py-3 px-3 text-slate-600 whitespace-nowrap tabular-nums">
+                        {formatShortDate(pkg.processedAt || pkg.updatedAt)}
+                      </td>
+
+                      {/* Última Modificación */}
+                      <td className="py-3 px-3 text-slate-600 whitespace-nowrap tabular-nums">
+                        {formatShortDate(pkg.updatedAt)}
+                      </td>
+
+                      {/* Estado */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            pkg.statusKey === 'disponible'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : pkg.statusKey === 'en_transito'
                               ? 'bg-amber-50 text-amber-800 border-amber-200'
                               : pkg.statusKey === 'entregado'
-                                ? 'bg-slate-100 text-slate-600 border-slate-200'
-                                : 'bg-[#0B2737]/10 text-[#0B2737] border-[#0B2737]/15'
-                        }`}
-                      >
-                        {pkg.statusLabel}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <Link
-                        href={`/portal/rastreo?number=${encodeURIComponent(pkg.trackingNumber)}`}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#12435E] hover:underline"
-                      >
-                        <span>Ver detalle</span>
-                        <ExternalLink size={12} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))
+                              ? 'bg-slate-100 text-slate-600 border-slate-200'
+                              : 'bg-[#0B2737]/10 text-[#0B2737] border-[#0B2737]/15'
+                          }`}
+                        >
+                          {pkg.statusLabel}
+                        </span>
+                      </td>
+
+                      {/* Botón Ver */}
+                      <td className="py-3 pl-2 pr-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            openPackageDetail(pkg);
+                          }}
+                          className="h-7 px-2.5 rounded-lg bg-[#0B2737]/5 hover:bg-[#0B2737] text-[#0B2737] hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <span>Ver</span>
+                          <ExternalLink size={11} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Modal interactivo de Imagen + Información de Tracking */}
+      {selectedPkg && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setSelectedPkg(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header oscuro */}
+            <div className="bg-[#0B2737] text-white px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#FACC15]">
+                  Detalle de Paquete · {selectedPkg.serviceType || 'Aéreo'}
+                </p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <h2 className="font-mono font-bold text-base sm:text-lg truncate">
+                    {selectedPkg.trackingNumber}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyTracking(selectedPkg.trackingNumber)}
+                    className="h-7 w-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
+                    title="Copiar tracking"
+                  >
+                    {copiedTrk ? <Check size={13} className="text-emerald-300" /> : <Copy size={13} />}
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPkg(null)}
+                className="h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Body scrollable */}
+            <div className="p-6 overflow-y-auto space-y-5">
+              {/* Resumen rápido */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Estado</p>
+                  <p className="text-xs font-bold text-[#0B2737] mt-1">
+                    {detail?.pkg?.statusLabel || selectedPkg.statusLabel}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Peso (lbs)</p>
+                  <p className="text-xs font-bold text-[#0B2737] mt-1">
+                    {formatWeightInLbs(detail?.pkg?.weight ?? selectedPkg.weight, detail?.pkg?.weightUnit ?? selectedPkg.weightUnit)}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Modalidad</p>
+                  <p className="text-xs font-bold text-[#0B2737] mt-1 inline-flex items-center gap-1">
+                    {selectedPkg.serviceType === 'Marítimo' ? <Ship size={12} /> : <Plane size={12} />}
+                    {selectedPkg.serviceType || 'Aéreo'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Origen</p>
+                  <p className="text-xs font-bold text-[#0B2737] mt-1 truncate">
+                    {selectedPkg.originWarehouse}
+                  </p>
+                </div>
+              </div>
+
+              {/* Descripción y Consignatario */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5 text-xs">
+                <p className="text-slate-700">
+                  <strong className="text-[#0B2737]">Contenido:</strong>{' '}
+                  {detail?.pkg?.description || selectedPkg.description}
+                </p>
+                {(detail?.pkg?.consignatario || selectedPkg.clientName) && (
+                  <p className="text-slate-600">
+                    <strong className="text-[#0B2737]">Consignatario:</strong>{' '}
+                    {detail?.pkg?.consignatario || selectedPkg.clientName}
+                  </p>
+                )}
+              </div>
+
+              {/* Evidencia fotográfica */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
+                  <ImageIcon size={14} className="text-[#12435E]" />
+                  Imágenes del paquete ({modalPhotos.length})
+                </h3>
+                {modalPhotos.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {modalPhotos.map((foto, i) => (
+                      <a
+                        key={foto.id ?? i}
+                        href={foto.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 block group"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={foto.url}
+                          alt={`Foto ${i + 1} de ${selectedPkg.trackingNumber}`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400 text-center">
+                    Este paquete no tiene fotografía adjunta en bodega.
+                  </div>
+                )}
+              </div>
+
+              {/* Historial de tracking */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                  <Package size={14} className="text-[#0B2737]" />
+                  Historial de rastreo
+                </h3>
+
+                {detail?.loading ? (
+                  <div className="py-6 text-center text-xs text-slate-400">
+                    Consultando historial en tiempo real...
+                  </div>
+                ) : detail?.timeline && detail.timeline.length > 0 ? (
+                  <div className="relative border-l-2 border-slate-100 ml-3 space-y-4">
+                    {detail.timeline.map((ev, idx) => {
+                      const isLatest = idx === 0;
+                      const st = (ev.status || '').toLowerCase();
+                      const Icon =
+                        st.includes('entregad')
+                          ? CheckCircle2
+                          : st.includes('bodega central')
+                          ? MapPin
+                          : st.includes('tránsito') || st.includes('transito')
+                          ? Plane
+                          : Warehouse;
+                      return (
+                        <div key={idx} className="relative pl-7">
+                          <div
+                            className={`absolute -left-[13px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-xs ${
+                              isLatest ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
+                            }`}
+                          >
+                            <Icon size={12} />
+                          </div>
+                          <div
+                            className={`p-3 rounded-xl border ${
+                              isLatest
+                                ? 'bg-amber-50/50 border-amber-200/80 text-[#0B2737]'
+                                : 'bg-slate-50/70 border-slate-100 text-slate-600'
+                            }`}
+                          >
+                            <p className="text-xs font-bold">{ev.status}</p>
+                            {ev.description && <p className="text-[11px] opacity-80 mt-0.5">{ev.description}</p>}
+                            {ev.date && (
+                              <p className="text-[10.5px] font-semibold opacity-70 mt-1 inline-flex items-center gap-1">
+                                <Calendar size={11} />
+                                {formatFullDate(ev.date)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">
+                    {detail?.error || 'Sin eventos adicionales registrados aún.'}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 shrink-0">
+              <Link
+                href={`/portal/rastreo?number=${encodeURIComponent(selectedPkg.trackingNumber)}`}
+                className="text-xs font-bold text-[#12435E] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Abrir en página de rastreo</span>
+                <ExternalLink size={12} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedPkg(null)}
+                className="h-8 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
