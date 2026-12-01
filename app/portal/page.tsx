@@ -224,13 +224,20 @@ export default function PortalDashboardPage() {
 
   const clientLockerDisplay = clientName ? `JRS CARGO ${clientName}` : 'JRS CARGO';
 
-  const dashboardWarehouses = [
+  const dashboardWarehouses: Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    accent: string;
+    schedule: string;
+    fields: Array<{ key: string; label: string; value: string; multiline?: boolean }>;
+  }> = [
     {
       id: 'miami',
       title: 'Miami, Florida',
       subtitle: 'Estados Unidos · Aéreo y Marítimo',
       accent: '#0B2737',
-      schedule: 'L-V: 8:00 am a 5:00 pm',
+      schedule: 'Horario: de lunes a viernes de 8:00 am a 5:00 pm',
       fields: [
         { key: 'd-mia-name', label: 'Nombre de Cliente / Name', value: clientLockerDisplay },
         { key: 'd-mia-addr1', label: 'Dirección 1 / Address 1', value: '8028 NW 14TH ST DORAL MIAMI, FL 33126-1612' },
@@ -245,12 +252,31 @@ export default function PortalDashboardPage() {
       title: 'China',
       subtitle: 'Guangzhou / Shenzhen · Consolidación',
       accent: '#F59E0B',
-      schedule: 'L-V: 8:00 am a 9:00 pm',
+      schedule: 'Horario: de lunes a viernes de 08:00 am a 09:00 pm',
       fields: [
         { key: 'd-chn-name', label: 'Nombre de Cliente / Name', value: clientLockerDisplay },
-        { key: 'd-chn-addr1', label: 'Dirección 1 / Address 1', value: '广州市白云区人和镇黄榜岭西二路46号3号仓 CR2656' },
-        { key: 'd-chn-alt', label: 'Shipping Mark', value: 'CR2656-GYYT-ABM' },
+        {
+          key: 'd-chn-addr1',
+          label: 'Dirección 1 / Address 1',
+          value: '广州市白云区人和镇黄榜岭西二路46号3号仓 CR2656',
+          multiline: true,
+        },
+        {
+          key: 'd-chn-alt',
+          label: 'Dirección Alternativa / Alternative Address',
+          value:
+            'shipping mark: CR2656-GYYT-ABM\n地址: 深圳市宝安区福永街道美华路68号同心工业区5栋104号一号集运仓\n联系人: 冠誉 19926550381',
+          multiline: true,
+        },
+        {
+          key: 'd-chn-trans',
+          label: 'Traducción / Translation',
+          value:
+            "Shipping mark / Marca de envío: CR2656-GYYT-ABM\nDirección: Ciudad de Shenzhen, Distrito de Bao'an, Calle Fuyong, Av. Meihua No. 68, Zona Industrial Tongxin, Edificio 5, No. 104, Bodega de Consolidación No. 1\nContacto: Guanyu (冠誉) - 19926550381",
+          multiline: true,
+        },
         { key: 'd-chn-city', label: 'Ciudad / City', value: '广州市 (Guangzhou)' },
+        { key: 'd-chn-state', label: 'Estado / State', value: '广东省 (Guangdong Province)' },
         { key: 'd-chn-zip', label: 'Código Postal / Zip Code', value: '510440' },
         { key: 'd-chn-phone', label: 'Teléfono / PH', value: '13316111825 / 18148635554' },
       ],
@@ -260,7 +286,7 @@ export default function PortalDashboardPage() {
       title: 'Madrid',
       subtitle: 'España · Envíos desde Europa',
       accent: '#EF4444',
-      schedule: 'L-V: 10:00h a 19:00h · Sáb: 11:00h a 15:00h',
+      schedule: 'Horario de atención: Lunes a viernes: 10:00h a 19:00h · Sábados: 11:00h a 15:00h',
       fields: [
         { key: 'd-mad-name', label: 'Nombre de Cliente / Name', value: clientLockerDisplay },
         { key: 'd-mad-addr1', label: 'Dirección 1 / Address 1', value: 'Avenida de Gumersindo Llorente 21' },
@@ -852,9 +878,6 @@ export default function PortalDashboardPage() {
             <h2 className="text-base font-extrabold text-[#0B2737] tracking-tight">Direcciones de Bodega</h2>
             <p className="text-xs text-slate-500">Haz clic en cualquier dato para copiarlo al instante en tus compras en línea.</p>
           </div>
-          <Link href="/portal/direcciones" className="text-xs font-bold text-[#12435E] hover:underline shrink-0">
-            Ver detalle completo →
-          </Link>
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
@@ -912,7 +935,11 @@ export default function PortalDashboardPage() {
                       <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
                         {field.label}
                       </p>
-                      <p className="text-xs font-mono font-semibold text-[#0B2737] mt-0.5 break-words">
+                      <p
+                        className={`text-xs font-semibold text-[#0B2737] mt-0.5 break-words ${
+                          field.multiline ? 'whitespace-pre-line leading-relaxed' : 'font-mono'
+                        }`}
+                      >
                         {field.value}
                       </p>
                     </div>
