@@ -162,9 +162,9 @@ export default function PortalPaquetesPage() {
                 ]
               : [
                   { id: 'todos', label: `Todos (${packages.length})` },
-                  { id: 'bodega_origen', label: `En bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
-                  { id: 'en_transito', label: `En tránsito (${packages.filter(p => p.statusKey === 'en_transito').length})` },
-                  { id: 'disponible', label: `Disponibles CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
+                  { id: 'bodega_origen', label: `Recibido en Bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
+                  { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
+                  { id: 'disponible', label: `Bodega Central CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
                   { id: 'entregado', label: `Entregados (${packages.filter(p => p.statusKey === 'entregado').length})` },
                 ]
             ).map(tab => (

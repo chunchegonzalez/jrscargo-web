@@ -722,7 +722,7 @@ export default function PortalDashboardPage() {
         >
           <div className="absolute top-0 inset-x-0 h-1 bg-[#0B2737]/80" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">En bodega</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Recibido en Bodega</span>
             <span className="w-8 h-8 rounded-xl bg-[#0B2737]/[0.07] text-[#0B2737] flex items-center justify-center">
               <Clock size={16} />
             </span>
@@ -730,7 +730,7 @@ export default function PortalDashboardPage() {
           <p className="text-3xl font-black text-[#0B2737] tabular-nums mt-2.5">
             {loading ? '—' : summary.bodega_origen}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Miami / Madrid / China</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Bodega Miami / origen</p>
         </Link>
 
         <Link
@@ -794,7 +794,7 @@ export default function PortalDashboardPage() {
             >
               <div className="absolute top-0 inset-x-0 h-1 bg-emerald-500" />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Disponibles CR</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Bodega Central CR</span>
                 <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Package size={16} />
                 </span>
@@ -802,7 +802,7 @@ export default function PortalDashboardPage() {
               <p className="text-3xl font-black text-emerald-700 tabular-nums mt-2.5">
                 {loading ? '—' : summary.disponible}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Listos para entrega</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">En inventario de Costa Rica</p>
             </Link>
 
             <Link

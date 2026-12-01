@@ -532,30 +532,13 @@ function classifyPackageStatus(
   wbStatus?: string | null,
   hasManifest = false
 ): { key: PortalPackageItem['statusKey']; label: string } {
+  // 3 & 4: "Paquete en Bodega Central" y "Paquete Entregado" SOLO vienen del inventario de /admin (local_inventory)
   const local = normalizeStr(localStatus);
-  if (local.includes('entregad')) return { key: 'entregado', label: 'Entregado' };
-  if (local && local !== 'eliminado') return { key: 'disponible', label: 'Disponible en Bodega CR' };
+  if (local.includes('entregad')) return { key: 'entregado', label: 'Paquete Entregado' };
+  if (local && local !== 'eliminado') return { key: 'disponible', label: 'Paquete en Bodega Central' };
 
+  // 1 & 2: Desde Worldbox solo existen "Recibido en Bodega Miami" y "En tránsito hacia Costa Rica"
   const wb = normalizeStr(wbStatus).replace(/[_-]+/g, ' ');
-  if (
-    (wb.includes('entregad') || wb.includes('delivered')) &&
-    !wb.includes('por entregar') &&
-    !wb.includes('disponible')
-  ) {
-    return { key: 'entregado', label: 'Entregado' };
-  }
-  if (
-    wb.includes('disponible') ||
-    wb.includes('por entregar') ||
-    wb.includes('bodega cr') ||
-    wb.includes('costa rica') ||
-    wb.includes('listo') ||
-    wb.includes('available') ||
-    wb.includes('ready') ||
-    wb.includes('pickup')
-  ) {
-    return { key: 'disponible', label: 'Disponible en Bodega CR' };
-  }
   if (
     hasManifest ||
     wb.includes('transito') ||
@@ -568,6 +551,13 @@ function classifyPackageStatus(
     wb.includes('scheduled') ||
     wb.includes('aduana') ||
     wb.includes('customs') ||
+    wb.includes('nacionalizad') ||
+    wb.includes('oficina central') ||
+    wb.includes('sede central') ||
+    wb.includes('disponible') ||
+    wb.includes('por entregar') ||
+    wb.includes('entregad') ||
+    wb.includes('delivered') ||
     wb.includes('embarcad') ||
     wb.includes('despachad') ||
     wb.includes('shipped') ||
@@ -577,9 +567,9 @@ function classifyPackageStatus(
     wb.includes('in route') ||
     wb.includes('enviado')
   ) {
-    return { key: 'en_transito', label: 'En tránsito hacia CR' };
+    return { key: 'en_transito', label: 'En tránsito hacia Costa Rica' };
   }
-  return { key: 'bodega_origen', label: 'En bodega origen' };
+  return { key: 'bodega_origen', label: 'Recibido en Bodega Miami' };
 }
 
 export async function getClientOwnedPackages(session: PortalClientSession): Promise<{
