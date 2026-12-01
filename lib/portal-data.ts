@@ -730,7 +730,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
     if (isClaimedByOther(trkUpper)) continue;
     let existing = byTracking.get(trkUpper);
     if (!existing && trkCore.length >= 10) {
-      for (const [k, v] of byTracking.entries()) {
+      for (const [k, v] of Array.from(byTracking.entries())) {
         const kCore = normalizeTrackingCore(k);
         if (kCore === trkCore || (kCore.length >= 10 && (kCore.endsWith(trkCore) || trkCore.endsWith(kCore)))) {
           existing = v;
@@ -978,7 +978,7 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     const core = normalizeTrackingCore(trkUp);
     if (core.length < 10) return false;
     if (localCoreSet.has(core)) return true;
-    for (const lc of localCoreSet) {
+    for (const lc of Array.from(localCoreSet)) {
       if (lc.endsWith(core) || core.endsWith(lc)) return true;
     }
     return false;
