@@ -36,8 +36,8 @@ export default function PortalAdminRecepcionesPage() {
       }
       const data = await res.json();
       if (res.ok && data.success) {
-        const all: AdminPackage[] = Array.isArray(data.packages) ? data.packages : [];
-        setPackages(all.filter(p => p.statusKey === 'disponible' || p.statusKey === 'entregado'));
+        const list: AdminPackage[] = Array.isArray(data.receptions) ? data.receptions : [];
+        setPackages(list);
       }
     } catch {
       // ignore

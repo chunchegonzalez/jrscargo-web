@@ -25,6 +25,7 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  Ship,
 } from 'lucide-react';
 
 type PackageItem = {
@@ -44,6 +45,8 @@ type Summary = {
   en_transito: number;
   disponible: number;
   entregado: number;
+  aereo?: number;
+  maritimo?: number;
 };
 
 type TimelineEvent = {
@@ -157,12 +160,15 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
 
 export default function PortalDashboardPage() {
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [summary, setSummary] = useState<Summary>({
     total: 0,
     bodega_origen: 0,
     en_transito: 0,
     disponible: 0,
     entregado: 0,
+    aereo: 0,
+    maritimo: 0,
   });
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [apiWarning, setApiWarning] = useState('');
@@ -181,6 +187,7 @@ export default function PortalDashboardPage() {
       const res = await fetch('/api/portal/packages', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.success) {
+        setIsAdmin(Boolean(data.isAdmin));
         setSummary(data.summary);
         setPackages(Array.isArray(data.packages) ? data.packages : []);
         setApiWarning(data.apiWarning || '');
@@ -671,39 +678,79 @@ export default function PortalDashboardPage() {
           <p className="text-[11px] text-slate-400 mt-0.5">En camino a Costa Rica</p>
         </Link>
 
-        <Link
-          href="/portal/paquetes?estado=disponible"
-          className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-emerald-400/70 hover:shadow-md transition-all relative overflow-hidden"
-        >
-          <div className="absolute top-0 inset-x-0 h-1 bg-emerald-500" />
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Disponibles CR</span>
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Package size={16} />
-            </span>
-          </div>
-          <p className="text-3xl font-black text-emerald-700 tabular-nums mt-2.5">
-            {loading ? '—' : summary.disponible}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Listos para entrega</p>
-        </Link>
+        {isAdmin ? (
+          <>
+            <Link
+              href="/portal/transito"
+              className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-[#12435E]/50 hover:shadow-md transition-all relative overflow-hidden"
+            >
+              <div className="absolute top-0 inset-x-0 h-1 bg-[#12435E]" />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Aéreos</span>
+                <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <Plane size={16} />
+                </span>
+              </div>
+              <p className="text-3xl font-black text-[#0B2737] tabular-nums mt-2.5">
+                {loading ? '—' : summary.aereo || 0}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Bodega + Tránsito aéreo</p>
+            </Link>
 
-        <Link
-          href="/portal/paquetes?estado=entregado"
-          className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-slate-300 hover:shadow-md transition-all relative overflow-hidden"
-        >
-          <div className="absolute top-0 inset-x-0 h-1 bg-slate-300" />
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregados</span>
-            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-              <CheckCircle2 size={16} />
-            </span>
-          </div>
-          <p className="text-3xl font-black text-slate-800 tabular-nums mt-2.5">
-            {loading ? '—' : summary.entregado}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Historial completado</p>
-        </Link>
+            <Link
+              href="/portal/transito"
+              className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-sky-400/70 hover:shadow-md transition-all relative overflow-hidden"
+            >
+              <div className="absolute top-0 inset-x-0 h-1 bg-sky-600" />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Marítimos</span>
+                <span className="w-8 h-8 rounded-xl bg-sky-50 text-[#12435E] flex items-center justify-center">
+                  <Ship size={16} />
+                </span>
+              </div>
+              <p className="text-3xl font-black text-[#12435E] tabular-nums mt-2.5">
+                {loading ? '—' : summary.maritimo || 0}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Bodega + Tránsito marítimo</p>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link
+              href="/portal/paquetes?estado=disponible"
+              className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-emerald-400/70 hover:shadow-md transition-all relative overflow-hidden"
+            >
+              <div className="absolute top-0 inset-x-0 h-1 bg-emerald-500" />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Disponibles CR</span>
+                <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Package size={16} />
+                </span>
+              </div>
+              <p className="text-3xl font-black text-emerald-700 tabular-nums mt-2.5">
+                {loading ? '—' : summary.disponible}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Listos para entrega</p>
+            </Link>
+
+            <Link
+              href="/portal/paquetes?estado=entregado"
+              className="group bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 hover:border-slate-300 hover:shadow-md transition-all relative overflow-hidden"
+            >
+              <div className="absolute top-0 inset-x-0 h-1 bg-slate-300" />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Entregados</span>
+                <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                  <CheckCircle2 size={16} />
+                </span>
+              </div>
+              <p className="text-3xl font-black text-slate-800 tabular-nums mt-2.5">
+                {loading ? '—' : summary.entregado}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Historial completado</p>
+            </Link>
+          </>
+        )}
       </div>
 
       {/* ==================== ACCESOS RÁPIDOS ==================== */}
@@ -746,7 +793,11 @@ export default function PortalDashboardPage() {
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-[#0B2737]">Paquetes recientes</h2>
-            <p className="text-xs text-slate-500">Movimientos asociados a tu casillero desde noviembre 2026</p>
+            <p className="text-xs text-slate-500">
+              {isAdmin
+                ? 'Paquetes activos en Bodega Miami y En Tránsito hacia Costa Rica'
+                : 'Movimientos asociados a tu casillero desde noviembre 2026'}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <button

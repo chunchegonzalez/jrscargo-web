@@ -154,13 +154,20 @@ export default function PortalPaquetesPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 flex flex-col gap-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'todos', label: `Todos (${packages.length})` },
-              { id: 'bodega_origen', label: `En bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
-              { id: 'en_transito', label: `En tránsito (${packages.filter(p => p.statusKey === 'en_transito').length})` },
-              { id: 'disponible', label: `Disponibles CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
-              { id: 'entregado', label: `Entregados (${packages.filter(p => p.statusKey === 'entregado').length})` },
-            ].map(tab => (
+            {(isAdmin
+              ? [
+                  { id: 'todos', label: `Todos (${packages.length})` },
+                  { id: 'bodega_origen', label: `En Bodega Miami (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
+                  { id: 'en_transito', label: `En Tránsito a CR (${packages.filter(p => p.statusKey === 'en_transito').length})` },
+                ]
+              : [
+                  { id: 'todos', label: `Todos (${packages.length})` },
+                  { id: 'bodega_origen', label: `En bodega (${packages.filter(p => p.statusKey === 'bodega_origen').length})` },
+                  { id: 'en_transito', label: `En tránsito (${packages.filter(p => p.statusKey === 'en_transito').length})` },
+                  { id: 'disponible', label: `Disponibles CR (${packages.filter(p => p.statusKey === 'disponible').length})` },
+                  { id: 'entregado', label: `Entregados (${packages.filter(p => p.statusKey === 'entregado').length})` },
+                ]
+            ).map(tab => (
               <button
                 key={tab.id}
                 type="button"

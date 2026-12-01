@@ -49,7 +49,7 @@ export default function PortalAdminTransitoPage() {
   const [forbidden, setForbidden] = useState(false);
 
   const [serviceTab, setServiceTab] = useState<'all' | 'Aéreo' | 'Marítimo'>('all');
-  const [statusFilter, setStatusFilter] = useState<'transito_bodega' | 'all' | 'en_transito' | 'bodega_origen' | 'disponible' | 'entregado'>('transito_bodega');
+  const [statusFilter, setStatusFilter] = useState<'transito_bodega' | 'en_transito' | 'bodega_origen'>('transito_bodega');
   const [search, setSearch] = useState('');
 
   const loadData = async () => {
@@ -84,7 +84,7 @@ export default function PortalAdminTransitoPage() {
       if (serviceTab !== 'all' && p.serviceType !== serviceTab) return false;
       if (statusFilter === 'transito_bodega') {
         if (p.statusKey !== 'en_transito' && p.statusKey !== 'bodega_origen') return false;
-      } else if (statusFilter !== 'all' && p.statusKey !== statusFilter) {
+      } else if (p.statusKey !== statusFilter) {
         return false;
       }
       if (!q) return true;
@@ -176,15 +176,24 @@ export default function PortalAdminTransitoPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">En Tránsito / Bodega</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">En Bodega (Miami)</span>
             <Package size={16} className="text-[#0B2737]" />
           </div>
           <p className="text-2xl font-extrabold text-[#0B2737] mt-2">
-            {(summary?.en_transito || 0) + (summary?.bodega_origen || 0)}
+            {summary?.bodega_origen || 0}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            {summary?.en_transito || 0} tránsito · {summary?.bodega_origen || 0} origen
+          <p className="text-[11px] text-slate-400 mt-0.5">En bodega de origen</p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">En Tránsito a CR</span>
+            <Plane size={16} className="text-amber-500" />
+          </div>
+          <p className="text-2xl font-extrabold text-amber-600 mt-2">
+            {summary?.en_transito || 0}
           </p>
+          <p className="text-[11px] text-slate-400 mt-0.5">En camino hacia Costa Rica</p>
         </div>
 
         <button
@@ -204,7 +213,7 @@ export default function PortalAdminTransitoPage() {
           </div>
           <p className="text-2xl font-extrabold mt-2">{summary?.transito_aereo || 0}</p>
           <p className={`text-[11px] mt-0.5 ${serviceTab === 'Aéreo' ? 'text-slate-300' : 'text-slate-400'}`}>
-            Total histórico aéreo: {summary?.aereo || 0}
+            Bodega + Tránsito aéreo
           </p>
         </button>
 
@@ -225,18 +234,9 @@ export default function PortalAdminTransitoPage() {
           </div>
           <p className="text-2xl font-extrabold mt-2">{summary?.transito_maritimo || 0}</p>
           <p className={`text-[11px] mt-0.5 ${serviceTab === 'Marítimo' ? 'text-slate-200' : 'text-slate-400'}`}>
-            Total histórico marítimo: {summary?.maritimo || 0}
+            Bodega + Tránsito marítimo
           </p>
         </button>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">En Bodega CR</span>
-            <Package size={16} className="text-emerald-600" />
-          </div>
-          <p className="text-2xl font-extrabold text-emerald-700 mt-2">{summary?.disponible || 0}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Entregados: {summary?.entregado || 0}</p>
-        </div>
       </div>
 
       {/* Tabs Aéreo / Marítimo + Filtros */}
@@ -278,12 +278,9 @@ export default function PortalAdminTransitoPage() {
               onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
               className="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
             >
-              <option value="transito_bodega">En tránsito + Bodega origen</option>
-              <option value="en_transito">Solo en tránsito</option>
-              <option value="bodega_origen">Solo bodega origen</option>
-              <option value="disponible">Disponibles en CR</option>
-              <option value="entregado">Entregados</option>
-              <option value="all">Todos los estados</option>
+              <option value="transito_bodega">En Tránsito a CR + En Bodega (Miami)</option>
+              <option value="en_transito">Solo En Tránsito a CR</option>
+              <option value="bodega_origen">Solo En Bodega (Miami)</option>
             </select>
           </div>
         </div>

@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const [{ packages, apiWarning }, prealerts, ops, accountsState, rawClients] = await Promise.all([
+    const [{ packages, receptions, apiWarning }, prealerts, ops, accountsState, rawClients] = await Promise.all([
       getAllPortalPackagesForAdmin(),
       loadPortalPrealerts(),
       loadPortalOpsState(),
@@ -93,6 +93,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       packages,
+      receptions,
       summary,
       prealerts,
       clients,

@@ -741,6 +741,7 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
 
 export async function getAllPortalPackagesForAdmin(): Promise<{
   packages: PortalPackageItem[];
+  receptions: PortalPackageItem[];
   apiWarning?: string;
 }> {
   const apiToken = (process.env.TRACKING_API_TOKEN || '')
@@ -804,6 +805,7 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     return '';
   };
 
+  // Solo incluir En Bodega (Miami/Origen) y En Tránsito (hacia CR); excluir Disponible y Entregado
   const byTracking = new Map<string, PortalPackageItem>();
 
   for (const pkg of wbPackages as Array<Record<string, unknown>>) {
@@ -815,6 +817,10 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       extractWorldboxStatusText(pkg),
       Boolean(manifestInfo.code || manifestInfo.awb)
     );
+    if (statusInfo.key !== 'bodega_origen' && statusInfo.key !== 'en_transito') {
+      continue;
+    }
+
     const originRaw = String(pkg.originWarehouse || pkg.originCountry || pkg.origin || 'Miami');
     const weightVal = pkg.weight !== undefined && pkg.weight !== null ? String(pkg.weight) : '—';
     const weightUnit = String(pkg.weightUnit || 'lb');
@@ -836,42 +842,34 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       manifestCode: manifestInfo.code,
       manifestAwb: manifestInfo.awb,
       statusKey: statusInfo.key,
-      statusLabel: statusInfo.label,
+      statusLabel: statusInfo.key === 'bodega_origen' ? 'En Bodega (Miami)' : 'En Tránsito a CR',
       updatedAt: extractDate(pkg),
       source: 'worldbox',
     });
   }
 
+  // Recepciones locales de Bodega CR por separado (para la pantalla /portal/recepciones)
+  const receptions: PortalPackageItem[] = [];
   for (const item of (localInventory || []) as Array<Record<string, unknown>>) {
     const status = String(item.status || '');
     if (status === 'Eliminado') continue;
     const trk = String(item.id || '').trim();
     if (!trk || trk.startsWith('__JRS_')) continue;
 
-    const existing = byTracking.get(trk.toUpperCase());
     const statusInfo = classifyPackageStatus(status, null);
-    const localDate = extractDate(item);
-
-    if (existing) {
-      existing.statusKey = statusInfo.key;
-      existing.statusLabel = statusInfo.label;
-      existing.source = 'ambos';
-      existing.updatedAt = localDate || existing.updatedAt;
-    } else {
-      byTracking.set(trk.toUpperCase(), {
-        trackingNumber: trk,
-        clientName: String(item.client || 'Sin cliente').trim(),
-        description: String(item.notes || 'Paquete en Bodega CR').trim(),
-        weight: String(item.weight || '—'),
-        weightUnit: '',
-        originWarehouse: 'Bodega CR',
-        serviceType: detectPackageServiceType(String(item.company || ''), String(item.notes || ''), '', String(item.weight || '')),
-        statusKey: statusInfo.key,
-        statusLabel: statusInfo.label,
-        updatedAt: localDate,
-        source: 'bodega_cr',
-      });
-    }
+    receptions.push({
+      trackingNumber: trk,
+      clientName: String(item.client || 'Sin cliente').trim(),
+      description: String(item.notes || 'Paquete en Bodega CR').trim(),
+      weight: String(item.weight || '—'),
+      weightUnit: '',
+      originWarehouse: 'Bodega CR',
+      serviceType: detectPackageServiceType(String(item.company || ''), String(item.notes || ''), '', String(item.weight || '')),
+      statusKey: statusInfo.key,
+      statusLabel: statusInfo.label,
+      updatedAt: extractDate(item),
+      source: 'bodega_cr',
+    });
   }
 
   const list = Array.from(byTracking.values()).sort((a, b) => {
@@ -880,5 +878,11 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     return tb - ta;
   });
 
-  return { packages: list, apiWarning };
+  receptions.sort((a, b) => {
+    const ta = Date.parse(a.updatedAt || '') || 0;
+    const tb = Date.parse(b.updatedAt || '') || 0;
+    return tb - ta;
+  });
+
+  return { packages: list, receptions, apiWarning };
 }
