@@ -3,18 +3,20 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, ArrowLeft, CheckCircle2, AlertCircle, Send } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle2, AlertCircle, Send, UserPlus } from 'lucide-react';
 
 export default function PortalActivarPage() {
   const [identifier, setIdentifier] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notFoundClient, setNotFoundClient] = useState(false);
   const [sentMessage, setSentMessage] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setNotFoundClient(false);
     setSentMessage('');
 
     try {
@@ -26,6 +28,9 @@ export default function PortalActivarPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setSentMessage(data.message);
+      } else if (data.notFound) {
+        setNotFoundClient(true);
+        setError(data.error || 'No reconocemos este correo como cliente registrado.');
       } else {
         setError(data.error || 'No se pudo procesar tu solicitud.');
       }
@@ -92,16 +97,34 @@ export default function PortalActivarPage() {
                       value={identifier}
                       onChange={e => setIdentifier(e.target.value)}
                       placeholder="tucorreo@ejemplo.com o JRS-1001"
-                      className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+                      className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
                     />
                   </div>
                 </div>
 
-                {error && (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-800 font-medium">
-                    <AlertCircle size={15} className="text-[#EF4444] shrink-0 mt-0.5" />
-                    <span>{error}</span>
+                {notFoundClient ? (
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-3">
+                    <div className="flex items-start gap-2 text-xs text-amber-950 font-medium">
+                      <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        No reconocemos este correo como cliente registrado en JRS Cargo. Crea tu usuario y contraseña para abrir tu cuenta ahora mismo.
+                      </span>
+                    </div>
+                    <Link
+                      href="/portal/registro"
+                      className="w-full h-10 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <UserPlus size={14} className="text-[#FACC15]" />
+                      <span>Crear cuenta con usuario y contraseña →</span>
+                    </Link>
                   </div>
+                ) : (
+                  error && (
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-800 font-medium">
+                      <AlertCircle size={15} className="text-[#EF4444] shrink-0 mt-0.5" />
+                      <span>{error}</span>
+                    </div>
+                  )
                 )}
 
                 <button

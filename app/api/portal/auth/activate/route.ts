@@ -49,6 +49,17 @@ export async function POST(request: Request) {
 
     const client = await findClientInDirectory(identifier);
     if (!client || !client.email) {
+      if (purpose === 'activate') {
+        return NextResponse.json(
+          {
+            success: false,
+            notFound: true,
+            error:
+              'No reconocemos este correo como cliente registrado de JRS Cargo. Por favor crea tu cuenta con usuario y contraseña.',
+          },
+          { status: 404 }
+        );
+      }
       return genericOkResponse;
     }
 
@@ -88,6 +99,14 @@ export async function POST(request: Request) {
       purpose,
       resetUrl,
     });
+
+    if (purpose === 'activate') {
+      return NextResponse.json({
+        success: true,
+        message:
+          '¡Cliente verificado! Te enviamos un enlace seguro a tu correo registrado (válido por 30 minutos) para que crees tu contraseña e ingreses al portal.',
+      });
+    }
 
     return genericOkResponse;
   } catch (err) {
