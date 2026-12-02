@@ -12,6 +12,7 @@ const PUBLIC_API_ROUTES = [
   '/api/contact',
   '/api/chat',
   '/api/tracking',
+  '/api/tracking-public',
   '/api/monitor',
   '/api/monitor/quotes',
   '/api/estado-cuenta',

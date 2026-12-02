@@ -57,7 +57,7 @@ export default function TrackingSearch() {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/tracking?number=${encodeURIComponent(trackingNumber.trim())}`, {
+      const response = await fetch(`/api/tracking-public?number=${encodeURIComponent(trackingNumber.trim())}`, {
         cache: 'no-store'
       });
       const data = await response.json();
