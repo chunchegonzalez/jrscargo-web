@@ -219,8 +219,8 @@ export default function Header() {
               <ChristmasBrandLogo
                 className={`w-auto transition-all duration-500 ease-out ${
                   isScrolled && !isMobileMenuOpen
-                    ? 'h-8 sm:h-9 lg:h-[44px]'
-                    : 'h-10 sm:h-11 lg:h-[52px]'
+                    ? 'h-[20px] sm:h-[22px] lg:h-[23px]'
+                    : 'h-[24px] sm:h-[27px] lg:h-[28px]'
                 }`}
               />
             ) : (

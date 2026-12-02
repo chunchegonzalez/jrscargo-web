@@ -598,7 +598,7 @@ export default function Hero() {
                       </>
                     )}
                     {showChristmas ? (
-                      <ChristmasBrandLogo className="w-[88%] h-auto transition-transform duration-700 hover:scale-110" />
+                      <ChristmasBrandLogo className="w-[78%] h-auto transition-transform duration-700 hover:scale-110" />
                     ) : (
                       <Image
                         src="/logo.png"

@@ -66,7 +66,7 @@ function needlesAlong(p0: Pt, p1: Pt, p2: Pt, count: number, baseLen: number, ke
  * Área útil del PNG original (819x1024): x 38..781, y 279..675.
  */
 export function ChristmasBrandLogo({
-  className = 'h-12 w-auto',
+  className = 'h-7 w-auto',
 }: {
   className?: string;
   priority?: boolean;
