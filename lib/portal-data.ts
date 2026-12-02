@@ -461,30 +461,31 @@ function editDistance(a: string, b: string): number {
   return dp[m][n];
 }
 
+function isAdjacentTransposition(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length < 4) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (i >= a.length - 1) return false;
+  return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+}
+
+// Coincidencia ESTRICTA de nombres: solo se toleran errores tipográficos muy claros
+// (letras intercambiadas o equivalencias de sonido). Nombres distintos como
+// "Mario" y "Marco" NUNCA deben considerarse el mismo cliente.
 function tokensFuzzyMatch(a: string, b: string): boolean {
   if (a === b) return true;
   if (a.length < 3 || b.length < 3) return false;
 
-  // Prevent mixing opposite-gender names like mario vs maria
-  if (
-    a.length === b.length &&
-    a.slice(0, -1) === b.slice(0, -1) &&
-    ((a.endsWith('a') && b.endsWith('o')) || (a.endsWith('o') && b.endsWith('a')))
-  ) {
-    return false;
-  }
-
   const pa = phoneticEs(a);
   const pb = phoneticEs(b);
   if (pa === pb) return true;
+  if (isAdjacentTransposition(a, b) || isAdjacentTransposition(pa, pb)) return true;
 
-  // Require matching first letter (after phonetic normalization) to prevent false positives
-  if (pa[0] !== pb[0]) return false;
-
-  const maxLen = Math.max(pa.length, pb.length);
-  const dist = editDistance(pa, pb);
-  if (maxLen <= 6) return dist <= 1;
-  return dist <= 2;
+  // Un solo carácter de diferencia únicamente en palabras largas (8+ letras, ej. apellidos largos)
+  if (pa.length >= 8 && pb.length >= 8 && pa[0] === pb[0] && editDistance(pa, pb) <= 1) {
+    return true;
+  }
+  return false;
 }
 
 function listHasFuzzyToken(list: string[], target: string): boolean {
@@ -516,7 +517,11 @@ export function matchesClientOwner(
   }
 
   // 2. All package name tokens (at least 2, e.g. "josw gonslez") fuzzy-appear in client's full name
-  if (pkgTokens.length >= 2 && pkgTokens.every(t => listHasFuzzyToken(clientTokens, t))) {
+  if (
+    pkgTokens.length >= 2 &&
+    listHasFuzzyToken(pkgTokens, clientTokens[0]) &&
+    pkgTokens.every(t => listHasFuzzyToken(clientTokens, t))
+  ) {
     return true;
   }
 
