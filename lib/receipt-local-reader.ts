@@ -274,11 +274,15 @@ function inferCategoryFromText(text: string): string {
 function detectCurrencyInText(line: string): { currency?: 'USD' | 'CRC'; hasBoth: boolean } {
   const upper = line.toUpperCase();
   const hasCRC =
-    /\b(CRC|COLONES|COLON)\b/.test(upper) ||
-    /[₡¢]/.test(line);
+    /\b(CRC|COLONES|COLON|CRC\s*₡)\b/.test(upper) ||
+    /[₡¢]/.test(line) ||
+    /\bC\s*R\s*C\b/.test(upper) ||
+    /(?:^|[\s:])[CÇ&](?=\s?\d{1,3}[.,\s]\d{3})/.test(line);
   const hasUSD =
-    /\b(USD|DOLARES|DÓLARES|DOLLARS|US\$)\b/.test(upper) ||
-    /(?:^|[^\w])\$(?=\s*\d)/.test(line);
+    /\b(USD|US\s*D|DOLARES|DÓLARES|DOLLARS|DOLAR|DÓLAR|US\$|U\$S|U\$)\b/.test(upper) ||
+    /US\s*\$/i.test(line) ||
+    /(?:^|[^\w])\$\s*\d/.test(line) ||
+    /\d\s*\$(?:\s|$)/.test(line);
 
   if (hasCRC && hasUSD) {
     return { currency: undefined, hasBoth: true };
@@ -288,21 +292,97 @@ function detectCurrencyInText(line: string): { currency?: 'USD' | 'CRC'; hasBoth
   return { currency: undefined, hasBoth: false };
 }
 
+/** Moneda declarada explícitamente con etiqueta, ej. "Moneda: USD", "Currency: CRC" */
+function detectLabeledCurrency(text: string): 'USD' | 'CRC' | undefined {
+  const m = text.match(
+    /(?:MONEDA|CURRENCY|DIVISA|CODIGO\s*MONEDA|CÓDIGO\s*MONEDA)\s*[:=\-]?\s*(USD|CRC|COLONES|DOLARES|DÓLARES|DOLLARS|US\s*DOLLARS?)/i
+  );
+  if (!m) return undefined;
+  const v = m[1].toUpperCase();
+  return v.startsWith('CRC') || v.startsWith('COLON') ? 'CRC' : 'USD';
+}
+
+const MONTHS_MAP: Record<string, string> = {
+  ene: '01', enero: '01', jan: '01', january: '01',
+  feb: '02', febrero: '02', february: '02',
+  mar: '03', marzo: '03', march: '03',
+  abr: '04', abril: '04', apr: '04', april: '04',
+  may: '05', mayo: '05',
+  jun: '06', junio: '06', june: '06',
+  jul: '07', julio: '07', july: '07',
+  ago: '08', agosto: '08', aug: '08', august: '08',
+  set: '09', sep: '09', sept: '09', septiembre: '09', setiembre: '09', september: '09',
+  oct: '10', octubre: '10', october: '10',
+  nov: '11', noviembre: '11', november: '11',
+  dic: '12', diciembre: '12', dec: '12', december: '12',
+};
+
+function isValidYmd(y: number, m: number, d: number): boolean {
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function normalizeYear(raw: string): number {
+  const n = Number(raw);
+  if (raw.length === 2) return 2000 + n;
+  return n;
+}
+
+function findDatesInText(text: string): string[] {
+  const found: string[] = [];
+  const push = (y: number, m: number, d: number) => {
+    if (isValidYmd(y, m, d)) {
+      found.push(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+    }
+  };
+  let m: RegExpExecArray | null;
+
+  // YYYY-MM-DD / YYYY/MM/DD (con posible hora T..)
+  const iso = /\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/g;
+  while ((m = iso.exec(text)) !== null) push(Number(m[1]), Number(m[2]), Number(m[3]));
+
+  // DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, DD/MM/YY (formato Costa Rica: día primero)
+  const dmy = /\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2}|\d{2})(?![\d])/g;
+  while ((m = dmy.exec(text)) !== null) {
+    const y = normalizeYear(m[3]);
+    let d = Number(m[1]);
+    let mo = Number(m[2]);
+    if (!isValidYmd(y, mo, d) && isValidYmd(y, d, mo)) {
+      const tmp = d; d = mo; mo = tmp;
+    }
+    push(y, mo, d);
+  }
+
+  // "15 de noviembre de 2026", "15 nov 2026", "15-Nov-2026"
+  const dMonY = /\b(\d{1,2})\s*(?:de\s+)?[-/ ]?\s*([A-Za-zÁÉÍÓÚáéíóú]{3,10})\.?,?\s*(?:de\s+|del\s+)?[-/ ]?\s*(20\d{2}|\d{2})(?![\d])/gi;
+  while ((m = dMonY.exec(text)) !== null) {
+    const mon = MONTHS_MAP[m[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')];
+    if (mon) push(normalizeYear(m[3]), Number(mon), Number(m[1]));
+  }
+
+  // "Nov 15, 2026"
+  const monDY = /\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d{2})\b/g;
+  while ((m = monDY.exec(text)) !== null) {
+    const mon = MONTHS_MAP[m[1].toLowerCase()];
+    if (mon) push(Number(m[3]), Number(mon), Number(m[2]));
+  }
+
+  return found;
+}
+
 function extractDateFromText(text: string): string | undefined {
-  // 1. YYYY-MM-DD
-  const isoMatch = text.match(/\b(20\d{2})[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12]\d|3[01])\b/);
-  if (isoMatch) {
-    return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const lines = text.split(/\r?\n/);
+  // 1. Fechas en líneas etiquetadas (Fecha, Fecha emisión, Date, Emitido)
+  for (let i = 0; i < lines.length; i++) {
+    if (/\b(FECHA|DATE|EMISI[ÓO]N|EMITID[OA]|FECHA\s+Y\s+HORA)\b/i.test(lines[i]) && !/VENCIMIENTO|VENCE|DUE/i.test(lines[i])) {
+      const dates = findDatesInText(`${lines[i]} ${lines[i + 1] || ''}`);
+      if (dates.length > 0) return dates[0];
+    }
   }
-  // 2. DD/MM/YYYY o DD-MM-YYYY
-  const dmyMatch = text.match(/\b(0?[1-9]|[12]\d|3[01])[-/](0?[1-9]|1[0-2])[-/](20\d{2})\b/);
-  if (dmyMatch) {
-    const dd = String(dmyMatch[1]).padStart(2, '0');
-    const mm = String(dmyMatch[2]).padStart(2, '0');
-    const yyyy = dmyMatch[3];
-    return `${yyyy}-${mm}-${dd}`;
-  }
-  return undefined;
+  // 2. Primera fecha válida del documento
+  const all = findDatesInText(text);
+  return all.length > 0 ? all[0] : undefined;
 }
 
 function extractDocumentNumberFromText(text: string): string {
@@ -323,17 +403,38 @@ function extractDocumentNumberFromText(text: string): string {
 }
 
 function extractProviderFromText(lines: string[]): string {
-  const skipRegex =
-    /^(FACTURA|TIQUETE|COMPROBANTE|RECIBO|FECHA|CLIENTE|CEDULA|CÉDULA|TELEFONO|TELÉFONO|DIRECCION|DIRECCIÓN|CORREO|EMAIL|CLAVE|CONSECUTIVO|DETALLE|CANTIDAD|DESCRIPCION|SUBTOTAL|IMPUESTO|IVA|TOTAL|MONTO|PAGADO|BANCO|SINPE|TRANSFERENCIA|\d+[\s.,/-]*\d*)$/i;
+  const cleanName = (v: string) =>
+    v
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s:.\-–|]+|[\s:.\-–|]+$/g, '')
+      .trim();
 
-  for (const rawLine of lines.slice(0, 12)) {
-    const clean = rawLine.replace(/\s+/g, ' ').trim();
+  // 1. Etiquetas explícitas: Emisor, Proveedor, Razón social, Nombre comercial, Vendedor, Comercio
+  const labelRegex =
+    /^(?:EMISOR|PROVEEDOR|RAZ[ÓO]N\s+SOCIAL|NOMBRE\s+COMERCIAL|NOMBRE\s+DEL\s+EMISOR|VENDEDOR|COMERCIO|ESTABLECIMIENTO|MERCHANT|SOLD\s+BY|FROM|BENEFICIARIO)\s*[:\-]\s*(.+)$/i;
+  for (let i = 0; i < Math.min(lines.length, 60); i++) {
+    const m = lines[i].match(labelRegex);
+    if (m) {
+      const val = cleanName(m[1]);
+      if (val.length >= 3 && val.length <= 70 && /[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(val)) return val;
+    }
+  }
+
+  // 2. Primeras líneas del encabezado que parezcan nombre de empresa
+  const skipRegex =
+    /^(FACTURA|TIQUETE|TICKET|COMPROBANTE|RECIBO|FECHA|CLIENTE|CEDULA|CÉDULA|TELEFONO|TELÉFONO|TEL|DIRECCION|DIRECCIÓN|CORREO|EMAIL|CLAVE|CONSECUTIVO|DETALLE|CANTIDAD|DESCRIPCION|DESCRIPCIÓN|SUBTOTAL|IMPUESTO|IVA|TOTAL|MONTO|PAGADO|BANCO|SINPE|TRANSFERENCIA|MONEDA|ORIGINAL|COPIA|PAGINA|PÁGINA|HACIENDA|ELECTR[ÓO]NICA|FACTURA ELECTR[ÓO]NICA|TIQUETE ELECTR[ÓO]NICO)\b/i;
+  const noiseRegex =
+    /(@|https?:|www\.|\.com|\.cr\b|C[ÉE]DULA|CED\.?\s*JUR|N[°ºo.]\s*\d|\d{3,}[-\s]\d{3,}|\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\bTEL\b|\+506|\bPBX\b|FACTURA|TIQUETE|COMPROBANTE|CLAVE|CONSECUTIVO|SUCURSAL|CAJA\b|CAJERO|ORDEN)/i;
+
+  for (const rawLine of lines.slice(0, 15)) {
+    const clean = cleanName(rawLine);
     if (clean.length < 3 || clean.length > 65) continue;
     if (skipRegex.test(clean)) continue;
-    if (/^\d+$/.test(clean.replace(/[\s-]/g, ''))) continue;
-    if (/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(clean)) {
-      return clean;
-    }
+    if (noiseRegex.test(clean)) continue;
+    if (/^[\d\s.,:/$₡-]+$/.test(clean)) continue;
+    const letters = (clean.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length;
+    if (letters < 3 || letters / clean.length < 0.5) continue;
+    return clean;
   }
   return '';
 }
@@ -434,12 +535,22 @@ export function parseReceiptText(
   const topPriorityCandidates = candidates.filter(c => best && c.priority === best.priority);
   const distinctTopValues = Array.from(new Set(topPriorityCandidates.map(c => c.value)));
 
-  let resolvedCurrency: 'USD' | 'CRC' = best?.currencyHint || globalCurr.currency || 'CRC';
-  let currencyAmbiguous = !best?.currencyHint && (!globalCurr.currency || globalCurr.hasBoth);
+  const labeledCurrency = detectLabeledCurrency(rawText);
+  // Conteo global de símbolos para desempatar documentos con ambas monedas (ej. tipo de cambio)
+  const crcSymbols = (rawText.match(/[₡¢]|\bCRC\b|COLONES/gi) || []).length;
+  const usdSymbols = (rawText.match(/US\s*\$|\bUSD\b|D[ÓO]LARES|\$\s*\d/gi) || []).length;
+  const symbolMajority: 'USD' | 'CRC' | undefined =
+    crcSymbols > usdSymbols ? 'CRC' : usdSymbols > crcSymbols ? 'USD' : undefined;
+
+  let resolvedCurrency: 'USD' | 'CRC' =
+    best?.currencyHint || labeledCurrency || symbolMajority || globalCurr.currency || 'CRC';
+  let currencyAmbiguous =
+    !best?.currencyHint && !labeledCurrency && !symbolMajority && (!globalCurr.currency || globalCurr.hasBoth);
 
   // Heurística adicional para Costa Rica: montos mayores a 15,000 sin símbolo casi siempre son CRC
   if (currencyAmbiguous && best && best.value >= 15000) {
     resolvedCurrency = 'CRC';
+    currencyAmbiguous = false;
   }
 
   const amountAmbiguous =

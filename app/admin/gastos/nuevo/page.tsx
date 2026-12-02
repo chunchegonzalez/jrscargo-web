@@ -98,7 +98,7 @@ function resizeRasterImage(file: File): Promise<string> {
         let width = img.width;
         let height = img.height;
 
-        const MAX_SIZE = 1200;
+        const MAX_SIZE = 2200;
         if (width > height) {
           if (width > MAX_SIZE) {
             height = Math.round((height * MAX_SIZE) / width);
@@ -119,7 +119,7 @@ function resizeRasterImage(file: File): Promise<string> {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', 0.9));
       } catch (err) {
         reject(err);
       } finally {
