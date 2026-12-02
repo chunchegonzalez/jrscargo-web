@@ -6,7 +6,7 @@ import { AlertCircle, MessageCircle, RefreshCw } from 'lucide-react';
 
 export type NameState = 'pending' | 'ready' | 'unavailable';
 
-const MIN_VISIBLE_MS = 700;
+const MIN_VISIBLE_MS = 150;
 
 function BrandLogo({ className = '' }: { className?: string }) {
   // logo.png tiene márgenes amplios: se recorta el área visible con object-cover para mostrarlo grande y nítido.
@@ -89,13 +89,13 @@ export function StatementLoader({ name, nameState, milestone, ready, fading, onC
       const canFinish = readyRef.current && now - startRef.current >= MIN_VISIBLE_MS;
 
       if (canFinish) {
-        d = Math.min(100, d + Math.max(30 * dt, (100 - d) * 5 * dt));
+        d = Math.min(100, d + Math.max(85 * dt, (100 - d) * 14 * dt));
       } else {
         const cap = Math.min(97, creepCeiling(m));
         if (d < m) {
-          d = Math.min(m, d + Math.max(12 * dt, (m - d) * 7 * dt));
+          d = Math.min(m, d + Math.max(24 * dt, (m - d) * 10 * dt));
         } else if (d < cap) {
-          d = Math.min(cap, d + (cap - d) * 0.32 * dt);
+          d = Math.min(cap, d + (cap - d) * 0.45 * dt);
         }
         d = Math.min(d, 99);
       }

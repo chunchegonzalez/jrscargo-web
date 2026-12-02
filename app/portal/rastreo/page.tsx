@@ -21,6 +21,39 @@ import {
   ArrowRight,
   UserPlus,
 } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+
+function translateTrackingText(text: string | undefined, isEn: boolean): string {
+  if (!text) return '';
+  if (!isEn) return text;
+  const map: Record<string, string> = {
+    'En tránsito hacia Costa Rica': 'In transit to Costa Rica',
+    'El paquete salió de la bodega de origen y viaja hacia Costa Rica.':
+      'The package departed the origin warehouse and is on its way to Costa Rica.',
+    'Paquete recibido y procesado en Bodega Miami': 'Package received and processed at Miami Warehouse',
+    'Recibido, pesado y procesado en nuestro centro de distribución en Miami.':
+      'Received, weighed, and processed at our Miami distribution center.',
+    'Paquete recibido y procesado en Bodega Madrid': 'Package received and processed at Madrid Warehouse',
+    'Recibido, pesado y procesado en nuestro centro de distribución en Madrid.':
+      'Received, weighed, and processed at our Madrid distribution center.',
+    'Paquete recibido y procesado en Bodega de China': 'Package received and processed at China Warehouse',
+    'Recibido, pesado y procesado en nuestro centro de distribución en China.':
+      'Received, weighed, and processed at our China distribution center.',
+    'En Bodega Miami': 'At Miami Warehouse',
+    'Recibido en Bodega Miami': 'At Miami Warehouse',
+    'En Bodega Madrid': 'At Madrid Warehouse',
+    'En Bodega de China': 'At China Warehouse',
+    'Paquete en Bodega Central': 'At CR Central Warehouse',
+    'Disponible en Bodega Central': 'At CR Central Warehouse',
+    'Recibido en nuestra bodega central en Costa Rica, listo para entrega o despacho.':
+      'Received at our central warehouse in Costa Rica, ready for pickup or delivery.',
+    'Paquete Entregado': 'Delivered',
+    'Entregado': 'Delivered',
+    'Paquete entregado satisfactoriamente al cliente.': 'Package successfully delivered to the client.',
+    'Registrado': 'Registered',
+  };
+  return map[text.trim()] || text;
+}
 
 interface PackagePhoto {
   id: number | string;
@@ -68,6 +101,8 @@ function computeActiveStep(statusLabel: string, timeline: TimelineEvent[]): numb
 }
 
 export default function PortalRastreoPage() {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [trackingNumber, setTrackingNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<TrackingData | null>(null);
@@ -217,13 +252,19 @@ export default function PortalRastreoPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setClaimStatus('mine');
-        setClaimMessage(data.message || '¡Paquete asignado a tu cuenta!');
+        setClaimMessage(
+          data.message || (isEn ? 'Package assigned to your account!' : '¡Paquete asignado a tu cuenta!')
+        );
       } else {
-        setClaimMessage(data.error || 'No se pudo asignar el paquete.');
+        setClaimMessage(
+          data.error || (isEn ? 'Could not assign the package.' : 'No se pudo asignar el paquete.')
+        );
         if (res.status === 409) setClaimStatus('assigned_other');
       }
     } catch {
-      setClaimMessage('Error de conexión al asignar el paquete.');
+      setClaimMessage(
+        isEn ? 'Connection error while assigning the package.' : 'Error de conexión al asignar el paquete.'
+      );
     } finally {
       setClaiming(false);
     }
@@ -256,7 +297,7 @@ export default function PortalRastreoPage() {
     try {
       const d = new Date(isoString);
       if (isNaN(d.getTime())) return isoString;
-      return new Intl.DateTimeFormat('es-CR', {
+      return new Intl.DateTimeFormat(isEn ? 'en-US' : 'es-CR', {
         timeZone: 'America/Costa_Rica',
         day: '2-digit',
         month: 'short',
@@ -302,28 +343,30 @@ export default function PortalRastreoPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FACC15]">
-                Rastreo de Paquetes
+                {isEn ? 'Package Tracking' : 'Rastreo de Paquetes'}
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-emerald-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Tiempo Real
+                {isEn ? 'Real-Time' : 'Tiempo Real'}
               </span>
             </div>
 
             <div className="hidden sm:inline-flex items-center gap-2 text-[11px] font-semibold text-slate-300 bg-white/[0.06] border border-white/10 rounded-full px-3 py-1">
               <span>Miami · Madrid · China</span>
               <ArrowRight size={12} className="text-[#FACC15]" />
-              <span className="text-white">Bodega Central CR</span>
+              <span className="text-white">{isEn ? 'CR Central Warehouse' : 'Bodega Central CR'}</span>
             </div>
           </div>
 
           {/* Título */}
           <div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-              Rastrea tus envíos al instante
+              {isEn ? 'Track your shipments instantly' : 'Rastrea tus envíos al instante'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-              Ingresa o pega tu número de guía internacional para ver el estado en vivo desde bodega de origen hasta nuestra Bodega Central en Costa Rica.
+              {isEn
+                ? 'Enter or paste your international tracking number to see live status from the origin warehouse to our Central Warehouse in Costa Rica.'
+                : 'Ingresa o pega tu número de guía internacional para ver el estado en vivo desde bodega de origen hasta nuestra Bodega Central en Costa Rica.'}
             </p>
           </div>
 
@@ -338,7 +381,7 @@ export default function PortalRastreoPage() {
                 type="text"
                 value={trackingNumber}
                 onChange={e => setTrackingNumber(e.target.value)}
-                placeholder="Ingresa o pega tu número de tracking..."
+                placeholder={isEn ? 'Enter or paste your tracking number...' : 'Ingresa o pega tu número de tracking...'}
                 className="w-full h-12 sm:h-[52px] pl-11 pr-24 rounded-2xl bg-white text-[#0B2737] font-mono font-bold text-sm sm:text-base placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F59E0B] shadow-inner transition-all"
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -347,7 +390,7 @@ export default function PortalRastreoPage() {
                     type="button"
                     onClick={() => setTrackingNumber('')}
                     className="h-8 w-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
-                    title="Limpiar"
+                    title={isEn ? 'Clear' : 'Limpiar'}
                   >
                     <X size={15} />
                   </button>
@@ -356,10 +399,10 @@ export default function PortalRastreoPage() {
                     type="button"
                     onClick={handlePaste}
                     className="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B2737] text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                    title="Pegar número desde el portapapeles"
+                    title={isEn ? 'Paste tracking number from clipboard' : 'Pegar número desde el portapapeles'}
                   >
                     <ClipboardPaste size={13} />
-                    <span>Pegar</span>
+                    <span>{isEn ? 'Paste' : 'Pegar'}</span>
                   </button>
                 )}
               </div>
@@ -373,12 +416,12 @@ export default function PortalRastreoPage() {
               {isLoading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-[#0B2737] border-t-transparent rounded-full animate-spin" />
-                  <span>Buscando...</span>
+                  <span>{isEn ? 'Searching...' : 'Buscando...'}</span>
                 </>
               ) : (
                 <>
                   <Search size={16} strokeWidth={2.5} />
-                  <span>Rastrear ahora</span>
+                  <span>{isEn ? 'Track now' : 'Rastrear ahora'}</span>
                 </>
               )}
             </button>
@@ -389,7 +432,7 @@ export default function PortalRastreoPage() {
             <div className="flex items-center gap-2 flex-wrap pt-0.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-300">
                 <Clock size={12} className="text-[#FACC15]" />
-                Recientes:
+                {isEn ? 'Recent:' : 'Recientes:'}
               </span>
               {recentSearches.map(code => (
                 <div
@@ -407,7 +450,7 @@ export default function PortalRastreoPage() {
                     type="button"
                     onClick={() => removeRecent(code)}
                     className="pr-2 pl-0.5 py-1 text-slate-300 hover:text-white cursor-pointer"
-                    title="Quitar de recientes"
+                    title={isEn ? 'Remove from recent' : 'Quitar de recientes'}
                   >
                     <X size={11} />
                   </button>
@@ -432,29 +475,47 @@ export default function PortalRastreoPage() {
                 </div>
               </div>
 
-              <h3 className="text-xl font-black text-[#0B2737] mb-3">Paquete aún no registrado</h3>
+              <h3 className="text-xl font-black text-[#0B2737] mb-3">
+                {isEn ? 'Package not registered yet' : 'Paquete aún no registrado'}
+              </h3>
               <p className="text-slate-600 text-sm sm:text-base mb-5">
-                El paquete <strong className="font-mono text-[#0B2737]">{result.trackingNumber}</strong> aún no ha llegado a nuestras bodegas o está en proceso de registro.
+                {isEn ? (
+                  <>
+                    Package <strong className="font-mono text-[#0B2737]">{result.trackingNumber}</strong> has not
+                    arrived at our warehouses yet or is currently being processed.
+                  </>
+                ) : (
+                  <>
+                    El paquete <strong className="font-mono text-[#0B2737]">{result.trackingNumber}</strong> aún no ha
+                    llegado a nuestras bodegas o está en proceso de registro.
+                  </>
+                )}
               </p>
 
               <div className="bg-[#0B2737]/5 border border-[#0B2737]/10 rounded-2xl p-3.5 sm:px-5 mb-6 inline-block max-w-md mx-auto">
                 <p className="text-xs sm:text-sm text-[#0B2737] font-semibold flex items-center gap-2.5 text-left">
                   <Calendar size={20} className="shrink-0 text-[#12435E]" />
-                  <span>El registro dura aproximadamente 72h en visualizarse en nuestro sistema.</span>
+                  <span>
+                    {isEn
+                      ? 'Registration takes approximately 72h to appear in our system.'
+                      : 'El registro dura aproximadamente 72h en visualizarse en nuestro sistema.'}
+                  </span>
                 </p>
               </div>
 
               <div>
                 <a
                   href={`https://wa.me/50672601238?text=${encodeURIComponent(
-                    `Hola, me gustaría averiguar sobre mi paquete con tracking: ${result.trackingNumber}`
+                    isEn
+                      ? `Hello, I would like to ask about my package with tracking: ${result.trackingNumber}`
+                      : `Hola, me gustaría averiguar sobre mi paquete con tracking: ${result.trackingNumber}`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors"
                 >
                   <MessageCircle size={18} />
-                  <span>Consultar por WhatsApp</span>
+                  <span>{isEn ? 'Ask via WhatsApp' : 'Consultar por WhatsApp'}</span>
                 </a>
               </div>
             </div>
@@ -475,17 +536,19 @@ export default function PortalRastreoPage() {
                         type="button"
                         onClick={() => handleCopyTracking(pkg.tracking)}
                         className="h-7 w-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                        title="Copiar tracking"
+                        title={isEn ? 'Copy tracking' : 'Copiar tracking'}
                       >
                         {copiedTracking ? <Check size={13} className="text-emerald-300" /> : <Copy size={13} />}
                       </button>
                     </div>
                   </div>
                   <div>
-                    <p className="text-slate-300 text-xs mb-1 uppercase font-semibold">Estado Actual</p>
+                    <p className="text-slate-300 text-xs mb-1 uppercase font-semibold">
+                      {isEn ? 'Current Status' : 'Estado Actual'}
+                    </p>
                     <p className="font-bold flex items-center gap-2 text-base sm:text-lg text-[#FACC15]">
                       <span className="w-2 h-2 rounded-full bg-[#FACC15] animate-pulse shrink-0" />
-                      <span>{pkg.statusLabel || pkg.status || 'Registrado'}</span>
+                      <span>{translateTrackingText(pkg.statusLabel || pkg.status || 'Registrado', isEn)}</span>
                     </p>
                   </div>
                 </div>
@@ -495,7 +558,17 @@ export default function PortalRastreoPage() {
                   <div className="mx-6 mt-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
                     <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
                     <span>
-                      <strong>Paquete anterior al 1 de noviembre de 2026:</strong> La información o el historial de este envío puede estar incompleto en el nuevo portal.
+                      {isEn ? (
+                        <>
+                          <strong>Package prior to November 1, 2026:</strong> Information or history for this shipment
+                          may be incomplete in the new portal.
+                        </>
+                      ) : (
+                        <>
+                          <strong>Paquete anterior al 1 de noviembre de 2026:</strong> La información o el historial de
+                          este envío puede estar incompleto en el nuevo portal.
+                        </>
+                      )}
                     </span>
                   </div>
                 )}
@@ -505,10 +578,20 @@ export default function PortalRastreoPage() {
                   <div className="mx-6 mt-5 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#0B2737]">
-                        ¿Este paquete es tuyo? Aún no tiene cliente asignado
+                        {isEn
+                          ? 'Is this package yours? It has no assigned client yet'
+                          : '¿Este paquete es tuyo? Aún no tiene cliente asignado'}
                       </p>
                       <p className="text-[11px] text-slate-600 mt-0.5">
-                        Asígnalo a tu cuenta para verlo automáticamente en <strong>Mis Paquetes</strong>.
+                        {isEn ? (
+                          <>
+                            Assign it to your account to view it automatically in <strong>My Packages</strong>.
+                          </>
+                        ) : (
+                          <>
+                            Asígnalo a tu cuenta para verlo automáticamente en <strong>Mis Paquetes</strong>.
+                          </>
+                        )}
                       </p>
                     </div>
                     <button
@@ -518,7 +601,15 @@ export default function PortalRastreoPage() {
                       className="h-9 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer shrink-0"
                     >
                       <UserPlus size={14} className="text-[#FACC15]" />
-                      <span>{claiming ? 'Asignando...' : 'Asignar a mi cuenta'}</span>
+                      <span>
+                        {claiming
+                          ? isEn
+                            ? 'Assigning...'
+                            : 'Asignando...'
+                          : isEn
+                          ? 'Assign to my account'
+                          : 'Asignar a mi cuenta'}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -541,10 +632,10 @@ export default function PortalRastreoPage() {
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 relative">
                       {[
-                        { label: 'Bodega Origen', icon: Warehouse },
-                        { label: 'En Tránsito a CR', icon: Plane },
-                        { label: 'Bodega Central', icon: MapPin },
-                        { label: 'Entregado', icon: CheckCircle2 },
+                        { label: isEn ? 'Origin Warehouse' : 'Bodega Origen', icon: Warehouse },
+                        { label: isEn ? 'In Transit to CR' : 'En Tránsito a CR', icon: Plane },
+                        { label: isEn ? 'Central Warehouse' : 'Bodega Central', icon: MapPin },
+                        { label: isEn ? 'Delivered' : 'Entregado', icon: CheckCircle2 },
                       ].map((step, idx) => {
                         const Icon = step.icon;
                         const completed = idx <= activeStep;
@@ -577,16 +668,19 @@ export default function PortalRastreoPage() {
                 </div>
 
                 <div className="p-6 sm:p-8">
-                  <h4 className="text-lg font-black text-[#0B2737] mb-7">Historial de eventos</h4>
+                  <h4 className="text-lg font-black text-[#0B2737] mb-7">
+                    {isEn ? 'Tracking History' : 'Historial de eventos'}
+                  </h4>
                   <div className="relative border-l-2 border-slate-100 ml-4 space-y-6">
                     {result.rawData?.timeline?.map((event, index) => {
                       const isLatest = index === 0;
-                      const displayStatus = event.status;
-                      const displayDesc =
+                      const displayStatus = translateTrackingText(event.status, isEn);
+                      const rawDesc =
                         event.description &&
                         event.description.trim().toLowerCase() !== event.status.trim().toLowerCase()
                           ? event.description
                           : '';
+                      const displayDesc = translateTrackingText(rawDesc, isEn);
 
                       return (
                         <div key={index} className="relative pl-9">
@@ -595,7 +689,7 @@ export default function PortalRastreoPage() {
                               isLatest ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
                             }`}
                           >
-                            {renderIcon(event.icon, displayStatus)}
+                            {renderIcon(event.icon, event.status)}
                           </div>
 
                           <div
@@ -629,20 +723,24 @@ export default function PortalRastreoPage() {
                 <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6">
                   <h4 className="font-bold text-[#0B2737] mb-4 flex items-center gap-2">
                     <Package size={18} className="text-[#EF4444]" />
-                    Detalles del paquete
+                    {isEn ? 'Package Details' : 'Detalles del paquete'}
                   </h4>
 
                   <div className="space-y-4 text-sm">
                     {pkg.consignatario && (
                       <div>
-                        <p className="text-[11px] text-slate-400 uppercase font-semibold">Consignatario</p>
+                        <p className="text-[11px] text-slate-400 uppercase font-semibold">
+                          {isEn ? 'Consignee' : 'Consignatario'}
+                        </p>
                         <p className="font-semibold text-slate-700 mt-0.5">
                           {pkg.consignatario.replace(/jrs\s*cargo/i, '').trim() || pkg.consignatario}
                         </p>
                       </div>
                     )}
                     <div>
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Peso</p>
+                      <p className="text-[11px] text-slate-400 uppercase font-semibold">
+                        {isEn ? 'Weight' : 'Peso'}
+                      </p>
                       <p className="font-semibold text-slate-700 mt-0.5">
                         {(() => {
                           const num = parseFloat(String(pkg.weight));
@@ -659,7 +757,9 @@ export default function PortalRastreoPage() {
                     </div>
                     {pkg.description && (
                       <div>
-                        <p className="text-[11px] text-slate-400 uppercase font-semibold">Descripción</p>
+                        <p className="text-[11px] text-slate-400 uppercase font-semibold">
+                          {isEn ? 'Description' : 'Descripción'}
+                        </p>
                         <p className="font-medium text-slate-700 mt-0.5">{pkg.description}</p>
                       </div>
                     )}
@@ -670,7 +770,7 @@ export default function PortalRastreoPage() {
                   <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6">
                     <h4 className="font-bold text-[#0B2737] mb-4 flex items-center gap-2">
                       <ImageIcon size={18} className="text-[#12435E]" />
-                      Evidencia fotográfica
+                      {isEn ? 'Photo Evidence' : 'Evidencia fotográfica'}
                     </h4>
                     <div className="grid grid-cols-2 gap-3">
                       {photos.map((foto, i) => (

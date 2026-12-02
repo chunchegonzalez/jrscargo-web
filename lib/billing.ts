@@ -351,9 +351,10 @@ export function extractCompanyAndClient(
     tenant.includes('TRINITY') ||
     /\bBOX\b/i.test(tenant) ||
     code.startsWith('TB-') ||
+    code.startsWith('TBX') ||
     code.startsWith('TRINITY') ||
     code.includes('TRINITY') ||
-    /TRINITY\s*BOX|TRINITYBOX|\bTRINITY\b|\bTB[-\s]*\d+\b|\bBOX\b/i.test(combinedNormalized) ||
+    /TRINITY\s*BOX|TRINITYBOX|\bTRINITY\b|\bTBX[-\s]*\d*\b|\bTB[-\s]*\d+\b|\bBOX\b/i.test(combinedNormalized) ||
     /\bNAYELI\s+(?:DEL\s+CARMEN\s+)?BARQUERO(?:\s+MARIN)?\b/i.test(combinedNormalized);
 
   let company: 'JRS CARGO' | 'ATLANTIC IMPORTS' | 'JR LOGISTICS' | 'TRINITY BOX' = 'JRS CARGO';
@@ -393,10 +394,10 @@ export function extractCompanyAndClient(
     return str
       // Remove full company names (case insensitive)
       .replace(/\b(JRS\s*CARGO(\s*S\.?A\.?)?|ATLANTIC\s*IMPORTS?(\s*S\.?A\.?)?|JR\s*LOGISTICS?(\s*S\.?A\.?)?|TRINITY\s*BOX(\s*S\.?A\.?)?|TRINITYBOX)\b/gi, ' ')
-      .replace(/\b(JRS|ATLANTIC|IMPORTS?|LOGISTICS?|JRL|TRINITY|TRINITY\s*BOX|TRINITYBOX|BOX|TB)\b/gi, ' ')
-      // Remove prefix codes like AT-1947, JR-1020, JRS-1001, TB-101, At--2011
-      .replace(/\b(AT|JR|JRL|JRS|TB)[-_\s]*\d+\b/gi, ' ')
-      .replace(/\b(AT|TB)\b/gi, ' ')
+      .replace(/\b(JRS|ATLANTIC|IMPORTS?|LOGISTICS?|JRL|TRINITY|TRINITY\s*BOX|TRINITYBOX|BOX|TB|TBX)\b/gi, ' ')
+      // Remove prefix codes like AT-1947, JR-1020, JRS-1001, TB-101, TBX0084, At--2011
+      .replace(/\b(AT|JR|JRL|JRS|TB|TBX)[-_\s]*\d+\b/gi, ' ')
+      .replace(/\b(AT|TB|TBX)\b/gi, ' ')
       // Remove locker numbers, hashtags, isolated digits
       .replace(/#\s*\d+/g, ' ')
       .replace(/[-_\s/]+\d+[-_\s/]*/g, ' ')

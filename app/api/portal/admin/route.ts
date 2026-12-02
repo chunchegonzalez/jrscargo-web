@@ -7,12 +7,16 @@ import {
   PortalPackageClaim,
   PortalRetention,
 } from '@/lib/portal-auth';
+import { verifySignedCookie } from '@/lib/auth';
+import { hashPassword } from '@/lib/password';
 import {
+  extractLockerCode,
   getAllPortalPackagesForAdmin,
   loadPortalAccountsState,
   loadPortalOpsState,
   loadPortalPrealerts,
   matchesClientOwner,
+  savePortalAccountsState,
   savePortalOpsState,
   savePortalPrealerts,
 } from '@/lib/portal-data';
@@ -20,20 +24,57 @@ import { getClients } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
+async function isAuthorizedAdminRequest(request: Request): Promise<boolean> {
+  const portalClient = await getPortalClientFromRequest(request);
+  if (portalClient && isPortalAdminSession(portalClient)) {
+    return true;
+  }
+  const cookieHeader = request.headers.get('cookie') || '';
+  const match = cookieHeader.match(/(?:^|;\s*)jrs_admin_auth=([^;]*)/);
+  if (!match) return false;
+  const adminUser = await verifySignedCookie(decodeURIComponent(match[1]));
+  return Boolean(adminUser);
+}
+
 export async function GET(request: Request) {
   try {
-    const client = await getPortalClientFromRequest(request);
-    if (!client) {
-      return NextResponse.json(
-        { success: false, error: 'Sesión requerida.' },
-        { status: 401 }
-      );
-    }
-    if (!isPortalAdminSession(client)) {
+    const authorized = await isAuthorizedAdminRequest(request);
+    if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Acceso restringido a administradores del portal.' },
         { status: 403 }
       );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const mode = searchParams.get('mode') || '';
+
+    // Modo ligero para /admin/clientes: solo devuelve el mapa de estado de acceso al portal por email
+    if (mode === 'accounts_map') {
+      const accountsState = await loadPortalAccountsState();
+      const summaryMap: Record<
+        string,
+        {
+          clientId: string;
+          email: string;
+          portalActive: boolean;
+          activatedAtIso: string | null;
+          lastLoginAtIso: string | null;
+          passwordUpdatedByAdminAtIso: string | null;
+        }
+      > = {};
+      for (const [emailKey, acct] of Object.entries(accountsState.accounts || {})) {
+        if (!acct) continue;
+        summaryMap[emailKey.toLowerCase()] = {
+          clientId: acct.clientId || '',
+          email: acct.email || emailKey,
+          portalActive: Boolean(acct.passwordHash),
+          activatedAtIso: acct.activatedAtIso || null,
+          lastLoginAtIso: acct.lastLoginAtIso || null,
+          passwordUpdatedByAdminAtIso: acct.passwordUpdatedByAdminAtIso || null,
+        };
+      }
+      return NextResponse.json({ success: true, accounts: summaryMap });
     }
 
     const [{ packages, receptions, apiWarning }, prealerts, ops, accountsState, rawClients] = await Promise.all([
@@ -178,6 +219,7 @@ export async function GET(request: Request) {
           portalActive: Boolean(acct?.passwordHash),
           lastLoginAtIso: acct?.lastLoginAtIso || null,
           activatedAtIso: acct?.activatedAtIso || null,
+          passwordUpdatedByAdminAtIso: acct?.passwordUpdatedByAdminAtIso || null,
           createdAt: c.created_at || null,
           packageCount: clientPackages.length,
           claimCount: clientClaims.length,
@@ -212,11 +254,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const client = await getPortalClientFromRequest(request);
-    if (!client) {
-      return NextResponse.json({ success: false, error: 'Sesión requerida.' }, { status: 401 });
-    }
-    if (!isPortalAdminSession(client)) {
+    const authorized = await isAuthorizedAdminRequest(request);
+    if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Acceso restringido a administradores del portal.' },
         { status: 403 }
@@ -225,6 +264,57 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || '').trim();
+
+    if (action === 'admin_set_client_password') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const newPassword = String(body.newPassword || '');
+      const clientId = String(body.clientId || '').trim();
+      const name = String(body.name || 'Cliente').trim();
+      const phone = String(body.phone || '').trim();
+
+      if (!email || !email.includes('@') || email.includes('pendiente@')) {
+        return NextResponse.json(
+          { success: false, error: 'El cliente debe tener un correo electrónico válido.' },
+          { status: 400 }
+        );
+      }
+      if (newPassword.length < 8) {
+        return NextResponse.json(
+          { success: false, error: 'La contraseña debe tener al menos 8 caracteres.' },
+          { status: 400 }
+        );
+      }
+
+      const accountsState = await loadPortalAccountsState();
+      const existing = accountsState.accounts?.[email];
+      const nowIso = new Date().toISOString();
+      const passwordHash = await hashPassword(newPassword);
+
+      accountsState.accounts = accountsState.accounts || {};
+      accountsState.accounts[email] = {
+        clientId: existing?.clientId || clientId || `portal-${Date.now()}`,
+        email,
+        name: existing?.name || name,
+        phone: existing?.phone || (phone || undefined),
+        lockerCode: existing?.lockerCode || extractLockerCode({ id: clientId, name }),
+        role: existing?.role || 'client',
+        passwordHash,
+        activatedAtIso: existing?.activatedAtIso || nowIso,
+        lastLoginAtIso: existing?.lastLoginAtIso,
+        passwordUpdatedByAdminAtIso: nowIso,
+        notifications: existing?.notifications,
+      };
+
+      await savePortalAccountsState(accountsState);
+
+      return NextResponse.json({
+        success: true,
+        email,
+        portalActive: true,
+        passwordUpdatedByAdminAtIso: nowIso,
+        message: `Contraseña actualizada correctamente para ${email}.`,
+      });
+    }
 
     if (action === 'update_prealert_status') {
       const id = String(body.id || '').trim();

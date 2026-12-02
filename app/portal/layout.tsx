@@ -22,6 +22,11 @@ import {
 } from 'lucide-react';
 import { CLIENT_IDLE_TIMEOUT_MS, isPortalAdminSession } from '@/lib/portal-auth';
 import { useLanguage } from '@/context/LanguageContext';
+import {
+  PORTAL_SESSION_CACHE_KEY,
+  PortalClientSessionInfo,
+  PortalSessionProvider,
+} from '@/context/PortalSessionContext';
 
 type PortalClient = {
   clientId: string;
@@ -41,8 +46,28 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const isPublicPage = PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
 
   const [client, setClient] = useState<PortalClient | null>(null);
+  const [loadingSession, setLoadingSession] = useState<boolean>(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [greetingHour, setGreetingHour] = useState<number>(10);
+
+  useEffect(() => {
+    if (isPublicPage) {
+      setLoadingSession(false);
+      return;
+    }
+    try {
+      const cached = sessionStorage.getItem(PORTAL_SESSION_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as PortalClientSessionInfo;
+        if (parsed?.clientId && parsed?.email) {
+          setClient(parsed);
+          setLoadingSession(false);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isPublicPage]);
 
   useEffect(() => {
     const computeHour = () => {
@@ -180,14 +205,31 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           const data = await res.json();
           if (data.authenticated && data.client) {
             setClient(data.client);
+            try {
+              sessionStorage.setItem(PORTAL_SESSION_CACHE_KEY, JSON.stringify(data.client));
+            } catch {
+              // ignore
+            }
           } else {
+            try {
+              sessionStorage.removeItem(PORTAL_SESSION_CACHE_KEY);
+            } catch {
+              // ignore
+            }
             window.location.href = '/portal/login?inactive=1';
           }
         } else if (res.status === 401) {
+          try {
+            sessionStorage.removeItem(PORTAL_SESSION_CACHE_KEY);
+          } catch {
+            // ignore
+          }
           window.location.href = '/portal/login?inactive=1';
         }
       } catch {
         // ignore network glitch
+      } finally {
+        setLoadingSession(false);
       }
     };
 
@@ -240,6 +282,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const handleLogout = async () => {
     try {
       localStorage.removeItem('jrs_portal_last_activity');
+      sessionStorage.removeItem(PORTAL_SESSION_CACHE_KEY);
     } catch {
       // ignore
     }
@@ -249,7 +292,11 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   };
 
   if (isPublicPage) {
-    return <>{children}</>;
+    return (
+      <PortalSessionProvider client={client} setClient={setClient} loadingSession={loadingSession}>
+        {children}
+      </PortalSessionProvider>
+    );
   }
 
   const isAdmin = isPortalAdminSession(client);
@@ -511,7 +558,11 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+          <PortalSessionProvider client={client} setClient={setClient} loadingSession={loadingSession}>
+            {children}
+          </PortalSessionProvider>
+        </main>
       </div>
     </div>
   );

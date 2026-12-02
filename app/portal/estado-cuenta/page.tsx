@@ -1,27 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { FileText, RefreshCw } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { usePortalSession } from '@/context/PortalSessionContext';
 
 export default function PortalEstadoCuentaPage() {
   const { language } = useLanguage();
+  const { client, loadingSession } = usePortalSession();
   const isEn = language === 'en';
-  const [clientId, setClientId] = useState('');
-  const [loading, setLoading] = useState(true);
+  const clientId = client?.clientId ? String(client.clientId) : '';
+  const loading = loadingSession && !clientId;
   const [frameKey, setFrameKey] = useState(0);
-
-  useEffect(() => {
-    fetch('/api/portal/auth/me', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(d => {
-        if (d.authenticated && d.client?.clientId) {
-          setClientId(String(d.client.clientId));
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
 
   if (loading) {
     return (

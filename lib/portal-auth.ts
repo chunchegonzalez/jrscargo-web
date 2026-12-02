@@ -35,6 +35,13 @@ export interface PortalClientSession {
   exp?: number;
 }
 
+export interface PortalNotificationPrefs {
+  enabled: boolean;
+  onInTransit: boolean;
+  onReadyInCr: boolean;
+  updatedAtIso?: string;
+}
+
 export interface PortalClientAccount {
   clientId: string;
   email: string;
@@ -45,6 +52,8 @@ export interface PortalClientAccount {
   passwordHash: string;
   activatedAtIso: string;
   lastLoginAtIso?: string;
+  passwordUpdatedByAdminAtIso?: string;
+  notifications?: PortalNotificationPrefs;
 }
 
 export interface PortalRetention {
@@ -91,6 +100,7 @@ export interface PortalOpsState {
   manifests: PortalManifest[];
   claims?: Record<string, PortalPackageClaim>; // keyed by uppercase trackingNumber
   serviceOverrides?: Record<string, 'Aéreo' | 'Marítimo'>; // assigned manually by portal admin
+  notifiedStages?: Record<string, string[]>; // keyed by uppercase trackingNumber -> notified stage keys
 }
 
 export interface PortalAuthToken {

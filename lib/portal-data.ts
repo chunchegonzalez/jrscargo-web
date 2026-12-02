@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { getClients, getHeaders, getInventory } from './supabase';
-import { parseClientAddress } from './billing';
+import { extractCompanyAndClient, parseClientAddress } from './billing';
 import {
   PORTAL_ACCOUNTS_ROW_ID,
   PORTAL_ADMIN_EMAIL,
@@ -20,6 +20,7 @@ export interface PortalPackageItem {
   trackingNumber: string;
   clientName?: string;
   clientCode?: string;
+  company?: string;
   description: string;
   weight: string;
   weightUnit: string;
@@ -596,6 +597,16 @@ function extractWorldboxStatusText(pkg: Record<string, unknown>): string {
     .join(' ');
 }
 
+function resolvePackageCompany(pkg: Record<string, unknown>, consignee: string): string {
+  const { company } = extractCompanyAndClient(
+    consignee,
+    String(pkg.tenantName || pkg.company || pkg.agency || pkg.empresa || ''),
+    String(pkg.clientCode || ''),
+    String(pkg.clientName || pkg.client_name || '')
+  );
+  return company || 'JRS CARGO';
+}
+
 function classifyPackageStatus(
   localStatus?: string | null,
   wbStatus?: string | null,
@@ -759,6 +770,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       trackingNumber: trk,
       clientName: consignee || String(pkg.clientName || '').trim(),
       clientCode: String(pkg.clientCode || '').trim(),
+      company: resolvePackageCompany(pkg, consignee),
       description: String(pkg.description || 'Paquete internacional').trim(),
       weight: weightVal,
       weightUnit,
@@ -863,12 +875,23 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
       return tb - ta;
     });
 
+  // Notificación en segundo plano (sin bloquear la respuesta) si el cliente tiene alertas activas y el paquete acaba de pasar a Tránsito (últimas 48h)
+  const twoDaysAgoMs = Date.now() - 48 * 60 * 60 * 1000;
+  const recentInTransit = list.filter(pkg => {
+    if (pkg.statusKey !== 'en_transito') return false;
+    const ms = Date.parse(pkg.updatedAt || pkg.processedAt || '');
+    return !Number.isNaN(ms) && ms >= twoDaysAgoMs;
+  });
+  if (recentInTransit.length > 0) {
+    void checkAndNotifyRecentInTransit(recentInTransit, opsState, session).catch(() => {});
+  }
+
   return { packages: list, apiWarning };
 }
 
 export async function loadPortalOpsState(): Promise<PortalOpsState> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  if (!url) return { retentions: [], manifests: [] };
+  if (!url) return { retentions: [], manifests: [], notifiedStages: {} };
 
   try {
     const res = await fetch(
@@ -892,6 +915,10 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
               container.serviceOverrides && typeof container.serviceOverrides === 'object'
                 ? (container.serviceOverrides as PortalOpsState['serviceOverrides'])
                 : {},
+            notifiedStages:
+              container.notifiedStages && typeof container.notifiedStages === 'object'
+                ? (container.notifiedStages as Record<string, string[]>)
+                : {},
           };
         }
       }
@@ -899,7 +926,7 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
   } catch (err) {
     console.error('Error loading portal ops state:', err);
   }
-  return { retentions: [], manifests: [], claims: {}, serviceOverrides: {} };
+  return { retentions: [], manifests: [], claims: {}, serviceOverrides: {}, notifiedStages: {} };
 }
 
 export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
@@ -920,6 +947,7 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
         manifests: (state.manifests || []).slice(0, 200),
         claims: state.claims || {},
         serviceOverrides: state.serviceOverrides || {},
+        notifiedStages: state.notifiedStages || {},
       },
     ],
   };
@@ -1074,6 +1102,7 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
       trackingNumber: trk,
       clientName: consignee || 'Sin cliente',
       clientCode: String(pkg.clientCode || '').trim(),
+      company: resolvePackageCompany(pkg, consignee),
       description: String(pkg.description || 'Paquete internacional').trim(),
       weight: weightVal,
       weightUnit,
@@ -1145,4 +1174,186 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
     });
 
   return { packages: list, receptions: recentReceptions, apiWarning };
+}
+
+async function sendStageNotificationEmail(opts: {
+  to: string;
+  clientName: string;
+  trackingNumber: string;
+  stage: 'en_transito' | 'disponible';
+  description?: string;
+  weight?: string;
+}): Promise<void> {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASSWORD;
+  if (!smtpUser || !smtpPass) return;
+
+  const firstName = (opts.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
+  const isReadyCr = opts.stage === 'disponible';
+  const subjectStage = isReadyCr
+    ? 'Tu paquete llegó a Bodega Central CR'
+    : 'Tu paquete está En tránsito hacia Costa Rica';
+  const headline = isReadyCr
+    ? '¡Tu paquete ya está en Costa Rica!'
+    : 'Tu paquete va en camino a Costa Rica';
+  const bodyCopy = isReadyCr
+    ? 'Te confirmamos que tu paquete fue recibido en nuestra Bodega Central en Costa Rica y se encuentra listo para coordinación de retiro o entrega.'
+    : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
+  const badgeColor = isReadyCr ? '#059669' : '#D97706';
+  const badgeText = isReadyCr ? 'BODEGA CENTRAL CR' : 'EN TRÁNSITO A CR';
+
+  const html = `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
+<body style="margin:0;padding:24px 12px;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#ffffff;border:1px solid #dbe4ee;border-radius:12px;overflow:hidden;">
+    <tr><td align="center" bgcolor="#0B2737" style="padding:18px 24px;background-color:#0B2737;border-bottom:4px solid #F59E0B;">
+      <div style="display:inline-block;background-color:#ffffff;padding:6px 14px;border-radius:8px;">
+        <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="34" style="height:34px;width:auto;display:block;border:0;" />
+      </div>
+    </td></tr>
+    <tr><td style="padding:26px 28px;background-color:#ffffff;">
+      <div style="text-align:center;margin-bottom:14px;">
+        <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:${badgeColor};color:#ffffff;font-size:11px;font-weight:800;letter-spacing:0.08em;">${badgeText}</span>
+      </div>
+      <h1 style="margin:0 0 14px;text-align:center;font-size:21px;font-weight:800;color:#0B2737;">${headline}</h1>
+      <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
+      <p style="margin:0 0 18px;font-size:14px;color:#334155;line-height:1.6;">${bodyCopy}</p>
+      <div style="padding:14px 16px;border-radius:10px;background-color:#f8fafc;border:1px solid #e2e8f0;margin-bottom:20px;">
+        <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Número de Tracking</p>
+        <p style="margin:0 0 8px;font-size:16px;font-weight:800;font-family:monospace;color:#0B2737;">${opts.trackingNumber}</p>
+        ${opts.description ? `<p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Contenido:</strong> ${opts.description}</p>` : ''}
+        ${opts.weight ? `<p style="margin:0;font-size:13px;color:#334155;"><strong>Peso:</strong> ${opts.weight}</p>` : ''}
+      </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td align="center">
+          <a href="https://www.jrscargocr.com/portal/rastreo?number=${encodeURIComponent(opts.trackingNumber)}" target="_blank" style="display:inline-block;padding:12px 26px;background-color:#0B2737;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:8px;">Ver seguimiento en mi Portal &rarr;</a>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:0 28px 20px;background-color:#ffffff;border-bottom:4px solid #F59E0B;">
+      <div style="border-top:1px solid #e2e8f0;padding-top:14px;text-align:center;font-size:11.5px;color:#64748b;">
+        <strong style="color:#0B2737;">JRS CARGO S.A.</strong><br/>San Pablo de Heredia, Costa Rica &middot; +506 7260-1238
+      </div>
+    </td></tr>
+  </table>
+</body></html>`;
+
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+
+  await transporter.sendMail({
+    from: `"JRS Cargo" <${smtpUser}>`,
+    to: opts.to,
+    subject: `${subjectStage} (${opts.trackingNumber}) - JRS Cargo`,
+    text: `Hola, ${firstName}:\n\n${bodyCopy}\n\nTracking: ${opts.trackingNumber}\nVer seguimiento: https://www.jrscargocr.com/portal/rastreo?number=${encodeURIComponent(opts.trackingNumber)}\n\nJRS CARGO S.A.`,
+    html,
+  });
+}
+
+export async function notifyPackageStageIfSubscribed(opts: {
+  trackingNumber: string;
+  rawClientName?: string;
+  rawClientCode?: string;
+  stage: 'en_transito' | 'disponible';
+  description?: string;
+  weight?: string;
+}): Promise<void> {
+  const trk = opts.trackingNumber.trim();
+  if (!trk) return;
+  const trkUpper = trk.toUpperCase();
+
+  const [accountsState, opsState] = await Promise.all([
+    loadPortalAccountsState(),
+    loadPortalOpsState(),
+  ]);
+
+  const notifiedStages = { ...(opsState.notifiedStages || {}) };
+  const already = Array.isArray(notifiedStages[trkUpper]) ? notifiedStages[trkUpper] : [];
+  if (already.includes(opts.stage)) return;
+
+  const claimsMap = opsState.claims || {};
+  const claim = claimsMap[trkUpper];
+
+  const matchedAccounts = Object.values(accountsState.accounts || []).filter(acct => {
+    if (!acct?.email || !acct.notifications?.enabled) return false;
+    if (opts.stage === 'en_transito' && acct.notifications.onInTransit === false) return false;
+    if (opts.stage === 'disponible' && acct.notifications.onReadyInCr === false) return false;
+
+    if (
+      claim &&
+      (claim.clientId === acct.clientId ||
+        claim.clientEmail.toLowerCase() === acct.email.toLowerCase())
+    ) {
+      return true;
+    }
+
+    const pseudo: PortalClientSession = {
+      clientId: acct.clientId,
+      email: acct.email,
+      name: acct.name,
+      lockerCode: acct.lockerCode,
+    };
+    return matchesClientOwner(pseudo, opts.rawClientName, opts.rawClientCode);
+  });
+
+  if (matchedAccounts.length === 0) return;
+
+  // Marcar antes de enviar para evitar duplicados concurrentes
+  notifiedStages[trkUpper] = [...already, opts.stage];
+  opsState.notifiedStages = notifiedStages;
+  await savePortalOpsState(opsState);
+
+  for (const acct of matchedAccounts) {
+    await sendStageNotificationEmail({
+      to: acct.email,
+      clientName: acct.name,
+      trackingNumber: trk,
+      stage: opts.stage,
+      description: opts.description,
+      weight: opts.weight,
+    }).catch(err => console.error('Notification email error:', err));
+  }
+}
+
+async function checkAndNotifyRecentInTransit(
+  items: PortalPackageItem[],
+  opsState: PortalOpsState,
+  session: PortalClientSession
+): Promise<void> {
+  const emailLower = (session.email || '').trim().toLowerCase();
+  if (!emailLower) return;
+
+  const notifiedStages = { ...(opsState.notifiedStages || {}) };
+  const pendingToNotify = items.filter(pkg => {
+    const trkUp = pkg.trackingNumber.toUpperCase();
+    const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+    return !sent.includes('en_transito');
+  });
+
+  if (pendingToNotify.length === 0) return;
+
+  const accountsState = await loadPortalAccountsState();
+  const acct = accountsState.accounts?.[emailLower];
+  if (!acct?.notifications?.enabled || acct.notifications.onInTransit === false) return;
+
+  for (const pkg of pendingToNotify.slice(0, 3)) {
+    const trkUp = pkg.trackingNumber.toUpperCase();
+    const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+    notifiedStages[trkUp] = [...sent, 'en_transito'];
+    opsState.notifiedStages = notifiedStages;
+    await savePortalOpsState(opsState);
+
+    await sendStageNotificationEmail({
+      to: acct.email,
+      clientName: acct.name,
+      trackingNumber: pkg.trackingNumber,
+      stage: 'en_transito',
+      description: pkg.description,
+      weight: pkg.weight ? `${pkg.weight} ${pkg.weightUnit || 'lbs'}`.trim() : undefined,
+    }).catch(() => {});
+  }
 }

@@ -13,20 +13,17 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
+  Bell,
+  Plane,
+  Warehouse,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-
-type PortalClient = {
-  clientId: string;
-  email: string;
-  name: string;
-  lockerCode: string;
-};
+import { usePortalSession } from '@/context/PortalSessionContext';
 
 export default function PortalPerfilPage() {
   const { language } = useLanguage();
+  const { client } = usePortalSession();
   const isEn = language === 'en';
-  const [client, setClient] = useState<PortalClient | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -35,14 +32,69 @@ export default function PortalPerfilPage() {
   const [passError, setPassError] = useState('');
   const [passSuccess, setPassSuccess] = useState('');
 
+  // Notification preferences
+  const [notifEnabled, setNotifEnabled] = useState(false);
+  const [notifInTransit, setNotifInTransit] = useState(true);
+  const [notifReadyCr, setNotifReadyCr] = useState(true);
+  const [loadingNotif, setLoadingNotif] = useState(true);
+  const [savingNotif, setSavingNotif] = useState(false);
+  const [notifMsg, setNotifMsg] = useState('');
+  const [notifError, setNotifError] = useState('');
+
   useEffect(() => {
-    fetch('/api/portal/auth/me', { cache: 'no-store' })
+    fetch('/api/portal/notifications', { cache: 'no-store' })
       .then(r => r.json())
       .then(d => {
-        if (d.authenticated && d.client) setClient(d.client);
+        if (d?.success && d.notifications) {
+          setNotifEnabled(Boolean(d.notifications.enabled));
+          setNotifInTransit(d.notifications.onInTransit !== false);
+          setNotifReadyCr(d.notifications.onReadyInCr !== false);
+        }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingNotif(false));
   }, []);
+
+  const saveNotifications = async (nextEnabled: boolean, nextTransit: boolean, nextReadyCr: boolean) => {
+    setNotifEnabled(nextEnabled);
+    setNotifInTransit(nextTransit);
+    setNotifReadyCr(nextReadyCr);
+    setSavingNotif(true);
+    setNotifMsg('');
+    setNotifError('');
+    try {
+      const res = await fetch('/api/portal/notifications', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: nextEnabled,
+          onInTransit: nextTransit,
+          onReadyInCr: nextReadyCr,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setNotifMsg(
+          nextEnabled
+            ? isEn
+              ? 'Email notifications enabled and saved.'
+              : 'Notificaciones por correo activadas y guardadas.'
+            : isEn
+            ? 'Email notifications paused.'
+            : 'Notificaciones por correo desactivadas.'
+        );
+      } else {
+        setNotifError(
+          data.error ||
+            (isEn ? 'Could not save preferences.' : 'No se pudieron guardar las preferencias.')
+        );
+      }
+    } catch {
+      setNotifError(isEn ? 'Connection error.' : 'Error de conexión.');
+    } finally {
+      setSavingNotif(false);
+    }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,6 +285,129 @@ export default function PortalPerfilPage() {
               </Link>
             </div>
           </form>
+        </div>
+
+        {/* Notificaciones de paquetes por estado */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#0B2737] flex items-center gap-2">
+                <Bell size={16} className="text-[#F59E0B]" />
+                {isEn ? 'Package Notifications' : 'Notificaciones de paquetes'}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {isEn
+                  ? 'Receive an automatic email alert when your package updates status.'
+                  : 'Recibe alertas automáticas en tu correo cuando un paquete cambie de estado.'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notifEnabled}
+              disabled={loadingNotif || savingNotif}
+              onClick={() => saveNotifications(!notifEnabled, notifInTransit, notifReadyCr)}
+              className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer disabled:opacity-60 self-start sm:self-center ${
+                notifEnabled
+                  ? 'bg-[#0B2737] text-white border-[#0B2737]'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <span>
+                {notifEnabled
+                  ? isEn
+                    ? 'Notifications enabled'
+                    : 'Notificaciones activas'
+                  : isEn
+                  ? 'Enable notifications'
+                  : 'Activar notificaciones'}
+              </span>
+              <span
+                className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                  notifEnabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+                }`}
+              >
+                <span className="w-4 h-4 rounded-full bg-white shadow-sm block" />
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label
+              className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-colors ${
+                notifEnabled && notifInTransit
+                  ? 'bg-amber-50/70 border-amber-200'
+                  : 'bg-slate-50/80 border-slate-200/80'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={notifInTransit}
+                disabled={loadingNotif || savingNotif}
+                onChange={e => saveNotifications(notifEnabled || e.target.checked, e.target.checked, notifReadyCr)}
+                className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E] shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
+                  <Plane size={13} className="text-amber-600 shrink-0" />
+                  <span>{isEn ? 'In transit to Costa Rica' : 'En tránsito hacia Costa Rica'}</span>
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {isEn
+                    ? 'Notify me when my package departs from the origin warehouse.'
+                    : 'Avísame cuando mi paquete salga de bodega de origen hacia Costa Rica.'}
+                </p>
+              </div>
+            </label>
+
+            <label
+              className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-colors ${
+                notifEnabled && notifReadyCr
+                  ? 'bg-emerald-50/70 border-emerald-200'
+                  : 'bg-slate-50/80 border-slate-200/80'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={notifReadyCr}
+                disabled={loadingNotif || savingNotif}
+                onChange={e => saveNotifications(notifEnabled || e.target.checked, notifInTransit, e.target.checked)}
+                className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E] shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
+                  <Warehouse size={13} className="text-emerald-600 shrink-0" />
+                  <span>{isEn ? 'Arrived at CR Central Warehouse' : 'Llegó a Bodega Central en Costa Rica'}</span>
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {isEn
+                    ? 'Notify me immediately when scanned at the warehouse in Costa Rica.'
+                    : 'Avísame de inmediato cuando mi paquete ingrese a nuestra bodega en Costa Rica.'}
+                </p>
+              </div>
+            </label>
+          </div>
+
+          {client?.email && (
+            <p className="text-[11px] text-slate-400">
+              {isEn ? 'Alerts will be sent to:' : 'Las alertas se enviarán a:'}{' '}
+              <strong className="text-slate-600">{client.email}</strong>
+            </p>
+          )}
+
+          {notifMsg && (
+            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-2">
+              <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+              <span>{notifMsg}</span>
+            </div>
+          )}
+          {notifError && (
+            <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium flex items-center gap-2">
+              <AlertCircle size={14} className="text-[#EF4444] shrink-0" />
+              <span>{notifError}</span>
+            </div>
+          )}
         </div>
 
         {/* Soporte JRS Cargo */}

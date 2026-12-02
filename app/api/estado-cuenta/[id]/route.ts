@@ -42,11 +42,23 @@ export async function GET(
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
     const headers = getHeaders();
 
-    // 1. Fetch Client basic info
-    const resClient = await fetch(`${url}/rest/v1/clients?id=eq.${encodeURIComponent(clientId)}&select=id,name,email,phone,address`, {
-      headers,
-      cache: 'no-store'
-    });
+    // 1. Fetch Client, Invoices, Payments, Exchange Rate, and Inventory in ONE parallel wave
+    const [resClient, resInvoices, paymentsData, exchangeRate, resInventory] = await Promise.all([
+      fetch(`${url}/rest/v1/clients?id=eq.${encodeURIComponent(clientId)}&select=id,name,email,phone,address`, {
+        headers,
+        cache: 'no-store'
+      }),
+      fetch(`${url}/rest/v1/invoices?client_id=eq.${encodeURIComponent(clientId)}&select=id,invoice_number,issue_date,total,status,client_id,currency,exchange_rate,created_at,notes&order=issue_date.desc,created_at.desc`, {
+        headers,
+        cache: 'no-store'
+      }),
+      getClientPayments(clientId).catch(() => []),
+      getStoredExchangeRate().catch(() => 500),
+      fetch(`${url}/rest/v1/local_inventory?status=neq.Eliminado&select=id,client,status,weight,company,created_at&order=created_at.desc`, {
+        headers,
+        cache: 'no-store'
+      }).catch(() => null)
+    ]);
 
     if (!resClient.ok) {
       return NextResponse.json({ success: false, error: 'Error al consultar cliente' }, { status: 500 });
@@ -58,47 +70,36 @@ export async function GET(
     }
     const client = clients[0];
 
-    // 2. Fetch Invoices, Invoice Payments, Payments, and Exchange Rate in parallel
-    const [resInvoices, resInvoicePayments, paymentsData, exchangeRate, resInventory] = await Promise.all([
-      fetch(`${url}/rest/v1/invoices?client_id=eq.${encodeURIComponent(clientId)}&select=id,invoice_number,issue_date,total,status,client_id,currency,exchange_rate,created_at,notes&order=issue_date.desc,created_at.desc`, {
-        headers,
-        cache: 'no-store'
-      }),
-      fetch(`${url}/rest/v1/invoice_payments?select=invoice_id,amount_applied`, {
-        headers,
-        cache: 'no-store'
-      }).catch(() => null),
-      getClientPayments(clientId).catch(() => []),
-      getStoredExchangeRate().catch(() => 500),
-      fetch(`${url}/rest/v1/local_inventory?select=id,client,status,weight,company,created_at&order=created_at.desc`, {
-        headers,
-        cache: 'no-store'
-      }).catch(() => null)
-    ]);
-
     const invoicesRaw: Record<string, unknown>[] = resInvoices.ok ? await resInvoices.json() : [];
-    const invoicePaymentsRaw: Record<string, unknown>[] = resInvoicePayments && resInvoicePayments.ok ? await resInvoicePayments.json() : [];
     const paymentsRaw: Record<string, unknown>[] = Array.isArray(paymentsData) ? paymentsData : [];
     const localInventoryItems: Record<string, unknown>[] = resInventory && resInventory.ok ? await resInventory.json() : [];
 
-    // Map payments to invoices
-    const paymentsMap = new Map<string, Array<Record<string, unknown>>>();
-    for (const p of invoicePaymentsRaw) {
-      const invId = String(p.invoice_id);
-      if (!paymentsMap.has(invId)) paymentsMap.set(invId, []);
-      paymentsMap.get(invId)!.push(p);
-    }
-
-    // 3. Fetch invoice items for these invoices
+    // 2. Fetch invoice_payments & invoice_items filtered strictly by this client's invoice IDs in parallel
     const invoiceIds: string[] = invoicesRaw.map((inv: Record<string, unknown>) => String(inv.id));
+    const paymentsMap = new Map<string, Array<Record<string, unknown>>>();
     const itemsMap = new Map<string, Array<Record<string, unknown>>>();
 
     if (invoiceIds.length > 0) {
       const filterInvoices = invoiceIds.map((id: string) => `"${id}"`).join(',');
-      const resItems = await fetch(`${url}/rest/v1/invoice_items?invoice_id=in.(${filterInvoices})&select=invoice_id,service_name,tracking_number,weight,rate,amount`, {
-        headers,
-        cache: 'no-store'
-      }).catch(() => null);
+      const [resInvoicePayments, resItems] = await Promise.all([
+        fetch(`${url}/rest/v1/invoice_payments?invoice_id=in.(${filterInvoices})&select=invoice_id,amount_applied`, {
+          headers,
+          cache: 'no-store'
+        }).catch(() => null),
+        fetch(`${url}/rest/v1/invoice_items?invoice_id=in.(${filterInvoices})&select=invoice_id,service_name,tracking_number,weight,rate,amount`, {
+          headers,
+          cache: 'no-store'
+        }).catch(() => null),
+      ]);
+
+      if (resInvoicePayments && resInvoicePayments.ok) {
+        const invoicePaymentsRaw: Record<string, unknown>[] = await resInvoicePayments.json();
+        for (const p of invoicePaymentsRaw) {
+          const invId = String(p.invoice_id);
+          if (!paymentsMap.has(invId)) paymentsMap.set(invId, []);
+          paymentsMap.get(invId)!.push(p);
+        }
+      }
 
       if (resItems && resItems.ok) {
         const items = await resItems.json();

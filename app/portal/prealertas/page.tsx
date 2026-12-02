@@ -103,7 +103,11 @@ export default function PortalPrealertasPage() {
       return;
     }
     if (file.size > 320 * 1024) {
-      setError('El archivo de factura debe pesar menos de 320 KB (PDF o imagen).');
+      setError(
+        isEn
+          ? 'The invoice file must be under 320 KB (PDF or image).'
+          : 'El archivo de factura debe pesar menos de 320 KB (PDF o imagen).'
+      );
       return;
     }
     setError('');
@@ -156,12 +160,23 @@ export default function PortalPrealertasPage() {
         setHoldPackage(false);
         setInvoiceFileName('');
         setInvoiceFileData('');
-        setSuccessMsg('Prealerta registrada correctamente en JRS Cargo.');
+        setSuccessMsg(
+          isEn
+            ? 'Pre-alert successfully registered with JRS Cargo.'
+            : 'Prealerta registrada correctamente en JRS Cargo.'
+        );
       } else {
-        setError(data.error || 'No se pudo registrar la prealerta.');
+        setError(
+          data.error ||
+            (isEn ? 'Could not register the pre-alert.' : 'No se pudo registrar la prealerta.')
+        );
       }
     } catch {
-      setError('Error de conexión al registrar la prealerta.');
+      setError(
+        isEn
+          ? 'Connection error while registering the pre-alert.'
+          : 'Error de conexión al registrar la prealerta.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -257,20 +272,26 @@ export default function PortalPrealertasPage() {
       {isAdmin ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Prealertas</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {isEn ? 'Total Pre-alerts' : 'Total Prealertas'}
+            </span>
             <p className="text-2xl font-extrabold text-[#0B2737] mt-1">{prealerts.length}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {prealerts.filter(p => p.status === 'Registrada').length} pendientes
+              {prealerts.filter(p => p.status === 'Registrada').length} {isEn ? 'pending' : 'pendientes'}
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Aéreo / Marítimo</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+              {isEn ? 'Air / Maritime' : 'Aéreo / Marítimo'}
+            </span>
             <p className="text-2xl font-extrabold text-[#0B2737] mt-1">
               {prealerts.filter(p => (p.serviceType || 'Aéreo') === 'Aéreo').length}
               <span className="text-slate-300 font-normal mx-1.5">/</span>
               <span className="text-[#12435E]">{prealerts.filter(p => p.serviceType === 'Marítimo').length}</span>
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Aéreas vs Marítimas</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {isEn ? 'Air vs Maritime' : 'Aéreas vs Marítimas'}
+            </p>
           </div>
           <button
             type="button"
@@ -281,20 +302,32 @@ export default function PortalPrealertasPage() {
                 : 'bg-white border-slate-200/80 hover:border-red-300'
             }`}
           >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#EF4444]">Solicitan Retener</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#EF4444]">
+              {isEn ? 'Hold Requests' : 'Solicitan Retener'}
+            </span>
             <p className="text-2xl font-extrabold text-[#EF4444] mt-1">
               {prealerts.filter(p => p.holdPackage).length}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              {onlyHoldFilter ? 'Mostrando solo retenciones' : 'Clic para filtrar'}
+              {onlyHoldFilter
+                ? isEn
+                  ? 'Showing holds only'
+                  : 'Mostrando solo retenciones'
+                : isEn
+                ? 'Click to filter'
+                : 'Clic para filtrar'}
             </p>
           </button>
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">Otro Consignatario</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">
+              {isEn ? 'Other Consignee' : 'Otro Consignatario'}
+            </span>
             <p className="text-2xl font-extrabold text-[#12435E] mt-1">
               {prealerts.filter(p => Boolean(p.otherConsignee)).length}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">A nombre de un tercero</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {isEn ? 'Third-party recipient' : 'A nombre de un tercero'}
+            </p>
           </div>
         </div>
       ) : (
@@ -549,7 +582,13 @@ export default function PortalPrealertasPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-[#0B2737]">
-            {isAdmin ? `Todas las prealertas (${filtered.length})` : `Mis prealertas registradas (${filtered.length})`}
+            {isAdmin
+              ? isEn
+                ? `All pre-alerts (${filtered.length})`
+                : `Todas las prealertas (${filtered.length})`
+              : isEn
+              ? `My registered pre-alerts (${filtered.length})`
+              : `Mis prealertas registradas (${filtered.length})`}
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -559,7 +598,15 @@ export default function PortalPrealertasPage() {
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder={isAdmin ? 'Buscar cliente, tracking o tienda...' : 'Buscar tracking o tienda...'}
+                placeholder={
+                  isAdmin
+                    ? isEn
+                      ? 'Search client, tracking, or store...'
+                      : 'Buscar cliente, tracking o tienda...'
+                    : isEn
+                    ? 'Search tracking or store...'
+                    : 'Buscar tracking o tienda...'
+                }
                 className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-52"
               />
             </div>
@@ -569,9 +616,9 @@ export default function PortalPrealertasPage() {
               onChange={e => setServiceFilter(e.target.value as 'all' | PrealertServiceType)}
               className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
             >
-              <option value="all">Aéreo + Marítimo</option>
-              <option value="Aéreo">Aéreo</option>
-              <option value="Marítimo">Marítimo</option>
+              <option value="all">{isEn ? 'Air + Maritime' : 'Aéreo + Marítimo'}</option>
+              <option value="Aéreo">{isEn ? 'Air' : 'Aéreo'}</option>
+              <option value="Marítimo">{isEn ? 'Maritime' : 'Marítimo'}</option>
             </select>
 
             <select
@@ -579,7 +626,7 @@ export default function PortalPrealertasPage() {
               onChange={e => setWarehouseFilter(e.target.value as 'all' | 'Miami' | 'Madrid' | 'China')}
               className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
             >
-              <option value="all">Todas las bodegas</option>
+              <option value="all">{isEn ? 'All warehouses' : 'Todas las bodegas'}</option>
               <option value="Miami">Miami</option>
               <option value="Madrid">Madrid</option>
               <option value="China">China</option>
@@ -590,20 +637,24 @@ export default function PortalPrealertasPage() {
               onChange={e => setStatusFilter(e.target.value as 'all' | PrealertStatus)}
               className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
             >
-              <option value="all">Todos los estados</option>
-              <option value="Registrada">Registrada</option>
-              <option value="Procesada">Procesada</option>
-              <option value="Recibida en Bodega">Recibida en Bodega</option>
-              <option value="Cancelada">Cancelada</option>
+              <option value="all">{isEn ? 'All statuses' : 'Todos los estados'}</option>
+              <option value="Registrada">{isEn ? 'Registered' : 'Registrada'}</option>
+              <option value="Procesada">{isEn ? 'Processed' : 'Procesada'}</option>
+              <option value="Recibida en Bodega">{isEn ? 'Received at Warehouse' : 'Recibida en Bodega'}</option>
+              <option value="Cancelada">{isEn ? 'Cancelled' : 'Cancelada'}</option>
             </select>
           </div>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-xs text-slate-400">Cargando prealertas...</div>
+          <div className="p-8 text-center text-xs text-slate-400">
+            {isEn ? 'Loading pre-alerts...' : 'Cargando prealertas...'}
+          </div>
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-400">
-            No se encontraron prealertas con los filtros actuales.
+            {isEn
+              ? 'No pre-alerts found with the current filters.'
+              : 'No se encontraron prealertas con los filtros actuales.'}
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -623,7 +674,13 @@ export default function PortalPrealertasPage() {
                       }`}
                     >
                       {p.serviceType === 'Marítimo' ? <Ship size={10} /> : <Plane size={10} />}
-                      {p.serviceType || 'Aéreo'}
+                      {p.serviceType === 'Marítimo'
+                        ? isEn
+                          ? 'Maritime'
+                          : 'Marítimo'
+                        : isEn
+                        ? 'Air'
+                        : 'Aéreo'}
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                       {p.warehouse}
@@ -634,17 +691,33 @@ export default function PortalPrealertasPage() {
                       )}`}
                     >
                       {p.status === 'Procesada' && <CheckCircle2 size={10} />}
-                      {p.status === 'Procesada' ? 'Procesada por JRS Cargo' : p.status}
+                      {p.status === 'Procesada'
+                        ? isEn
+                          ? 'Processed by JRS Cargo'
+                          : 'Procesada por JRS Cargo'
+                        : p.status === 'Registrada'
+                        ? isEn
+                          ? 'Registered'
+                          : 'Registrada'
+                        : p.status === 'Recibida en Bodega'
+                        ? isEn
+                          ? 'Received at Warehouse'
+                          : 'Recibida en Bodega'
+                        : p.status === 'Cancelada'
+                        ? isEn
+                          ? 'Cancelled'
+                          : 'Cancelada'
+                        : p.status}
                     </span>
                     {p.holdPackage && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-50 text-[#EF4444] border border-red-200">
                         <PauseCircle size={10} />
-                        Retener paquete
+                        {isEn ? 'Hold package' : 'Retener paquete'}
                       </span>
                     )}
                     {p.createdAtIso && (
                       <span className="text-[11px] text-slate-400">
-                        {new Date(p.createdAtIso).toLocaleDateString('es-CR', {
+                        {new Date(p.createdAtIso).toLocaleDateString(isEn ? 'en-US' : 'es-CR', {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
@@ -656,7 +729,7 @@ export default function PortalPrealertasPage() {
                   {isAdmin && (p.clientName || p.clientEmail) && (
                     <div className="flex items-center gap-2 flex-wrap text-xs text-[#12435E] font-semibold">
                       <User size={12} className="shrink-0" />
-                      <span>{p.clientName || 'Cliente'}</span>
+                      <span>{p.clientName || (isEn ? 'Client' : 'Cliente')}</span>
                       {p.clientEmail && <span className="text-slate-400 font-normal">({p.clientEmail})</span>}
                       {p.clientName && (
                         <span className="text-[10.5px] font-mono bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded">
@@ -667,7 +740,7 @@ export default function PortalPrealertasPage() {
                   )}
 
                   <p className="text-xs text-slate-600">
-                    <strong>{p.storeName}</strong> &middot; {p.description} &middot; Valor: $
+                    <strong>{p.storeName}</strong> &middot; {p.description} &middot; {isEn ? 'Value' : 'Valor'}: $
                     {Number(p.declaredValueUsd || 0).toFixed(2)}
                     {p.estimatedWeightLbs > 0 ? ` · ${p.estimatedWeightLbs} lb` : ''}
                   </p>
@@ -676,7 +749,7 @@ export default function PortalPrealertasPage() {
                     <p className="text-[11.5px] text-slate-700 inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded-md">
                       <UserCheck size={12} className="text-[#12435E] shrink-0" />
                       <span>
-                        Otro consignatario: <strong>{p.otherConsignee}</strong>
+                        {isEn ? 'Other consignee:' : 'Otro consignatario:'} <strong>{p.otherConsignee}</strong>
                       </span>
                     </p>
                   )}
@@ -690,12 +763,16 @@ export default function PortalPrealertasPage() {
                           className="text-[11px] font-semibold text-[#12435E] hover:underline inline-flex items-center gap-1"
                         >
                           <Download size={11} />
-                          <span>Descargar factura: {p.invoiceFileName}</span>
+                          <span>
+                            {isEn ? 'Download invoice:' : 'Descargar factura:'} {p.invoiceFileName}
+                          </span>
                         </a>
                       ) : (
                         <span className="text-[11px] text-[#12435E] inline-flex items-center gap-1">
                           <FileText size={11} />
-                          <span>Factura: {p.invoiceFileName}</span>
+                          <span>
+                            {isEn ? 'Invoice:' : 'Factura:'} {p.invoiceFileName}
+                          </span>
                         </span>
                       )}
                     </div>
@@ -711,7 +788,7 @@ export default function PortalPrealertasPage() {
                       className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       <CheckCircle2 size={13} />
-                      <span>Marcar procesada</span>
+                      <span>{isEn ? 'Mark processed' : 'Marcar procesada'}</span>
                     </button>
                   )}
 
@@ -722,10 +799,10 @@ export default function PortalPrealertasPage() {
                       onChange={e => handleStatusChange(p.id, e.target.value as PrealertStatus)}
                       className="h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-[#12435E] outline-none cursor-pointer disabled:opacity-50"
                     >
-                      <option value="Registrada">Registrada</option>
-                      <option value="Procesada">Procesada</option>
-                      <option value="Recibida en Bodega">Recibida en Bodega</option>
-                      <option value="Cancelada">Cancelada</option>
+                      <option value="Registrada">{isEn ? 'Registered' : 'Registrada'}</option>
+                      <option value="Procesada">{isEn ? 'Processed' : 'Procesada'}</option>
+                      <option value="Recibida en Bodega">{isEn ? 'Received at Warehouse' : 'Recibida en Bodega'}</option>
+                      <option value="Cancelada">{isEn ? 'Cancelled' : 'Cancelada'}</option>
                     </select>
                   )}
 
@@ -735,7 +812,7 @@ export default function PortalPrealertasPage() {
                     className="h-8 px-2.5 rounded-lg border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 size={13} />
-                    <span>Eliminar</span>
+                    <span>{isEn ? 'Delete' : 'Eliminar'}</span>
                   </button>
                 </div>
               </div>

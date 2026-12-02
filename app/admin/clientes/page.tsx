@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Users, Search, Mail, Phone, Edit, Plus, X, DollarSign, Eye, Trash2, Filter, ArrowUpDown, Tag } from 'lucide-react';
+import { Users, Search, Mail, Phone, Edit, Plus, X, DollarSign, Eye, EyeOff, Trash2, Filter, ArrowUpDown, Tag, KeyRound, Sparkles, Copy, Check, CheckCircle2 } from 'lucide-react';
 import { getInvoiceStats, formatCurrency } from '@/lib/billing';
 import { useModal } from '@/app/components/ModalProvider';
 
@@ -34,9 +34,105 @@ export default function ClientesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Partial<Client> | null>(null);
 
+  // Portal Password Management State
+  const [portalAccountsMap, setPortalAccountsMap] = useState<Record<string, { clientId: string; email: string; portalActive: boolean; activatedAtIso?: string; lastLoginAtIso?: string; passwordUpdatedByAdminAtIso?: string }>>({});
+  const [passwordModalClient, setPasswordModalClient] = useState<Client | null>(null);
+  const [portalPassInput, setPortalPassInput] = useState('');
+  const [showPortalPass, setShowPortalPass] = useState(false);
+  const [savingPortalPass, setSavingPortalPass] = useState(false);
+  const [portalPassError, setPortalPassError] = useState('');
+  const [portalPassSuccess, setPortalPassSuccess] = useState('');
+  const [copiedPortalCreds, setCopiedPortalCreds] = useState(false);
+
+  const loadPortalAccountsMap = async () => {
+    try {
+      const res = await fetch('/api/portal/admin?mode=accounts_map');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success && data.accounts) {
+        setPortalAccountsMap(data.accounts);
+      }
+    } catch {
+      // silent fallback
+    }
+  };
+
   useEffect(() => {
     loadData();
+    loadPortalAccountsMap();
   }, []);
+
+  const openPortalPasswordModal = (client: Client) => {
+    setPasswordModalClient(client);
+    setPortalPassInput('');
+    setShowPortalPass(false);
+    setPortalPassError('');
+    setPortalPassSuccess('');
+    setCopiedPortalCreds(false);
+  };
+
+  const generatePortalPass = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    const symbols = '!@#$%';
+    let pass = 'Jrs';
+    for (let i = 0; i < 6; i++) {
+      pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    pass += symbols.charAt(Math.floor(Math.random() * symbols.length));
+    pass += String(Math.floor(10 + Math.random() * 89));
+    setPortalPassInput(pass);
+    setShowPortalPass(true);
+    setPortalPassError('');
+    setPortalPassSuccess('');
+  };
+
+  const handleSavePortalPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordModalClient) return;
+    if (!passwordModalClient.email || !passwordModalClient.email.includes('@')) {
+      setPortalPassError('Este cliente no tiene un correo electrónico válido configurado.');
+      return;
+    }
+    if (portalPassInput.trim().length < 6) {
+      setPortalPassError('La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    setSavingPortalPass(true);
+    setPortalPassError('');
+    setPortalPassSuccess('');
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'admin_set_client_password',
+          clientId: passwordModalClient.id,
+          email: passwordModalClient.email,
+          name: passwordModalClient.name,
+          phone: passwordModalClient.phone,
+          newPassword: portalPassInput.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'No se pudo actualizar la contraseña.');
+      }
+      setPortalPassSuccess(data.message || 'Contraseña actualizada correctamente.');
+      await loadPortalAccountsMap();
+    } catch (err: any) {
+      setPortalPassError(err.message || 'Error al guardar contraseña.');
+    } finally {
+      setSavingPortalPass(false);
+    }
+  };
+
+  const handleCopyPortalCreds = () => {
+    if (!passwordModalClient?.email || !portalPassInput.trim()) return;
+    const text = `Portal JRS Cargo: https://portal.jrscargocr.com/portal/login\nCorreo: ${passwordModalClient.email}\nContraseña: ${portalPassInput.trim()}`;
+    navigator.clipboard.writeText(text);
+    setCopiedPortalCreds(true);
+    setTimeout(() => setCopiedPortalCreds(false), 2000);
+  };
 
   const loadData = async () => {
     try {
@@ -415,6 +511,11 @@ export default function ClientesPage() {
                                 <Tag size={10} /> {client.discount_percent}% desc
                               </span>
                             )}
+                            {client.email && portalAccountsMap[client.email.trim().toLowerCase()]?.portalActive && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-xs border border-indigo-200/80">
+                                <CheckCircle2 size={10} /> Portal activo
+                              </span>
+                            )}
                           </div>
                           {client.cedula && (
                             <div className="text-[11px] text-slate-400 font-mono mt-0.5">
@@ -487,6 +588,13 @@ export default function ClientesPage() {
                             <DollarSign size={15} />
                           </Link>
                         ) : null}
+                        <button
+                          onClick={() => openPortalPasswordModal(client)}
+                          title="Contraseña del Portal de Clientes"
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <KeyRound size={15} />
+                        </button>
                         <button 
                           onClick={() => {
                             setEditingClient(client);
@@ -615,8 +723,141 @@ export default function ClientesPage() {
                 <button type="button" onClick={() => setIsModalOpen(false)} className="h-9 px-4 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200 transition-colors cursor-pointer">
                   Cancelar
                 </button>
-                <button type="submit" className="h-9 px-5 bg-brand-blue text-white rounded-lg text-xs font-semibold hover:bg-[#0e354b] transition-colors shadow-2xs cursor-pointer">
+                <button type="submit" className="h-9 px-5 bg-brand-blue text-white rounded-lg text-xs font-semibold hover:bg-[#0e354b] transition-colors shadow-sm cursor-pointer">
                   Guardar Cliente
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Contraseña del Portal de Clientes */}
+      {passwordModalClient && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                  <KeyRound size={16} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Acceso al Portal de Clientes</h3>
+                  <p className="text-[11px] text-slate-500 truncate max-w-[260px]">{passwordModalClient.name}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasswordModalClient(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 rounded-lg cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePortalPassword} className="p-6 space-y-4">
+              {(() => {
+                const emailKey = (passwordModalClient.email || '').trim().toLowerCase();
+                const acct = emailKey ? portalAccountsMap[emailKey] : undefined;
+                return (
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-600">Correo:</span>
+                      <span className="font-mono text-slate-900">{passwordModalClient.email || 'Sin correo'}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-600">Estado Portal:</span>
+                      {acct?.portalActive ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px] border border-emerald-200">
+                          <CheckCircle2 size={11} /> Activo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[11px] border border-amber-200">
+                          Pendiente de activar
+                        </span>
+                      )}
+                    </div>
+                    {acct?.lastLoginAtIso && (
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <span>Último ingreso:</span>
+                        <span>{new Date(acct.lastLoginAtIso).toLocaleDateString('es-CR')}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-700">Nueva contraseña</label>
+                  <button
+                    type="button"
+                    onClick={generatePortalPass}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                  >
+                    <Sparkles size={12} /> Generar segura
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPortalPass ? 'text' : 'password'}
+                    value={portalPassInput}
+                    onChange={(e) => {
+                      setPortalPassInput(e.target.value);
+                      setPortalPassError('');
+                    }}
+                    placeholder="Mínimo 6 caracteres"
+                    className="w-full h-10 pl-3 pr-10 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPortalPass((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPortalPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1.5">
+                  Si el cliente aún no tenía contraseña activa, esto activará su portal de inmediato.
+                </p>
+              </div>
+
+              {portalPassError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  {portalPassError}
+                </div>
+              )}
+
+              {portalPassSuccess && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold space-y-2">
+                  <p>{portalPassSuccess}</p>
+                  {portalPassInput.trim() && (
+                    <button
+                      type="button"
+                      onClick={handleCopyPortalCreds}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-emerald-200 text-emerald-800 text-[11px] font-bold hover:bg-emerald-100/50 cursor-pointer"
+                    >
+                      {copiedPortalCreds ? <Check size={12} /> : <Copy size={12} />}
+                      {copiedPortalCreds ? 'Credenciales copiadas' : 'Copiar correo y contraseña'}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end gap-2.5 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalClient(null)}
+                  className="h-9 px-4 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPortalPass}
+                  className="h-9 px-5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors shadow-sm cursor-pointer"
+                >
+                  {savingPortalPass ? 'Guardando...' : 'Guardar contraseña'}
                 </button>
               </div>
             </form>

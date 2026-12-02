@@ -8,6 +8,7 @@ import {
 } from '@/lib/supabase';
 import { verifySignedCookie } from '@/lib/auth';
 import { formatCostaRicaDateTime, isGenericAgentLabel } from '@/lib/billing';
+import { notifyPackageStageIfSubscribed } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,6 +90,25 @@ export async function POST(request: Request) {
     }
 
     const data = await insertInventoryItem(body);
+
+    const statusNorm = String(body.status || '').toLowerCase();
+    const trackingId = String(body.id || '').trim();
+    if (
+      trackingId &&
+      !trackingId.startsWith('__JRS_') &&
+      !statusNorm.includes('eliminad') &&
+      !statusNorm.includes('entregad')
+    ) {
+      void notifyPackageStageIfSubscribed({
+        trackingNumber: trackingId,
+        rawClientName: String(body.client || ''),
+        rawClientCode: String(body.company || ''),
+        stage: 'disponible',
+        description: body.notes ? String(body.notes) : undefined,
+        weight: body.weight ? String(body.weight) : undefined,
+      }).catch(() => {});
+    }
+
     return NextResponse.json({ success: true, data }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Error inserting item';

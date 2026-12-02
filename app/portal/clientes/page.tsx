@@ -19,6 +19,12 @@ import {
   Trash2,
   PauseCircle,
   UserCheck,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
+  Sparkles,
 } from 'lucide-react';
 
 type ClientPackageSummary = {
@@ -72,6 +78,7 @@ type AdminClientRow = {
   portalActive: boolean;
   lastLoginAtIso: string | null;
   activatedAtIso: string | null;
+  passwordUpdatedByAdminAtIso?: string | null;
   createdAt: string | null;
   packageCount: number;
   claimCount: number;
@@ -96,7 +103,85 @@ export default function PortalAdminClientesPage() {
 
   // Client detail modal
   const [selectedClient, setSelectedClient] = useState<AdminClientRow | null>(null);
-  const [modalTab, setModalTab] = useState<'packages' | 'claims' | 'prealerts'>('packages');
+  const [modalTab, setModalTab] = useState<'packages' | 'claims' | 'prealerts' | 'access'>('packages');
+
+  // Admin password management inside modal
+  const [adminNewPass, setAdminNewPass] = useState('');
+  const [showAdminPass, setShowAdminPass] = useState(false);
+  const [savingAdminPass, setSavingAdminPass] = useState(false);
+  const [adminPassError, setAdminPassError] = useState('');
+  const [adminPassSuccess, setAdminPassSuccess] = useState('');
+  const [copiedCreds, setCopiedCreds] = useState(false);
+
+  const generateStrongPass = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    let out = 'JRS-';
+    for (let i = 0; i < 8; i++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setAdminNewPass(out);
+    setShowAdminPass(true);
+    setAdminPassError('');
+    setAdminPassSuccess('');
+  };
+
+  const openClientAccessModal = (c: AdminClientRow) => {
+    setSelectedClient(c);
+    setModalTab('access');
+    setAdminNewPass('');
+    setShowAdminPass(false);
+    setAdminPassError('');
+    setAdminPassSuccess('');
+    setCopiedCreds(false);
+  };
+
+  const handleSaveClientPassword = async (e: React.FormEvent, copyAfter = false) => {
+    e.preventDefault();
+    if (!selectedClient) return;
+    setAdminPassError('');
+    setAdminPassSuccess('');
+    if (adminNewPass.length < 8) {
+      setAdminPassError('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    setSavingAdminPass(true);
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'admin_set_client_password',
+          clientId: selectedClient.id,
+          email: selectedClient.email,
+          name: selectedClient.name,
+          phone: selectedClient.phone,
+          newPassword: adminNewPass,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setAdminPassSuccess(data.message || `Contraseña guardada para ${selectedClient.email}.`);
+        setToast(`Contraseña del portal actualizada para ${selectedClient.name}.`);
+        if (copyAfter) {
+          const text = `Portal de Clientes JRS Cargo\nEnlace: https://www.jrscargocr.com/portal/login\nCorreo: ${selectedClient.email}\nContraseña: ${adminNewPass}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            setCopiedCreds(true);
+            setTimeout(() => setCopiedCreds(false), 2500);
+          } catch {
+            // ignore
+          }
+        }
+        await loadData();
+      } else {
+        setAdminPassError(data.error || 'No se pudo actualizar la contraseña.');
+      }
+    } catch {
+      setAdminPassError('Error de conexión al guardar la contraseña.');
+    } finally {
+      setSavingAdminPass(false);
+    }
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -465,18 +550,32 @@ export default function PortalAdminClientesPage() {
                             <span>Ver paquetes</span>
                           </button>
                           {c.email && !c.email.includes('pendiente@') && (
-                            <button
-                              type="button"
-                              disabled={sendingEmail === c.email}
-                              onClick={e => {
-                                e.stopPropagation();
-                                sendActivation(c.email);
-                              }}
-                              className="h-8 px-2.5 rounded-lg border border-slate-200 hover:border-[#12435E] text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                              title="Enviar correo de activación"
-                            >
-                              <Mail size={12} />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  openClientAccessModal(c);
+                                }}
+                                className="h-8 px-2.5 rounded-lg border border-slate-200 hover:border-[#12435E] text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                title="Asignar o cambiar contraseña del portal"
+                              >
+                                <KeyRound size={12} className="text-[#F59E0B]" />
+                                <span>Contraseña</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={sendingEmail === c.email}
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  sendActivation(c.email);
+                                }}
+                                className="h-8 px-2.5 rounded-lg border border-slate-200 hover:border-[#12435E] text-[#0B2737] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                title="Enviar correo de activación"
+                              >
+                                <Mail size={12} />
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -596,6 +695,20 @@ export default function PortalAdminClientesPage() {
                 <Bell size={13} className={modalTab === 'prealerts' ? 'text-[#FACC15]' : ''} />
                 <span>Prealertas ({selectedClient.prealerts.length})</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalTab('access');
+                  setAdminPassError('');
+                  setAdminPassSuccess('');
+                }}
+                className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  modalTab === 'access' ? 'bg-[#0B2737] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }`}
+              >
+                <KeyRound size={13} className={modalTab === 'access' ? 'text-[#FACC15]' : ''} />
+                <span>Acceso y Contraseña</span>
+              </button>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-3">
@@ -711,6 +824,137 @@ export default function PortalAdminClientesPage() {
                     </div>
                   ))
                 ))}
+
+              {modalTab === 'access' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <p className="text-[10.5px] font-bold uppercase text-slate-400">Estado del Portal</p>
+                      <p className="font-bold text-[#0B2737] mt-1">
+                        {selectedClient.portalActive ? 'Cuenta activa' : 'Pendiente de activar'}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <p className="text-[10.5px] font-bold uppercase text-slate-400">Último ingreso</p>
+                      <p className="font-semibold text-slate-700 mt-1">
+                        {selectedClient.lastLoginAtIso
+                          ? new Date(selectedClient.lastLoginAtIso).toLocaleDateString('es-CR', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : 'Sin registros'}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <p className="text-[10.5px] font-bold uppercase text-slate-400">Activación / Cambio</p>
+                      <p className="font-semibold text-slate-700 mt-1">
+                        {selectedClient.passwordUpdatedByAdminAtIso || selectedClient.activatedAtIso
+                          ? new Date(
+                              selectedClient.passwordUpdatedByAdminAtIso || selectedClient.activatedAtIso || ''
+                            ).toLocaleDateString('es-CR', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '—'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {!selectedClient.email || selectedClient.email.includes('pendiente@') ? (
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                      Este cliente aún no tiene un correo electrónico válido registrado. Agrégale un correo en{' '}
+                      <strong>/admin/clientes</strong> para asignarle acceso al portal.
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={e => handleSaveClientPassword(e, false)}
+                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-xs font-bold text-[#0B2737] uppercase tracking-wider">
+                            Asignar o cambiar contraseña del portal
+                          </h3>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            Las contraseñas se cifran con PBKDF2-SHA256; puedes definir una nueva clave aquí al instante.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={generateStrongPass}
+                          className="h-8 px-3 rounded-lg bg-white border border-slate-200 hover:border-[#12435E] text-[#0B2737] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Sparkles size={12} className="text-[#F59E0B]" />
+                          <span>Generar clave segura</span>
+                        </button>
+                      </div>
+
+                      <div className="relative">
+                        <input
+                          type={showAdminPass ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          value={adminNewPass}
+                          onChange={e => setAdminNewPass(e.target.value)}
+                          placeholder="Nueva contraseña (mín. 8 caracteres)"
+                          className="w-full h-10 pl-3.5 pr-10 rounded-xl bg-white border border-slate-200 text-base sm:text-sm font-mono font-semibold text-slate-900 focus:border-[#12435E] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAdminPass(v => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B2737] cursor-pointer"
+                        >
+                          {showAdminPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+
+                      {adminPassError && (
+                        <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                          {adminPassError}
+                        </p>
+                      )}
+                      {adminPassSuccess && (
+                        <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                          {adminPassSuccess}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="submit"
+                          disabled={savingAdminPass || adminNewPass.length < 8}
+                          className="h-9 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          <KeyRound size={13} className="text-[#FACC15]" />
+                          <span>{savingAdminPass ? 'Guardando...' : 'Guardar contraseña'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={savingAdminPass || adminNewPass.length < 8}
+                          onClick={e => handleSaveClientPassword(e, true)}
+                          className="h-9 px-4 rounded-xl bg-white border border-slate-200 hover:border-[#0B2737] text-[#0B2737] text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        >
+                          {copiedCreds ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                          <span>{copiedCreds ? 'Credenciales copiadas' : 'Guardar y copiar credenciales'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={sendingEmail === selectedClient.email}
+                          onClick={() => sendActivation(selectedClient.email)}
+                          className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:border-[#12435E] text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ml-auto"
+                        >
+                          <Mail size={13} />
+                          <span>Enviar enlace por correo</span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

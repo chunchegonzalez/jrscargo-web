@@ -1,15 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Copy, Check, MapPin, Clock, ClipboardCopy } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-
-type PortalClient = {
-  clientId: string;
-  email: string;
-  name: string;
-  lockerCode: string;
-};
+import { usePortalSession } from '@/context/PortalSessionContext';
 
 type AddressField = {
   key: string;
@@ -29,18 +23,9 @@ type WarehouseCard = {
 
 export default function PortalDireccionesPage() {
   const { language } = useLanguage();
+  const { client } = usePortalSession();
   const isEn = language === 'en';
-  const [client, setClient] = useState<PortalClient | null>(null);
   const [copiedKey, setCopiedKey] = useState('');
-
-  useEffect(() => {
-    fetch('/api/portal/auth/me', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(d => {
-        if (d.authenticated && d.client) setClient(d.client);
-      })
-      .catch(() => {});
-  }, []);
 
   const copyText = async (key: string, text: string) => {
     try {

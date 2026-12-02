@@ -10,12 +10,15 @@ import {
   Download,
   AlertTriangle,
   ShieldAlert,
+  Building2,
+  X,
 } from 'lucide-react';
 
 type AdminPackage = {
   trackingNumber: string;
   clientName?: string;
   clientCode?: string;
+  company?: string;
   description: string;
   weight: string;
   weightUnit: string;
@@ -29,34 +32,15 @@ type AdminPackage = {
   source: string;
 };
 
-type AdminSummary = {
-  total: number;
-  bodega_origen: number;
-  en_transito: number;
-  disponible: number;
-  entregado: number;
-  aereo: number;
-  maritimo: number;
-  transito_aereo: number;
-  transito_maritimo: number;
-  weightsKg?: {
-    bodega_origen: number;
-    en_transito: number;
-    disponible: number;
-    entregado: number;
-    total_activo: number;
-  };
-};
-
 export default function PortalAdminTransitoPage() {
   const [packages, setPackages] = useState<AdminPackage[]>([]);
-  const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [apiWarning, setApiWarning] = useState('');
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
 
   const [serviceTab, setServiceTab] = useState<'all' | 'Aéreo' | 'Marítimo'>('all');
   const [statusFilter, setStatusFilter] = useState<'transito_bodega' | 'en_transito' | 'bodega_origen'>('transito_bodega');
+  const [companyFilter, setCompanyFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [togglingTrk, setTogglingTrk] = useState('');
 
@@ -72,7 +56,6 @@ export default function PortalAdminTransitoPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setPackages(Array.isArray(data.packages) ? data.packages : []);
-        setSummary(data.summary || null);
         setApiWarning(data.apiWarning || '');
       }
     } catch {
@@ -100,27 +83,11 @@ export default function PortalAdminTransitoPage() {
         }),
       });
       if (res.ok) {
-        setPackages(prev => {
-          const updated = prev.map(p =>
+        setPackages(prev =>
+          prev.map(p =>
             p.trackingNumber === pkg.trackingNumber ? { ...p, serviceType: nextService } : p
-          );
-          setSummary(s =>
-            s
-              ? {
-                  ...s,
-                  aereo: updated.filter(x => x.serviceType === 'Aéreo').length,
-                  maritimo: updated.filter(x => x.serviceType === 'Marítimo').length,
-                  transito_aereo: updated.filter(
-                    x => (x.statusKey === 'en_transito' || x.statusKey === 'bodega_origen') && x.serviceType === 'Aéreo'
-                  ).length,
-                  transito_maritimo: updated.filter(
-                    x => (x.statusKey === 'en_transito' || x.statusKey === 'bodega_origen') && x.serviceType === 'Marítimo'
-                  ).length,
-                }
-              : s
-          );
-          return updated;
-        });
+          )
+        );
       }
     } catch {
       // ignore
@@ -129,10 +96,59 @@ export default function PortalAdminTransitoPage() {
     }
   };
 
+  const activeBasePackages = useMemo(
+    () => packages.filter(p => p.statusKey === 'en_transito' || p.statusKey === 'bodega_origen'),
+    [packages]
+  );
+
+  const companyOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of activeBasePackages) {
+      const comp = (p.company || 'JRS CARGO').trim().toUpperCase();
+      counts.set(comp, (counts.get(comp) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [activeBasePackages]);
+
+  const companyScopedPackages = useMemo(() => {
+    if (companyFilter === 'all') return activeBasePackages;
+    return activeBasePackages.filter(p => (p.company || 'JRS CARGO').trim().toUpperCase() === companyFilter);
+  }, [activeBasePackages, companyFilter]);
+
+  const kpiStats = useMemo(() => {
+    const parseKg = (weightRaw?: string | number, unitRaw?: string): number => {
+      const str = String(weightRaw ?? '').trim();
+      const num = parseFloat(str.replace(/[^\d.]/g, ''));
+      if (Number.isNaN(num) || num <= 0) return 0;
+      const combined = `${str} ${unitRaw || ''}`.toLowerCase();
+      if (combined.includes('kg') || combined.includes('kilo')) return num;
+      return num * 0.453592;
+    };
+    const sumKg = (items: AdminPackage[]) =>
+      Math.round(items.reduce((acc, p) => acc + parseKg(p.weight, p.weightUnit), 0) * 10) / 10;
+
+    const bodega = companyScopedPackages.filter(p => p.statusKey === 'bodega_origen');
+    const transito = companyScopedPackages.filter(p => p.statusKey === 'en_transito');
+    const aereo = companyScopedPackages.filter(p => p.serviceType === 'Aéreo');
+    const maritimo = companyScopedPackages.filter(p => p.serviceType === 'Marítimo');
+
+    return {
+      bodegaCount: bodega.length,
+      bodegaKg: sumKg(bodega),
+      transitoCount: transito.length,
+      transitoKg: sumKg(transito),
+      aereoCount: aereo.length,
+      maritimoCount: maritimo.length,
+    };
+  }, [companyScopedPackages]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return packages.filter(p => {
       if (serviceTab !== 'all' && p.serviceType !== serviceTab) return false;
+      if (companyFilter !== 'all' && (p.company || 'JRS CARGO').trim().toUpperCase() !== companyFilter) return false;
       if (statusFilter === 'transito_bodega') {
         if (p.statusKey !== 'en_transito' && p.statusKey !== 'bodega_origen') return false;
       } else if (p.statusKey !== statusFilter) {
@@ -143,18 +159,28 @@ export default function PortalAdminTransitoPage() {
         p.trackingNumber.toLowerCase().includes(q) ||
         (p.clientName || '').toLowerCase().includes(q) ||
         (p.clientCode || '').toLowerCase().includes(q) ||
+        (p.company || '').toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         p.originWarehouse.toLowerCase().includes(q) ||
         (p.manifestCode || '').toLowerCase().includes(q)
       );
     });
-  }, [packages, serviceTab, statusFilter, search]);
+  }, [packages, serviceTab, companyFilter, statusFilter, search]);
+
+  const companyBadgeClass = (comp?: string) => {
+    const c = (comp || 'JRS CARGO').toUpperCase();
+    if (c.includes('TRINITY')) return 'bg-purple-50 text-purple-800 border-purple-200';
+    if (c.includes('ATLANTIC')) return 'bg-sky-50 text-sky-800 border-sky-200';
+    if (c.includes('LOGISTICS')) return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    return 'bg-slate-100 text-[#0B2737] border-slate-200';
+  };
 
   const exportCsv = () => {
-    const headers = ['Tracking', 'Cliente', 'Servicio', 'Origen', 'Estado', 'Peso', 'Manifiesto', 'Descripción', 'Fecha'];
+    const headers = ['Tracking', 'Cliente', 'Empresa', 'Servicio', 'Origen', 'Estado', 'Peso', 'Manifiesto', 'Descripción', 'Fecha'];
     const rows = filtered.map(p => [
       p.trackingNumber,
       p.clientName || '',
+      p.company || 'JRS CARGO',
       p.serviceType,
       p.originWarehouse,
       p.statusLabel,
@@ -223,50 +249,96 @@ export default function PortalAdminTransitoPage() {
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* KPI Cards (todas interactivas para filtrar rápido) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">En Bodega (Miami)</span>
-            <Package size={16} className="text-[#0B2737]" />
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'bodega_origen' ? 'transito_bodega' : 'bodega_origen')}
+          className={`text-left rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
+            statusFilter === 'bodega_origen'
+              ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-md ring-2 ring-[#FACC15]/50'
+              : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#0B2737]/50'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`text-[11px] font-bold uppercase tracking-wider ${
+                statusFilter === 'bodega_origen' ? 'text-[#FACC15]' : 'text-slate-400'
+              }`}
+            >
+              En Bodega (Miami)
+            </span>
+            {statusFilter === 'bodega_origen' ? (
+              <span className="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#0B2737] text-[9.5px] font-black uppercase tracking-wider">
+                Filtrando
+              </span>
+            ) : (
+              <Package size={16} className="text-[#0B2737]" />
+            )}
           </div>
-          <p className="text-2xl font-extrabold text-[#0B2737] mt-2">
-            {summary?.bodega_origen || 0}
+          <p className={`text-2xl font-extrabold mt-2 ${statusFilter === 'bodega_origen' ? 'text-white' : 'text-[#0B2737]'}`}>
+            {kpiStats.bodegaCount}
           </p>
-          <p className="text-[11px] font-semibold text-[#12435E] mt-0.5">
-            {(summary?.weightsKg?.bodega_origen || 0).toFixed(1)} kg en bodega origen
+          <p className={`text-[11px] font-semibold mt-0.5 ${statusFilter === 'bodega_origen' ? 'text-slate-300' : 'text-[#12435E]'}`}>
+            {kpiStats.bodegaKg.toFixed(1)} kg en bodega origen
           </p>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">En Tránsito a CR</span>
-            <Plane size={16} className="text-amber-500" />
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === 'en_transito' ? 'transito_bodega' : 'en_transito')}
+          className={`text-left rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
+            statusFilter === 'en_transito'
+              ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-md ring-2 ring-[#FACC15]/50'
+              : 'bg-white text-slate-900 border-slate-200/80 hover:border-amber-400'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`text-[11px] font-bold uppercase tracking-wider ${
+                statusFilter === 'en_transito' ? 'text-[#FACC15]' : 'text-amber-600'
+              }`}
+            >
+              En Tránsito a CR
+            </span>
+            {statusFilter === 'en_transito' ? (
+              <span className="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#0B2737] text-[9.5px] font-black uppercase tracking-wider">
+                Filtrando
+              </span>
+            ) : (
+              <Plane size={16} className="text-amber-500" />
+            )}
           </div>
-          <p className="text-2xl font-extrabold text-amber-600 mt-2">
-            {summary?.en_transito || 0}
+          <p className={`text-2xl font-extrabold mt-2 ${statusFilter === 'en_transito' ? 'text-white' : 'text-amber-600'}`}>
+            {kpiStats.transitoCount}
           </p>
-          <p className="text-[11px] font-semibold text-amber-700 mt-0.5">
-            {(summary?.weightsKg?.en_transito || 0).toFixed(1)} kg en camino a CR
+          <p className={`text-[11px] font-semibold mt-0.5 ${statusFilter === 'en_transito' ? 'text-slate-300' : 'text-amber-700'}`}>
+            {kpiStats.transitoKg.toFixed(1)} kg en camino a CR
           </p>
-        </div>
+        </button>
 
         <button
           type="button"
           onClick={() => setServiceTab(serviceTab === 'Aéreo' ? 'all' : 'Aéreo')}
           className={`text-left rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
             serviceTab === 'Aéreo'
-              ? 'bg-[#0B2737] text-white border-[#0B2737]'
+              ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-md ring-2 ring-[#FACC15]/50'
               : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className={`text-[11px] font-bold uppercase tracking-wider ${serviceTab === 'Aéreo' ? 'text-[#FACC15]' : 'text-amber-600'}`}>
               Aéreos Activos
             </span>
-            <Plane size={16} className={serviceTab === 'Aéreo' ? 'text-[#FACC15]' : 'text-amber-500'} />
+            {serviceTab === 'Aéreo' ? (
+              <span className="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#0B2737] text-[9.5px] font-black uppercase tracking-wider">
+                Filtrando
+              </span>
+            ) : (
+              <Plane size={16} className="text-amber-500" />
+            )}
           </div>
-          <p className="text-2xl font-extrabold mt-2">{summary?.transito_aereo || 0}</p>
+          <p className="text-2xl font-extrabold mt-2">{kpiStats.aereoCount}</p>
           <p className={`text-[11px] mt-0.5 ${serviceTab === 'Aéreo' ? 'text-slate-300' : 'text-slate-400'}`}>
             Bodega + Tránsito aéreo
           </p>
@@ -277,17 +349,23 @@ export default function PortalAdminTransitoPage() {
           onClick={() => setServiceTab(serviceTab === 'Marítimo' ? 'all' : 'Marítimo')}
           className={`text-left rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
             serviceTab === 'Marítimo'
-              ? 'bg-[#12435E] text-white border-[#12435E]'
+              ? 'bg-[#12435E] text-white border-[#12435E] shadow-md ring-2 ring-[#FACC15]/50'
               : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className={`text-[11px] font-bold uppercase tracking-wider ${serviceTab === 'Marítimo' ? 'text-[#FACC15]' : 'text-[#12435E]'}`}>
               Marítimos Activos
             </span>
-            <Ship size={16} className={serviceTab === 'Marítimo' ? 'text-[#FACC15]' : 'text-[#12435E]'} />
+            {serviceTab === 'Marítimo' ? (
+              <span className="px-1.5 py-0.5 rounded bg-[#FACC15] text-[#0B2737] text-[9.5px] font-black uppercase tracking-wider">
+                Filtrando
+              </span>
+            ) : (
+              <Ship size={16} className="text-[#12435E]" />
+            )}
           </div>
-          <p className="text-2xl font-extrabold mt-2">{summary?.transito_maritimo || 0}</p>
+          <p className="text-2xl font-extrabold mt-2">{kpiStats.maritimoCount}</p>
           <p className={`text-[11px] mt-0.5 ${serviceTab === 'Marítimo' ? 'text-slate-200' : 'text-slate-400'}`}>
             Bodega + Tránsito marítimo
           </p>
@@ -317,21 +395,38 @@ export default function PortalAdminTransitoPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+            <div className="relative flex-1 sm:flex-initial">
               <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar tracking, cliente, manifiesto..."
-                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-60"
+                placeholder="Buscar tracking, cliente, empresa..."
+                className="h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-800 focus:bg-white focus:border-[#12435E] outline-none w-full sm:w-56"
               />
+            </div>
+
+            <div className="relative inline-flex items-center">
+              <Building2 size={13} className="absolute left-2.5 text-slate-400 pointer-events-none" />
+              <select
+                value={companyFilter}
+                onChange={e => setCompanyFilter(e.target.value)}
+                aria-label="Filtrar por empresa"
+                className="h-9 pl-7 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
+              >
+                <option value="all">Todas las empresas</option>
+                {companyOptions.map(opt => (
+                  <option key={opt.name} value={opt.name}>
+                    {opt.name} ({opt.count})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <select
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-              className="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none"
+              className="h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
             >
               <option value="transito_bodega">En Tránsito a CR + En Bodega (Miami)</option>
               <option value="en_transito">Solo En Tránsito a CR</option>
@@ -339,6 +434,42 @@ export default function PortalAdminTransitoPage() {
             </select>
           </div>
         </div>
+
+        {(statusFilter !== 'transito_bodega' || serviceTab !== 'all' || companyFilter !== 'all') && (
+          <div className="px-4 py-2.5 bg-amber-50/70 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 text-slate-700">
+              <span className="font-bold text-[#0B2737]">Filtros activos:</span>
+              {statusFilter !== 'transito_bodega' && (
+                <span className="px-2 py-0.5 rounded-full bg-[#0B2737] text-white text-[11px] font-semibold">
+                  {statusFilter === 'bodega_origen' ? 'En Bodega (Miami)' : 'En Tránsito a CR'}
+                </span>
+              )}
+              {serviceTab !== 'all' && (
+                <span className="px-2 py-0.5 rounded-full bg-[#12435E] text-white text-[11px] font-semibold">
+                  {serviceTab}
+                </span>
+              )}
+              {companyFilter !== 'all' && (
+                <span className="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-[#0B2737] text-[11px] font-bold">
+                  {companyFilter}
+                </span>
+              )}
+              <span className="text-slate-500 ml-1">({filtered.length} paquetes)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('transito_bodega');
+                setServiceTab('all');
+                setCompanyFilter('all');
+              }}
+              className="text-xs font-bold text-[#0B2737] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X size={13} />
+              <span>Limpiar filtros</span>
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div className="p-10 text-center text-xs text-slate-400">Cargando paquetes en tiempo real...</div>
@@ -360,6 +491,13 @@ export default function PortalAdminTransitoPage() {
                       <p className="text-xs font-semibold text-slate-700 mt-0.5 truncate">
                         {pkg.clientName || 'Sin asignar'}
                       </p>
+                      <span
+                        className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${companyBadgeClass(
+                          pkg.company
+                        )}`}
+                      >
+                        {pkg.company || 'JRS CARGO'}
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -401,6 +539,7 @@ export default function PortalAdminTransitoPage() {
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-4">Tracking</th>
                   <th className="py-3 px-4">Cliente</th>
+                  <th className="py-3 px-4">Empresa</th>
                   <th className="py-3 px-4">Modalidad</th>
                   <th className="py-3 px-4">Origen / Peso</th>
                   <th className="py-3 px-4">Estado</th>
@@ -417,6 +556,15 @@ export default function PortalAdminTransitoPage() {
                     <td className="py-3 px-4">
                       <p className="font-semibold text-slate-800">{pkg.clientName || 'Sin asignar'}</p>
                       {pkg.clientCode && <p className="text-[11px] font-mono text-slate-400">{pkg.clientCode}</p>}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${companyBadgeClass(
+                          pkg.company
+                        )}`}
+                      >
+                        {pkg.company || 'JRS CARGO'}
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       <button

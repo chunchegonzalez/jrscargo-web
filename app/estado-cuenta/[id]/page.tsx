@@ -232,7 +232,7 @@ export default function PublicEstadoCuentaPage() {
   // Al terminar la barra (100 % real), se desvanece la pantalla y se abre el estado de cuenta
   const handleLoaderComplete = useCallback(() => {
     setSplashFadingOut(true);
-    setTimeout(() => setShowSplash(false), 520);
+    setTimeout(() => setShowSplash(false), 160);
   }, []);
 
   // Si ocurre un error, se cierra la pantalla de carga para mostrar el mensaje con la opción de reintentar
@@ -263,20 +263,45 @@ export default function PublicEstadoCuentaPage() {
     }
   }, [data?.client?.name]);
 
-  // Extract all available months from invoices & payments
+  // Extract all available months from invoices & payments, ensuring continuous calendar months (e.g., Noviembre)
   const availableMonths = React.useMemo(() => {
     const set = new Set<string>();
-    const nowKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    const nowDate = new Date();
+    const nowYear = nowDate.getFullYear();
+    const nowMonth = nowDate.getMonth(); // 0-based
+    const nowKey = `${nowYear}-${String(nowMonth + 1).padStart(2, '0')}`;
     set.add(nowKey);
 
+    let oldestKey = nowKey;
     (data?.invoices || []).forEach(inv => {
       const k = getMonthKey(inv.issue_date);
-      if (k) set.add(k);
+      if (k) {
+        set.add(k);
+        if (k < oldestKey) oldestKey = k;
+      }
     });
     (data?.payments || []).forEach(p => {
       const k = getMonthKey(p.payment_date);
-      if (k) set.add(k);
+      if (k) {
+        set.add(k);
+        if (k < oldestKey) oldestKey = k;
+      }
     });
+
+    // Asegurar siempre al menos los últimos 6 meses continuos (incluyendo meses sin facturas como Noviembre)
+    const minWindowDate = new Date(nowYear, nowMonth - 5, 1);
+    const minWindowKey = `${minWindowDate.getFullYear()}-${String(minWindowDate.getMonth() + 1).padStart(2, '0')}`;
+    const startKey = oldestKey < minWindowKey ? oldestKey : minWindowKey;
+    const [sy, sm] = startKey.split('-').map(n => parseInt(n, 10));
+    if (!Number.isNaN(sy) && !Number.isNaN(sm)) {
+      const totalNowMonths = nowYear * 12 + nowMonth;
+      const totalStartMonths = Math.max(sy * 12 + (sm - 1), totalNowMonths - 23);
+      for (let mIdx = totalStartMonths; mIdx <= totalNowMonths; mIdx++) {
+        const y = Math.floor(mIdx / 12);
+        const m = (mIdx % 12) + 1;
+        set.add(`${y}-${String(m).padStart(2, '0')}`);
+      }
+    }
 
     return Array.from(set).sort().reverse();
   }, [data?.invoices, data?.payments]);
@@ -532,7 +557,7 @@ export default function PublicEstadoCuentaPage() {
     return true;
   });
 
-  const whatsappPaymentMsg = `Hola JRS Cargo, adjunto comprobante de pago para la cuenta de *${client.name}* (Saldo pendiente: ${formatUSD(stats.totalBalanceUSD)} USD / ${formatCRC(stats.totalBalanceCRC)} CRC).`;
+  const whatsappPaymentMsg = `Hola JRS Cargo, adjunto comprobante de pago para la cuenta de *${client.name}* (Saldo pendiente: ${formatUSD(stats.totalBalanceUSD)} USD).`;
 
   const isHistoryMode = activeTab === 'pagadas' || activeTab === 'todas' || activeTab === 'pagos';
 
@@ -605,7 +630,6 @@ export default function PublicEstadoCuentaPage() {
             </div>
             <div className="text-right text-xs text-slate-600 tabular-nums">
               <p>Emisión: {new Date().toLocaleDateString('es-CR', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-              <p>Tipo de cambio oficial: ₡{stats.exchangeRate} CRC = $1.00 USD</p>
             </div>
           </div>
 
@@ -644,15 +668,6 @@ export default function PublicEstadoCuentaPage() {
                 </div>
               )}
             </div>
-
-            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                Tipo de cambio oficial
-              </span>
-              <span className="text-xs font-bold text-[#0B2737] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/80 tabular-nums">
-                ₡{stats.exchangeRate} CRC = $1.00 USD
-              </span>
-            </div>
           </section>
 
           {/* ==================== 5. RESUMEN FINANCIERO EQUILIBRADO ==================== */}
@@ -661,7 +676,7 @@ export default function PublicEstadoCuentaPage() {
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 print:grid-cols-4"
           >
             {/* Tarjeta 1 (Protagonista): Saldo Total Pendiente (4 columnas en escritorio) */}
-            <div className="sm:col-span-2 lg:col-span-4 bg-[#0B2737] text-white rounded-xl p-5 border border-[#14445D] flex flex-col justify-between shadow-xs">
+            <div className="sm:col-span-2 lg:col-span-4 bg-[#0B2737] text-white rounded-xl p-5 border border-[#14445D] flex flex-col justify-between shadow-sm">
               <div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
@@ -687,10 +702,6 @@ export default function PublicEstadoCuentaPage() {
                     </span>
                     <span className="text-xs font-semibold text-slate-300 uppercase">USD</span>
                   </div>
-                  <p className="text-sm sm:text-base font-semibold text-[#FFC44D] mt-1 tabular-nums">
-                    ≈ {formatCRC(stats.totalBalanceCRC)}{' '}
-                    <span className="text-xs font-normal text-slate-300">CRC</span>
-                  </p>
                 </div>
               </div>
 
@@ -853,7 +864,7 @@ export default function PublicEstadoCuentaPage() {
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
                 <span>Moneda base</span>
-                <span className="font-semibold text-slate-600">USD / CRC (₡{stats.exchangeRate})</span>
+                <span className="font-semibold text-slate-600">USD</span>
               </div>
             </div>
           </section>
@@ -880,9 +891,6 @@ export default function PublicEstadoCuentaPage() {
               <div className="sm:text-right tabular-nums shrink-0 pl-12 sm:pl-0">
                 <p className="text-lg font-bold text-emerald-700 whitespace-nowrap">
                   +{formatUSD(stats.creditBalanceUSD)} USD
-                </p>
-                <p className="text-xs font-medium text-emerald-600 whitespace-nowrap">
-                  ≈ {formatCRC(Number(stats.creditBalanceUSD) * (stats.exchangeRate || 500))} CRC
                 </p>
               </div>
             </section>
