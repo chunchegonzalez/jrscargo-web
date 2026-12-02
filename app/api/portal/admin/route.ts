@@ -168,6 +168,8 @@ export async function GET(request: Request) {
         const matchedPkgs = allKnownPackages.filter(p => {
           const trkUp = p.trackingNumber.toUpperCase();
           if (claimedSet.has(trkUp)) return true;
+          // Si el administrador asignó este paquete a otro cliente, no se le muestra a este
+          if (ops.claims && ops.claims[trkUp]) return false;
           return matchesClientOwner(pseudoSession, p.clientName, p.clientCode);
         });
 
@@ -355,6 +357,54 @@ export async function POST(request: Request) {
       }
       await savePortalOpsState(ops);
       return NextResponse.json({ success: true, trackingNumber, serviceType });
+    }
+
+    if (action === 'assign_package') {
+      const trackingNumber = String(body.trackingNumber || '').trim().toUpperCase();
+      const clientId = String(body.clientId || '').trim();
+      const clientEmail = String(body.clientEmail || '').trim().toLowerCase();
+      const clientName = String(body.clientName || '').trim();
+      if (!trackingNumber) {
+        return NextResponse.json({ success: false, error: 'Número de tracking requerido.' }, { status: 400 });
+      }
+      if (!clientId && !clientEmail) {
+        return NextResponse.json({ success: false, error: 'Cliente requerido para asignar el paquete.' }, { status: 400 });
+      }
+
+      let known: Awaited<ReturnType<typeof getAllPortalPackagesForAdmin>>['packages'] = [];
+      try {
+        const all = await getAllPortalPackagesForAdmin();
+        known = [...all.packages, ...(all.receptions || [])];
+      } catch {
+        known = [];
+      }
+      const found = known.find(p => p.trackingNumber.toUpperCase() === trackingNumber);
+
+      ops.claims = ops.claims || {};
+      const previous = ops.claims[trackingNumber];
+      ops.claims[trackingNumber] = {
+        trackingNumber: found?.trackingNumber || trackingNumber,
+        clientId,
+        clientEmail,
+        clientName: clientName || 'Cliente',
+        claimedAtIso: new Date().toISOString(),
+        description: found?.description || 'Paquete asignado por administrador',
+        weight: found?.weight,
+        weightUnit: found?.weightUnit,
+        originWarehouse: found?.originWarehouse,
+        statusLabel: found?.statusLabel,
+        updatedAt: found?.updatedAt,
+      };
+      await savePortalOpsState(ops);
+      return NextResponse.json({
+        success: true,
+        trackingNumber,
+        reassignedFrom: previous?.clientName || null,
+        foundInSystem: Boolean(found),
+        message: found
+          ? `Paquete ${trackingNumber} asignado a ${clientName || clientEmail}.`
+          : `Paquete ${trackingNumber} asignado a ${clientName || clientEmail}. (No aparece aún en el sistema; se mostrará al ingresar.)`,
+      });
     }
 
     if (action === 'delete_claim') {

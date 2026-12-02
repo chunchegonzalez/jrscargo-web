@@ -99,6 +99,9 @@ export default function PortalAdminClientesPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'with_packages'>('all');
   const [sendingEmail, setSendingEmail] = useState('');
   const [removingClaim, setRemovingClaim] = useState('');
+  const [allPkgs, setAllPkgs] = useState<ClientPackageSummary[]>([]);
+  const [assignInput, setAssignInput] = useState('');
+  const [assigning, setAssigning] = useState(false);
   const [toast, setToast] = useState('');
 
   // Client detail modal
@@ -197,6 +200,10 @@ export default function PortalAdminClientesPage() {
         const nextClients: AdminClientRow[] = Array.isArray(data.clients) ? data.clients : [];
         setClients(nextClients);
         setClaims(Array.isArray(data.claims) ? data.claims : []);
+        setAllPkgs([
+          ...(Array.isArray(data.packages) ? data.packages : []),
+          ...(Array.isArray(data.receptions) ? data.receptions : []),
+        ]);
         if (selectedClient) {
           const refreshed = nextClients.find(c => c.id === selectedClient.id || c.email === selectedClient.email);
           if (refreshed) setSelectedClient(refreshed);
@@ -234,6 +241,45 @@ export default function PortalAdminClientesPage() {
       setToast('Error de conexión al enviar correo de activación.');
     } finally {
       setSendingEmail('');
+    }
+  };
+
+  const handleAssignPackage = async () => {
+    if (!selectedClient) return;
+    const trackingNumber = assignInput.trim().split(/\s+/)[0].toUpperCase();
+    if (!trackingNumber) {
+      setToast('Escribe o selecciona el número de tracking a asignar.');
+      return;
+    }
+    setAssigning(true);
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'assign_package',
+          trackingNumber,
+          clientId: selectedClient.id,
+          clientEmail: selectedClient.email,
+          clientName: selectedClient.name,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setToast(
+          data.reassignedFrom
+            ? `${data.message} (reasignado desde ${data.reassignedFrom})`
+            : data.message || `Paquete ${trackingNumber} asignado.`
+        );
+        setAssignInput('');
+        await loadData();
+      } else {
+        setToast(data.error || 'No se pudo asignar el paquete.');
+      }
+    } catch {
+      setToast('Error de conexión al asignar el paquete.');
+    } finally {
+      setAssigning(false);
     }
   };
 
@@ -712,6 +758,44 @@ export default function PortalAdminClientesPage() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-3">
+              {modalTab === 'packages' && (
+                <div className="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 space-y-2">
+                  <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
+                    <UserPlus size={13} /> Asignar paquete a {selectedClient.name}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      list="assignable-packages"
+                      value={assignInput}
+                      onChange={e => setAssignInput(e.target.value)}
+                      placeholder="Tracking o busca por consignatario..."
+                      className="flex-1 h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-300"
+                    />
+                    <datalist id="assignable-packages">
+                      {allPkgs
+                        .filter(p => !selectedClient.packages.some(sp => sp.trackingNumber === p.trackingNumber))
+                        .slice(0, 400)
+                        .map(p => (
+                          <option key={p.trackingNumber} value={p.trackingNumber}>
+                            {`${p.clientName || 'Sin consignatario'} · ${p.description}`}
+                          </option>
+                        ))}
+                    </datalist>
+                    <button
+                      type="button"
+                      onClick={handleAssignPackage}
+                      disabled={assigning || !assignInput.trim()}
+                      className="h-10 px-4 rounded-xl bg-[#0B2737] text-white text-xs font-bold hover:bg-[#12435E] disabled:opacity-50 cursor-pointer"
+                    >
+                      {assigning ? 'Asignando...' : 'Asignar'}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Si el paquete estaba en otra cuenta, se moverá a este cliente.
+                  </p>
+                </div>
+              )}
+
               {modalTab === 'packages' &&
                 (selectedClient.packages.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-8">Este cliente aún no tiene paquetes asignados.</p>

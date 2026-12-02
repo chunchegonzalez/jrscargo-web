@@ -763,7 +763,7 @@ export async function getClientOwnedPackages(session: PortalClientSession): Prom
 
     // "Mis paquetes" solo muestra paquetes de la API a nombre de la empresa JRS CARGO
     // (se excluyen TRINITY BOX / TBX, ATLANTIC IMPORTS, JR LOGISTICS, etc.)
-    if (resolvePackageCompany(pkg, consignee).trim().toUpperCase() !== 'JRS CARGO') continue;
+    if (!isClaimedByMe(trkUpper) && resolvePackageCompany(pkg, consignee).trim().toUpperCase() !== 'JRS CARGO') continue;
 
     const manifestInfo = extractManifestInfo(pkg);
     const statusInfo = classifyPackageStatus(
