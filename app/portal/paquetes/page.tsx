@@ -157,7 +157,7 @@ export default function PortalPaquetesPage() {
     setShowModalPhotos(false);
     setDetail({ loading: true, timeline: [] });
     try {
-      const res = await fetch(`/api/tracking?number=${encodeURIComponent(pkg.trackingNumber)}`, {
+      const res = await fetch(`/api/tracking-public?number=${encodeURIComponent(pkg.trackingNumber)}`, {
         cache: 'no-store',
       });
       const data = await res.json();

@@ -45,8 +45,22 @@ function translateTrackingText(text: string | undefined, isEn: boolean): string 
     'En Bodega de China': 'At China Warehouse',
     'Paquete en Bodega Central': 'At CR Central Warehouse',
     'Disponible en Bodega Central': 'At CR Central Warehouse',
+    'Por Entregar — En Bodega Costa Rica': 'Ready for Delivery — At Costa Rica Warehouse',
+    'Registrado en el inventario de Costa Rica y disponible para entrega al cliente.':
+      'Registered in Costa Rica inventory and ready for delivery to the client.',
     'Recibido en nuestra bodega central en Costa Rica, listo para entrega o despacho.':
       'Received at our central warehouse in Costa Rica, ready for pickup or delivery.',
+    'Paquete en aduanas de Costa Rica': 'Package in Costa Rica Customs',
+    'En proceso de revisión y desalmacenaje aduanal en Costa Rica.':
+      'Under customs inspection and clearance in Costa Rica.',
+    'Paquete nacionalizado en Costa Rica': 'Package Cleared Customs in Costa Rica',
+    'Liberación aduanal completada y trasladado a bodega central.':
+      'Customs clearance completed and transferred to central warehouse.',
+    'Paquete nacionalizado — En tránsito a Bodega JRS': 'Customs Cleared — In Transit to JRS Warehouse',
+    'Proceso aduanal completado. En traslado hacia el inventario de Costa Rica.':
+      'Customs process completed. In transit to Costa Rica warehouse inventory.',
+    'Paquete registrado en el sistema': 'Package Registered in System',
+    'Guía registrada inicialmente en plataforma.': 'Tracking number initially registered in platform.',
     'Paquete Entregado': 'Delivered',
     'Entregado': 'Delivered',
     'Paquete entregado satisfactoriamente al cliente.': 'Package successfully delivered to the client.',
@@ -95,8 +109,23 @@ const RECENT_KEY = 'jrs_portal_recent_trackings';
 function computeActiveStep(statusLabel: string, timeline: TimelineEvent[]): number {
   const combined = `${statusLabel || ''} ${(timeline || []).map(e => e.status).join(' ')}`.toLowerCase();
   if (combined.includes('entregad') && !combined.includes('por entregar')) return 3;
-  if (combined.includes('bodega central') || combined.includes('por entregar') || combined.includes('disponible')) return 2;
-  if (combined.includes('tránsito') || combined.includes('transito') || combined.includes('camino')) return 1;
+  if (
+    combined.includes('bodega central') ||
+    combined.includes('por entregar') ||
+    combined.includes('bodega costa rica') ||
+    combined.includes('disponible')
+  ) {
+    return 2;
+  }
+  if (
+    combined.includes('tránsito') ||
+    combined.includes('transito') ||
+    combined.includes('camino') ||
+    combined.includes('aduana') ||
+    combined.includes('nacionalizad')
+  ) {
+    return 1;
+  }
   return 0;
 }
 
@@ -161,7 +190,7 @@ export default function PortalRastreoPage() {
       setClaimStatus('idle');
       setClaimMessage('');
       try {
-        const response = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
+        const response = await fetch(`/api/tracking-public?number=${encodeURIComponent(clean)}`, {
           cache: 'no-store',
         });
         const data = await response.json();
@@ -273,7 +302,9 @@ export default function PortalRastreoPage() {
   const renderIcon = (iconName?: string, statusText?: string) => {
     const s = (statusText || '').toLowerCase();
     if (s.includes('entregado') && !s.includes('por entregar')) return <CheckCircle2 size={18} />;
-    if (s.includes('bodega central') || s.includes('por entregar') || s.includes('disponible')) return <MapPin size={18} />;
+    if (s.includes('bodega central') || s.includes('por entregar') || s.includes('bodega costa rica') || s.includes('disponible')) return <MapPin size={18} />;
+    if (s.includes('nacionalizado') && (s.includes('tránsito') || s.includes('transito'))) return <Truck size={18} />;
+    if (s.includes('aduana')) return <Package size={18} />;
     if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Plane size={18} />;
     if (s.includes('bodega') || s.includes('warehouse') || s.includes('recibido')) return <Warehouse size={18} />;
 

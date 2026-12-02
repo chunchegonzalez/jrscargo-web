@@ -317,7 +317,7 @@ export default function PortalDashboardPage() {
     setClaimMessage('');
 
     try {
-      const res = await fetch(`/api/tracking?number=${encodeURIComponent(clean)}`, {
+      const res = await fetch(`/api/tracking-public?number=${encodeURIComponent(clean)}`, {
         cache: 'no-store',
       });
       const data = await res.json();
