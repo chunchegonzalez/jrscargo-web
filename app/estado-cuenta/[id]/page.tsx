@@ -702,6 +702,10 @@ export default function PublicEstadoCuentaPage() {
                     </span>
                     <span className="text-xs font-semibold text-slate-300 uppercase">USD</span>
                   </div>
+                  <p className="mt-1.5 text-sm font-semibold text-slate-200 tabular-nums">
+                    ≈ {formatCRC(stats.totalBalanceCRC)}{' '}
+                    <span className="text-[11px] font-medium text-slate-400 uppercase">CRC</span>
+                  </p>
                 </div>
               </div>
 
@@ -843,28 +847,38 @@ export default function PublicEstadoCuentaPage() {
                 </div>
 
                 <div className="mt-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500 whitespace-nowrap">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs text-slate-500 whitespace-nowrap pt-0.5">
                       Facturado {monthLabel}
                     </span>
-                    <span className="text-sm font-bold text-[#0B2737] tabular-nums whitespace-nowrap">
-                      {formatUSD(monthInvoiced)} <span className="text-[11px] font-medium text-slate-400">USD</span>
-                    </span>
+                    <div className="text-right tabular-nums whitespace-nowrap">
+                      <p className="text-sm font-bold text-[#0B2737]">
+                        {formatUSD(monthInvoiced)} <span className="text-[11px] font-medium text-slate-400">USD</span>
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-400">
+                        ≈ {formatCRC(Math.round(monthInvoiced * stats.exchangeRate))} CRC
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <span className="text-xs text-slate-500 whitespace-nowrap">
+                  <div className="flex items-start justify-between gap-2 pt-2 border-t border-slate-100">
+                    <span className="text-xs text-slate-500 whitespace-nowrap pt-0.5">
                       Pagos {monthLabel}
                     </span>
-                    <span className="text-sm font-bold text-emerald-700 tabular-nums whitespace-nowrap">
-                      {formatUSD(monthPaid)} <span className="text-[11px] font-medium text-emerald-600/80">USD</span>
-                    </span>
+                    <div className="text-right tabular-nums whitespace-nowrap">
+                      <p className="text-sm font-bold text-emerald-700">
+                        {formatUSD(monthPaid)} <span className="text-[11px] font-medium text-emerald-600/80">USD</span>
+                      </p>
+                      <p className="text-[11px] font-medium text-emerald-600/75">
+                        ≈ {formatCRC(Math.round(monthPaid * stats.exchangeRate))} CRC
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                <span>Moneda base</span>
-                <span className="font-semibold text-slate-600">USD</span>
+                <span>Monedas</span>
+                <span className="font-semibold text-slate-600">USD / CRC</span>
               </div>
             </div>
           </section>
@@ -891,6 +905,9 @@ export default function PublicEstadoCuentaPage() {
               <div className="sm:text-right tabular-nums shrink-0 pl-12 sm:pl-0">
                 <p className="text-lg font-bold text-emerald-700 whitespace-nowrap">
                   +{formatUSD(stats.creditBalanceUSD)} USD
+                </p>
+                <p className="text-xs font-semibold text-emerald-600/90 whitespace-nowrap">
+                  ≈ {formatCRC(Math.round((stats.creditBalanceUSD || 0) * stats.exchangeRate))} CRC
                 </p>
               </div>
             </section>
