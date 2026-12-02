@@ -199,7 +199,7 @@ export default function Header() {
           aria-hidden="true"
           className={`glass-bar absolute top-0 left-0 right-0 h-16 sm:h-20 pointer-events-none transition-opacity duration-500 ease-out ${
             isScrolled && !isMobileMenuOpen ? 'opacity-0' : 'opacity-100'
-          }`}
+          } ${isChristmas && !isHalloween && pathname === '/' ? '!shadow-none !border-b-0' : ''}`}
         />
         <div
           className={`relative mx-auto w-full max-w-7xl flex items-center justify-between gap-4 pointer-events-auto transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-full border ${

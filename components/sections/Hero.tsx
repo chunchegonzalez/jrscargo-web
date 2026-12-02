@@ -172,11 +172,19 @@ export default function Hero() {
   return (
     <section
       ref={heroRef}
-      className={`relative pt-6 sm:pt-8 lg:pt-10 pb-14 sm:pb-16 lg:pb-20 overflow-hidden ${
+      className={`relative overflow-hidden ${
         showChristmas
-          ? 'bg-gradient-to-b from-[#D6EBFA] via-[#EAF4FC] to-[#F7FBFE]'
-          : 'bg-white'
+          ? '-mt-[72px] sm:-mt-[88px] pt-[96px] sm:pt-[120px] lg:pt-[128px] pb-14 sm:pb-16 lg:pb-20'
+          : 'pt-6 sm:pt-8 lg:pt-10 pb-14 sm:pb-16 lg:pb-20 bg-white'
       }`}
+      style={
+        showChristmas
+          ? {
+              background:
+                'linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 10%, #E6F2FC 22%, #CFE6F8 52%, #E8F3FC 86%, #FFFFFF 100%)',
+            }
+          : undefined
+      }
     >
       {/* Halloween Dynamic Background Layer */}
       <HalloweenHeroBackground />
