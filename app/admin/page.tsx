@@ -642,6 +642,18 @@ export default function AdminDashboard() {
     }, 0);
   }, [filteredExpenses, currentExchangeRate]);
 
+  // Desglose de gastos por moneda original (dólares y colones)
+  const gastosPorMoneda = useMemo(() => {
+    let usd = 0;
+    let crc = 0;
+    filteredExpenses.forEach(exp => {
+      const val = Number(exp.amount) || 0;
+      if (exp.currency === 'CRC') crc += val;
+      else usd += val;
+    });
+    return { usd, crc };
+  }, [filteredExpenses]);
+
   // 4. Rubros separados: Cuentas por Cobrar (sin web), Compras en Sitio Web y Cobros efectivos del período
   const {
     totalReceivablesUSD,
@@ -1097,6 +1109,11 @@ export default function AdminDashboard() {
                 <span className="text-red-600 font-medium">
                   -${totalGastosUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate" title="Gastos registrados por moneda original">
+                <span className="font-medium text-slate-600">${gastosPorMoneda.usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</span>
+                {' + '}
+                <span className="font-medium text-slate-600">₡{gastosPorMoneda.crc.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} CRC</span>
               </p>
             </div>
             <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
