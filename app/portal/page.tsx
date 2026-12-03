@@ -561,10 +561,10 @@ export default function PortalDashboardPage() {
               const p = trackingResult.pkg!;
               const { activeStep, stepDates } = computeTrackingStep(p.statusLabel, trackingResult.timeline);
               const steps = [
-                { label: isEn ? 'Origin Warehouse' : 'Bodega Origen', date: stepDates[0], icon: Package },
-                { label: isEn ? 'In Transit to CR' : 'En tránsito a CR', date: stepDates[1], icon: Plane },
-                { label: isEn ? 'CR Central Warehouse' : 'Bodega Central', date: stepDates[2], icon: Truck },
-                { label: isEn ? 'Delivered' : 'Entregado', date: stepDates[3], icon: CheckCircle2 },
+                { label: isEn ? 'Received at Warehouse' : 'Recibido en Bodega', date: stepDates[0], icon: Package },
+                { label: isEn ? 'In Transit' : 'En Tránsito', date: stepDates[1], icon: Plane },
+                { label: isEn ? 'Ready for Pickup in CR' : 'Listo para retirar en CR', date: stepDates[2], icon: Truck },
+                { label: isEn ? 'Delivered' : 'Entregados', date: stepDates[3], icon: CheckCircle2 },
               ];
               const progressPct = Math.round((activeStep / (steps.length - 1)) * 100);
               const weightNum = parseFloat(String(p.weight));
@@ -901,7 +901,7 @@ export default function PortalDashboardPage() {
           <div className="absolute top-0 inset-x-0 h-1 bg-[#F59E0B]" />
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {isEn ? 'In Transit' : 'En tránsito'}
+              {isEn ? 'In Transit' : 'En Tránsito'}
             </span>
             <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Plane size={16} />
@@ -968,7 +968,7 @@ export default function PortalDashboardPage() {
               <div className="absolute top-0 inset-x-0 h-1 bg-emerald-500" />
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  {isEn ? 'CR Central Warehouse' : 'Bodega Central CR'}
+                  {isEn ? 'Ready for Pickup in CR' : 'Listo para retirar en CR'}
                 </span>
                 <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Package size={16} />
@@ -978,7 +978,7 @@ export default function PortalDashboardPage() {
                 {loading ? '—' : summary.disponible}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {isEn ? 'In Costa Rica inventory' : 'En inventario de Costa Rica'}
+                {isEn ? 'Available in Costa Rica' : 'Disponible en Costa Rica'}
               </p>
             </Link>
 

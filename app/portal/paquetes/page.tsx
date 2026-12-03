@@ -356,9 +356,9 @@ export default function PortalPaquetesPage() {
               ]
             : [
                 { id: 'todos', label: isEn ? 'All' : 'Todos', count: packages.length },
-                { id: 'bodega_origen', label: isEn ? 'Miami Warehouse' : 'Bodega Miami', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
+                { id: 'bodega_origen', label: isEn ? 'Received at Warehouse' : 'Recibido en Bodega', count: packages.filter(p => p.statusKey === 'bodega_origen').length },
                 { id: 'en_transito', label: isEn ? 'In Transit' : 'En Tránsito', count: packages.filter(p => p.statusKey === 'en_transito').length },
-                { id: 'disponible', label: isEn ? 'Central Warehouse' : 'Bodega Central', count: packages.filter(p => p.statusKey === 'disponible').length },
+                { id: 'disponible', label: isEn ? 'Ready for Pickup in CR' : 'Listo para retirar en CR', count: packages.filter(p => p.statusKey === 'disponible').length },
                 { id: 'entregado', label: isEn ? 'Delivered' : 'Entregados', count: packages.filter(p => p.statusKey === 'entregado').length },
               ]
           ).map(tab => {
