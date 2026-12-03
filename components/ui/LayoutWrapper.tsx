@@ -10,7 +10,6 @@ function isStandaloneRoute(pathname: string | null): boolean {
   return (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/estado-cuenta') ||
-    pathname.startsWith('/mobile') ||
     pathname.startsWith('/portal')
   );
 }

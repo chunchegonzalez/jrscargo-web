@@ -158,7 +158,7 @@ export default function AdminLogin() {
         let targetPath = '/admin/bodega';
         if (typeof window !== 'undefined') {
           const redirectParam = new URLSearchParams(window.location.search).get('redirect');
-          if (redirectParam && (redirectParam.startsWith('/mobile') || redirectParam.startsWith('/admin'))) {
+          if (redirectParam && redirectParam.startsWith('/admin')) {
             targetPath = redirectParam;
           }
         }
