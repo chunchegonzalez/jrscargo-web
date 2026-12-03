@@ -135,10 +135,16 @@ export default function PortalAdminNotificacionesPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setToast(data.message || `Correo enviado a ${group.to}.`);
-        await loadData(true);
+        setPendingGroups(prev => prev.filter(g => g.id !== group.id));
+        if (data.log) {
+          setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
+        }
+        invalidatePortalClientCache('portal_admin');
       } else {
         setToastError(data.error || 'No se pudo enviar el correo.');
-        await loadData(true);
+        if (data.log) {
+          setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
+        }
       }
     } catch {
       setToastError('Error de conexión al enviar correo.');
@@ -148,13 +154,15 @@ export default function PortalAdminNotificacionesPage() {
   };
 
   const handleSendAllPending = async () => {
-    if (filteredPending.length === 0) return;
+    const queue = [...filteredPending];
+    if (queue.length === 0) return;
     setSendingAll(true);
     setToast('');
     setToastError('');
     let sentCount = 0;
     let errCount = 0;
-    for (const group of filteredPending) {
+    for (const group of queue) {
+      setSendingId(group.id);
       try {
         const res = await fetch('/api/portal/admin', {
           method: 'POST',
@@ -168,14 +176,25 @@ export default function PortalAdminNotificacionesPage() {
           }),
         });
         const data = await res.json();
-        if (res.ok && data.success) sentCount++;
-        else errCount++;
+        if (res.ok && data.success) {
+          sentCount++;
+          setPendingGroups(prev => prev.filter(g => g.id !== group.id));
+          if (data.log) {
+            setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
+          }
+        } else {
+          errCount++;
+          if (data.log) {
+            setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
+          }
+        }
       } catch {
         errCount++;
       }
     }
+    setSendingId('');
     setSendingAll(false);
-    await loadData(true);
+    invalidatePortalClientCache('portal_admin');
     if (sentCount > 0) {
       setToast(`Se enviaron ${sentCount} correos consolidados${errCount > 0 ? ` (${errCount} con error)` : ''}.`);
     } else if (errCount > 0) {
@@ -196,7 +215,10 @@ export default function PortalAdminNotificacionesPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setToast(data.message || `Correo reenviado a ${log.to}.`);
-        await loadData(true);
+        if (data.log) {
+          setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
+        }
+        invalidatePortalClientCache('portal_admin');
       } else {
         setToastError(data.error || 'No se pudo reenviar el correo.');
       }
