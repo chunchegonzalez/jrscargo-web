@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getPortalClientFromRequest, isPortalAdminSession, PortalPrealert } from '@/lib/portal-auth';
-import { loadPortalPrealerts, savePortalPrealerts } from '@/lib/portal-data';
+import {
+  loadPortalPrealerts,
+  savePortalPrealerts,
+  sendPrealertAdminNotificationEmail,
+} from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,6 +115,11 @@ export async function POST(request: Request) {
 
     const next = [newPrealert, ...all];
     await savePortalPrealerts(next);
+
+    // Notificar por correo al administrador sobre la nueva prealerta del cliente
+    await sendPrealertAdminNotificationEmail(newPrealert).catch(err =>
+      console.error('Prealert admin notification email error:', err)
+    );
 
     const mine = next.filter(
       p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()

@@ -1258,6 +1258,87 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
   return { packages: list, receptions: recentReceptions, apiWarning };
 }
 
+export async function sendPrealertAdminNotificationEmail(prealert: PortalPrealert): Promise<void> {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASSWORD;
+  if (!smtpUser || !smtpPass) return;
+
+  const adminTo = process.env.PORTAL_ADMIN_NOTIFY_EMAIL || PORTAL_ADMIN_EMAIL || smtpUser;
+  const serviceBadgeColor = prealert.serviceType === 'Marítimo' ? '#0284C7' : '#D97706';
+
+  const html = `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
+<body style="margin:0;padding:24px 12px;background-color:#EEF2F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #DBE4EE;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(11,39,55,0.08);">
+    <tr>
+      <td align="center" bgcolor="#0B2737" style="padding:20px 24px;background-color:#0B2737;background-image:linear-gradient(135deg,#0B2737 0%,#12435E 100%);">
+        <div style="display:inline-block;background-color:#FFFFFF;padding:7px 16px;border-radius:10px;">
+          <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="36" style="height:36px;width:auto;display:block;border:0;" />
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px 22px;background-color:#FFFFFF;">
+        <div style="text-align:center;margin-bottom:14px;">
+          <span style="display:inline-block;padding:6px 16px;border-radius:999px;background-color:${serviceBadgeColor};color:#FFFFFF;font-size:11.5px;font-weight:800;letter-spacing:0.08em;">NUEVA PREALERTA &middot; ${(prealert.serviceType || 'Aéreo').toUpperCase()}</span>
+        </div>
+        <h1 style="margin:0 0 14px;text-align:center;font-size:21px;line-height:1.25;font-weight:800;color:#0B2737;">Un cliente registró una nueva prealerta</h1>
+        <p style="margin:0 0 18px;font-size:14px;color:#334155;line-height:1.6;">
+          <strong>${prealert.clientName}</strong> (${prealert.clientEmail}) registró una nueva prealerta desde el Portal de Clientes.
+        </p>
+
+        ${
+          prealert.holdPackage
+            ? `<div style="padding:10px 14px;border-radius:10px;background-color:#FEF2F2;border:1px solid #FECACA;color:#991B1B;font-size:13px;font-weight:700;margin-bottom:16px;">&#9888; El cliente solicitó RETENER este paquete en bodega de origen.</div>`
+            : ''
+        }
+
+        <div style="padding:16px 18px;border-radius:14px;background-color:#EBF5FB;border:1px solid #D6EAF8;margin-bottom:20px;">
+          <p style="margin:0 0 4px;font-size:11px;font-weight:800;color:#12435E;text-transform:uppercase;letter-spacing:0.08em;">Número de Tracking</p>
+          <p style="margin:0 0 12px;font-size:18px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;word-break:break-all;">${prealert.trackingNumber}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Bodega:</strong> ${prealert.warehouse} &middot; <strong>Modalidad:</strong> ${prealert.serviceType || 'Aéreo'}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Tienda:</strong> ${prealert.storeName}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Descripción:</strong> ${prealert.description}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Valor declarado:</strong> $${prealert.declaredValueUsd.toFixed(2)} USD${prealert.estimatedWeightLbs > 0 ? ` &middot; <strong>Peso est.:</strong> ${prealert.estimatedWeightLbs} lb` : ''}</p>
+          ${prealert.otherConsignee ? `<p style="margin:4px 0 0;font-size:13px;color:#92400E;"><strong>Otro consignatario:</strong> ${prealert.otherConsignee}</p>` : ''}
+          ${prealert.invoiceFileName ? `<p style="margin:4px 0 0;font-size:12.5px;color:#059669;"><strong>Factura adjunta:</strong> ${prealert.invoiceFileName}</p>` : ''}
+        </div>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="center">
+              <a href="https://www.jrscargocr.com/portal/prealertas" target="_blank" style="display:inline-block;padding:13px 30px;background-color:#0B2737;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;border-radius:12px;">Revisar en Prealertas de Clientes &rarr;</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:0 28px 20px;background-color:#FFFFFF;border-bottom:5px solid #F59E0B;">
+        <div style="border-top:1px solid #E2E8F0;padding-top:14px;text-align:center;font-size:12px;color:#64748B;">
+          <strong style="color:#0B2737;">JRS CARGO S.A.</strong><br/>Heredia, Costa Rica &middot; +506 7260-1238
+        </div>
+      </td>
+    </tr>
+  </table>
+</body></html>`;
+
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+
+  await transporter.sendMail({
+    from: `"JRS Cargo Portal" <${smtpUser}>`,
+    to: adminTo,
+    subject: `Nueva prealerta: ${prealert.clientName} (${prealert.trackingNumber})`,
+    text: `Nueva prealerta registrada por ${prealert.clientName} (${prealert.clientEmail})\nTracking: ${prealert.trackingNumber}\nBodega: ${prealert.warehouse} (${prealert.serviceType || 'Aéreo'})\nTienda: ${prealert.storeName}\nDescripción: ${prealert.description}\nValor: $${prealert.declaredValueUsd.toFixed(2)} USD${prealert.holdPackage ? '\nSOLICITA RETENER PAQUETE' : ''}\n\nRevisar: https://www.jrscargocr.com/portal/prealertas`,
+    html,
+  });
+}
+
 export async function sendStageNotificationEmail(opts: {
   to: string;
   clientName: string;

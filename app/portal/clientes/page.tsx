@@ -600,7 +600,7 @@ export default function PortalAdminClientesPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4">Cliente / Casillero</th>
+                    <th className="py-3 px-4">Cliente</th>
                     <th className="py-3 px-4">Contacto</th>
                     <th className="py-3 px-4">Actividad</th>
                     <th className="py-3 px-4">Portal</th>
@@ -619,9 +619,6 @@ export default function PortalAdminClientesPage() {
                     >
                       <td className="py-3 px-4">
                         <p className="font-bold text-[#0B2737]">{c.name}</p>
-                        <p className="text-[11px] font-mono text-amber-800 bg-amber-50 border border-amber-200/80 inline-block px-1.5 py-0.5 rounded mt-0.5">
-                          {c.lockerName}
-                        </p>
                       </td>
                       <td className="py-3 px-4 text-slate-600">
                         <p className="font-medium">{c.email || 'Sin correo'}</p>
@@ -803,10 +800,7 @@ export default function PortalAdminClientesPage() {
           >
             <div className="bg-[#0B2737] text-white px-6 py-4 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
-                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#FACC15]">
-                  {selectedClient.lockerName}
-                </p>
-                <h2 className="text-base sm:text-lg font-bold truncate mt-0.5">{selectedClient.name}</h2>
+                <h2 className="text-base sm:text-lg font-bold truncate">{selectedClient.name}</h2>
                 <p className="text-xs text-slate-300 truncate">{selectedClient.email}</p>
               </div>
               <button
