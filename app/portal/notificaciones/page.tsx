@@ -17,6 +17,11 @@ import {
   Layers,
 } from 'lucide-react';
 import { PortalNotificationLog, PortalNotificationLogPackage } from '@/lib/portal-auth';
+import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
 
 type PendingNotificationGroup = {
   id: string;
@@ -40,20 +45,40 @@ export default function PortalAdminNotificacionesPage() {
   const [toast, setToast] = useState('');
   const [toastError, setToastError] = useState('');
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (force = false) => {
+    if (force) invalidatePortalClientCache('portal_admin');
+    const cached = !force ? getCachedPortalData<Record<string, unknown>>('portal_admin') : null;
+    if (cached && cached.success) {
+      setPaused(Boolean(cached.notificationsPaused));
+      setLogs(Array.isArray(cached.notificationLogs) ? (cached.notificationLogs as PortalNotificationLog[]) : []);
+      setPendingGroups(
+        Array.isArray(cached.pendingNotificationGroups)
+          ? (cached.pendingNotificationGroups as PendingNotificationGroup[])
+          : []
+      );
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setForbidden(false);
     try {
-      const res = await fetch('/api/portal/admin', { cache: 'no-store' });
-      if (res.status === 401 || res.status === 403) {
+      const { ok, status, data } = await fetchPortalCached<Record<string, unknown>>(
+        'portal_admin',
+        '/api/portal/admin',
+        { force }
+      );
+      if (status === 401 || status === 403) {
         setForbidden(true);
         return;
       }
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (ok && data && data.success) {
         setPaused(Boolean(data.notificationsPaused));
-        setLogs(Array.isArray(data.notificationLogs) ? data.notificationLogs : []);
-        setPendingGroups(Array.isArray(data.pendingNotificationGroups) ? data.pendingNotificationGroups : []);
+        setLogs(Array.isArray(data.notificationLogs) ? (data.notificationLogs as PortalNotificationLog[]) : []);
+        setPendingGroups(
+          Array.isArray(data.pendingNotificationGroups)
+            ? (data.pendingNotificationGroups as PendingNotificationGroup[])
+            : []
+        );
       }
     } catch {
       // ignore
@@ -110,10 +135,10 @@ export default function PortalAdminNotificacionesPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setToast(data.message || `Correo enviado a ${group.to}.`);
-        await loadData();
+        await loadData(true);
       } else {
         setToastError(data.error || 'No se pudo enviar el correo.');
-        await loadData();
+        await loadData(true);
       }
     } catch {
       setToastError('Error de conexión al enviar correo.');
@@ -150,7 +175,7 @@ export default function PortalAdminNotificacionesPage() {
       }
     }
     setSendingAll(false);
-    await loadData();
+    await loadData(true);
     if (sentCount > 0) {
       setToast(`Se enviaron ${sentCount} correos consolidados${errCount > 0 ? ` (${errCount} con error)` : ''}.`);
     } else if (errCount > 0) {
@@ -171,7 +196,7 @@ export default function PortalAdminNotificacionesPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setToast(data.message || `Correo reenviado a ${log.to}.`);
-        await loadData();
+        await loadData(true);
       } else {
         setToastError(data.error || 'No se pudo reenviar el correo.');
       }
@@ -251,7 +276,7 @@ export default function PortalAdminNotificacionesPage() {
 
         <button
           type="button"
-          onClick={loadData}
+          onClick={() => loadData(true)}
           disabled={loading}
           className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
         >

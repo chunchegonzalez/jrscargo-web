@@ -27,6 +27,9 @@ import { getClients } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
+const ADMIN_PAYLOAD_CACHE_TTL_MS = 25_000;
+let adminPayloadCache: { payload: Record<string, unknown>; expiresAt: number } | null = null;
+
 async function isAuthorizedAdminRequest(request: Request): Promise<boolean> {
   const portalClient = await getPortalClientFromRequest(request);
   if (portalClient && isPortalAdminSession(portalClient)) {
@@ -80,8 +83,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, accounts: summaryMap });
     }
 
+    const forceRefresh = url.searchParams.get('refresh') === '1';
+    if (!forceRefresh && adminPayloadCache && adminPayloadCache.expiresAt > Date.now()) {
+      return NextResponse.json(adminPayloadCache.payload);
+    }
+
     const [{ packages, receptions, apiWarning }, prealerts, ops, accountsState, rawClients] = await Promise.all([
-      getAllPortalPackagesForAdmin(),
+      getAllPortalPackagesForAdmin({ forceRefresh }),
       loadPortalPrealerts(),
       loadPortalOpsState(),
       loadPortalAccountsState(),
@@ -136,6 +144,17 @@ export async function GET(request: Request) {
     });
 
     const allKnownPackages = [...packages, ...receptions];
+    const notifiedStages = ops.notifiedStages || {};
+    const pendingGroupsMap = new Map<
+      string,
+      {
+        id: string;
+        to: string;
+        clientName: string;
+        stage: 'en_transito' | 'disponible';
+        packages: PortalNotificationLogPackage[];
+      }
+    >();
 
     const clients = (
       (rawClients || []) as Array<{
@@ -215,6 +234,44 @@ export async function GET(request: Request) {
           pr => (cid && pr.clientId === cid) || (email && pr.clientEmail.toLowerCase() === email)
         );
 
+        // Acumular grupos pendientes de notificación en el mismo recorrido (sin re-escanear todos los paquetes)
+        if (email && email.includes('@') && !email.includes('pendiente@') && acct?.notifications?.enabled !== false) {
+          for (const p of matchedPkgs) {
+            if (p.statusKey !== 'en_transito' && p.statusKey !== 'disponible') continue;
+            if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
+            if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
+
+            const trkUp = p.trackingNumber.toUpperCase();
+            const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+            if (sent.includes(p.statusKey)) continue;
+
+            const manifestKey =
+              p.statusKey === 'en_transito'
+                ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
+                : 'BODEGA_CR';
+            const groupId = `${email}::${p.statusKey}::${manifestKey}`;
+            const existing = pendingGroupsMap.get(groupId);
+            const pkgEntry: PortalNotificationLogPackage = {
+              trackingNumber: p.trackingNumber,
+              description: p.description,
+              weight: p.weight ? `${p.weight} ${p.weightUnit || 'lbs'}`.trim() : undefined,
+            };
+            if (existing) {
+              if (!existing.packages.some(x => x.trackingNumber.toUpperCase() === trkUp)) {
+                existing.packages.push(pkgEntry);
+              }
+            } else {
+              pendingGroupsMap.set(groupId, {
+                id: groupId,
+                to: email,
+                clientName: name,
+                stage: p.statusKey,
+                packages: [pkgEntry],
+              });
+            }
+          }
+        }
+
         return {
           id: cid,
           name,
@@ -237,81 +294,11 @@ export async function GET(request: Request) {
       })
       .sort((a, b) => b.packageCount - a.packageCount || a.name.localeCompare(b.name, 'es'));
 
-    // Agrupar paquetes pendientes de notificar por cliente + manifiesto (en_transito) o por cliente (disponible)
-    const notifiedStages = ops.notifiedStages || {};
-    const pendingGroupsMap = new Map<
-      string,
-      {
-        id: string;
-        to: string;
-        clientName: string;
-        stage: 'en_transito' | 'disponible';
-        packages: PortalNotificationLogPackage[];
-      }
-    >();
-
-    for (const c of clients) {
-      const email = c.email;
-      if (!email || !email.includes('@') || email.includes('pendiente@')) continue;
-      const acct = accountsMap[email];
-      if (acct?.notifications?.enabled === false) continue;
-
-      const fullClientPkgs = allKnownPackages.filter(p => {
-        const trkUp = p.trackingNumber.toUpperCase();
-        const cl = ops.claims?.[trkUp];
-        if (cl) {
-          return (c.id && cl.clientId === c.id) || cl.clientEmail.toLowerCase() === email;
-        }
-        const pseudo: PortalClientSession = {
-          clientId: c.id,
-          email,
-          name: c.name,
-          lockerCode: acct?.lockerCode || '',
-        };
-        return matchesClientOwner(pseudo, p.clientName, p.clientCode);
-      });
-
-      for (const p of fullClientPkgs) {
-        if (p.statusKey !== 'en_transito' && p.statusKey !== 'disponible') continue;
-        if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
-        if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
-
-        const trkUp = p.trackingNumber.toUpperCase();
-        const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
-        if (sent.includes(p.statusKey)) continue;
-
-        const manifestKey =
-          p.statusKey === 'en_transito'
-            ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
-            : 'BODEGA_CR';
-        const groupId = `${email}::${p.statusKey}::${manifestKey}`;
-        const existing = pendingGroupsMap.get(groupId);
-        const pkgEntry: PortalNotificationLogPackage = {
-          trackingNumber: p.trackingNumber,
-          description: p.description,
-          weight: p.weight ? `${p.weight} ${p.weightUnit || 'lbs'}`.trim() : undefined,
-        };
-        if (existing) {
-          if (!existing.packages.some(x => x.trackingNumber.toUpperCase() === trkUp)) {
-            existing.packages.push(pkgEntry);
-          }
-        } else {
-          pendingGroupsMap.set(groupId, {
-            id: groupId,
-            to: email,
-            clientName: c.name,
-            stage: p.statusKey,
-            packages: [pkgEntry],
-          });
-        }
-      }
-    }
-
     const pendingNotificationGroups = Array.from(pendingGroupsMap.values()).sort(
       (a, b) => b.packages.length - a.packages.length || a.clientName.localeCompare(b.clientName, 'es')
     );
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       packages,
       receptions,
@@ -325,7 +312,10 @@ export async function GET(request: Request) {
       notificationLogs: ops.notificationLogs || [],
       pendingNotificationGroups,
       apiWarning,
-    });
+    };
+    adminPayloadCache = { payload, expiresAt: Date.now() + ADMIN_PAYLOAD_CACHE_TTL_MS };
+
+    return NextResponse.json(payload);
   } catch (err) {
     console.error('GET /api/portal/admin error:', err);
     return NextResponse.json(
@@ -347,6 +337,8 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || '').trim();
+    // Invalidar caché del dashboard admin en cualquier modificación
+    adminPayloadCache = null;
 
     if (action === 'admin_set_client_password') {
       const email = String(body.email || '').trim().toLowerCase();

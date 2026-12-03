@@ -28,6 +28,12 @@ import {
 } from 'lucide-react';
 import AdminOverview from './AdminOverview';
 import { useLanguage } from '@/context/LanguageContext';
+import { usePortalSession } from '@/context/PortalSessionContext';
+import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
 
 type PackageItem = {
   trackingNumber: string;
@@ -190,16 +196,31 @@ export default function PortalDashboardPage() {
   const [claimMessage, setClaimMessage] = useState('');
   const trackingCardRef = useRef<HTMLDivElement>(null);
 
-  const loadDashboard = async () => {
-    setLoading(true);
+  const { client: sessionClient } = usePortalSession();
+
+  const loadDashboard = async (force = false) => {
+    if (force) invalidatePortalClientCache('portal_packages');
+    const cached = !force ? getCachedPortalData<Record<string, unknown>>('portal_packages') : null;
+    if (cached && cached.success) {
+      setIsAdmin(Boolean(cached.isAdmin));
+      if (cached.summary) setSummary(cached.summary as Summary);
+      setPackages(Array.isArray(cached.packages) ? (cached.packages as PackageItem[]) : []);
+      setApiWarning(String(cached.apiWarning || ''));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch('/api/portal/packages', { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { ok, data } = await fetchPortalCached<Record<string, unknown>>(
+        'portal_packages',
+        '/api/portal/packages',
+        { force }
+      );
+      if (ok && data && data.success) {
         setIsAdmin(Boolean(data.isAdmin));
-        setSummary(data.summary);
-        setPackages(Array.isArray(data.packages) ? data.packages : []);
-        setApiWarning(data.apiWarning || '');
+        if (data.summary) setSummary(data.summary as Summary);
+        setPackages(Array.isArray(data.packages) ? (data.packages as PackageItem[]) : []);
+        setApiWarning(String(data.apiWarning || ''));
       }
     } catch {
       setApiWarning('No se pudo conectar con el servidor en este momento.');
@@ -210,15 +231,13 @@ export default function PortalDashboardPage() {
 
   useEffect(() => {
     loadDashboard();
-    fetch('/api/portal/auth/me', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(d => {
-        if (d.authenticated && d.client?.name) {
-          setClientName(d.client.name);
-        }
-      })
-      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (sessionClient?.name) {
+      setClientName(sessionClient.name);
+    }
+  }, [sessionClient?.name]);
 
   const copyAddressText = async (key: string, text: string) => {
     try {

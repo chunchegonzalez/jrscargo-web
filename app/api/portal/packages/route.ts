@@ -14,10 +14,11 @@ export async function GET(request: Request) {
       );
     }
 
+    const forceRefresh = new URL(request.url).searchParams.get('refresh') === '1';
     const isAdmin = isPortalAdminSession(client);
     const { packages, apiWarning } = isAdmin
-      ? await getAllPortalPackagesForAdmin()
-      : await getClientOwnedPackages(client);
+      ? await getAllPortalPackagesForAdmin({ forceRefresh })
+      : await getClientOwnedPackages(client, { forceRefresh });
 
     const summary = {
       total: packages.length,

@@ -659,51 +659,138 @@ function classifyPackageStatus(
   return { key: 'bodega_origen', label: 'Recibido en Bodega' };
 }
 
-export async function getClientOwnedPackages(session: PortalClientSession): Promise<{
+// Caché en memoria con TTL + deduplicación de solicitudes en vuelo para acelerar el portal
+const WORLDBOX_CACHE_TTL_MS = 45_000;
+const INVENTORY_CACHE_TTL_MS = 20_000;
+
+let wbPackagesCache: {
+  data: Array<Record<string, unknown>>;
+  apiWarning?: string;
+  expiresAt: number;
+} | null = null;
+let wbPackagesInFlight: Promise<{ data: Array<Record<string, unknown>>; apiWarning?: string }> | null = null;
+
+let localInventoryCache: {
+  data: Array<Record<string, unknown>>;
+  expiresAt: number;
+} | null = null;
+let localInventoryInFlight: Promise<Array<Record<string, unknown>>> | null = null;
+
+export function invalidatePortalDataCaches(): void {
+  localInventoryCache = null;
+}
+
+async function fetchWorldboxPackagesCached(
+  forceRefresh = false
+): Promise<{ data: Array<Record<string, unknown>>; apiWarning?: string }> {
+  const now = Date.now();
+  if (!forceRefresh && wbPackagesCache && wbPackagesCache.expiresAt > now) {
+    return { data: wbPackagesCache.data, apiWarning: wbPackagesCache.apiWarning };
+  }
+  if (!forceRefresh && wbPackagesInFlight) {
+    return wbPackagesInFlight;
+  }
+
+  const task = (async () => {
+    const apiToken = (process.env.TRACKING_API_TOKEN || '')
+      .trim()
+      .replace(/^['"]|['"]$/g, '')
+      .replace(/^Bearer\s+/i, '')
+      .trim();
+    const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+
+    if (!apiToken) {
+      return {
+        data: [],
+        apiWarning: 'La conexión con la API de paquetes no está configurada en el servidor.',
+      };
+    }
+    try {
+      const res = await fetch(`${apiBase}/packages`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          'Content-Type': 'application/json',
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        return {
+          data: [],
+          apiWarning: `La API externa respondió con estado ${res.status}. Mostrando registros locales disponibles.`,
+        };
+      }
+      const raw = await res.json();
+      const list = Array.isArray(raw)
+        ? raw
+        : raw && Array.isArray(raw.data)
+        ? raw.data
+        : raw && Array.isArray(raw.packages)
+        ? raw.packages
+        : [];
+      wbPackagesCache = {
+        data: list as Array<Record<string, unknown>>,
+        expiresAt: Date.now() + WORLDBOX_CACHE_TTL_MS,
+      };
+      return { data: wbPackagesCache.data };
+    } catch {
+      return {
+        data: wbPackagesCache?.data || [],
+        apiWarning: 'No fue posible conectar con la API externa en este momento. Mostrando registros locales.',
+      };
+    } finally {
+      wbPackagesInFlight = null;
+    }
+  })();
+
+  wbPackagesInFlight = task;
+  return task;
+}
+
+async function getInventoryCached(forceRefresh = false): Promise<Array<Record<string, unknown>>> {
+  const now = Date.now();
+  if (!forceRefresh && localInventoryCache && localInventoryCache.expiresAt > now) {
+    return localInventoryCache.data;
+  }
+  if (!forceRefresh && localInventoryInFlight) {
+    return localInventoryInFlight;
+  }
+
+  const task = getInventory()
+    .then(rows => {
+      const list = Array.isArray(rows) ? (rows as Array<Record<string, unknown>>) : [];
+      localInventoryCache = {
+        data: list,
+        expiresAt: Date.now() + INVENTORY_CACHE_TTL_MS,
+      };
+      return list;
+    })
+    .catch(() => localInventoryCache?.data || [])
+    .finally(() => {
+      localInventoryInFlight = null;
+    });
+
+  localInventoryInFlight = task;
+  return task;
+}
+
+export async function getClientOwnedPackages(
+  session: PortalClientSession,
+  opts?: { forceRefresh?: boolean }
+): Promise<{
   packages: PortalPackageItem[];
   apiWarning?: string;
 }> {
-  const apiToken = (process.env.TRACKING_API_TOKEN || '')
-    .trim()
-    .replace(/^['"]|['"]$/g, '')
-    .replace(/^Bearer\s+/i, '')
-    .trim();
-  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+  const forceRefresh = Boolean(opts?.forceRefresh);
 
-  let apiWarning: string | undefined;
-
-  const [wbPackages, localInventory, opsState] = await Promise.all([
-    (async () => {
-      if (!apiToken) {
-        apiWarning = 'La conexión con la API de paquetes no está configurada en el servidor.';
-        return [];
-      }
-      try {
-        const res = await fetch(`${apiBase}/packages`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${apiToken}`,
-            'Content-Type': 'application/json',
-          },
-          cache: 'no-store',
-        });
-        if (!res.ok) {
-          apiWarning = `La API externa respondió con estado ${res.status}. Mostrando registros locales disponibles.`;
-          return [];
-        }
-        const data = await res.json();
-        if (Array.isArray(data)) return data;
-        if (data && Array.isArray(data.data)) return data.data;
-        if (data && Array.isArray(data.packages)) return data.packages;
-        return [];
-      } catch {
-        apiWarning = 'No fue posible conectar con la API externa en este momento. Mostrando registros locales.';
-        return [];
-      }
-    })(),
-    getInventory().catch(() => []),
+  const [wbResult, localInventory, opsState] = await Promise.all([
+    fetchWorldboxPackagesCached(forceRefresh),
+    getInventoryCached(forceRefresh),
     loadPortalOpsState().catch((): PortalOpsState => ({ retentions: [], manifests: [], claims: {} })),
   ]);
+
+  const wbPackages = wbResult.data;
+  const apiWarning = wbResult.apiWarning;
 
   const claimsMap = opsState.claims || {};
   const serviceOverrides = opsState.serviceOverrides || {};
@@ -955,6 +1042,7 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
 export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   if (!url) return;
+  invalidatePortalDataCaches();
 
   const payload = {
     id: PORTAL_OPS_ROW_ID,
@@ -1001,54 +1089,23 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
   }
 }
 
-export async function getAllPortalPackagesForAdmin(): Promise<{
+export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boolean }): Promise<{
   packages: PortalPackageItem[];
   receptions: PortalPackageItem[];
   apiWarning?: string;
 }> {
-  const apiToken = (process.env.TRACKING_API_TOKEN || '')
-    .trim()
-    .replace(/^['"]|['"]$/g, '')
-    .replace(/^Bearer\s+/i, '')
-    .trim();
-  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+  const forceRefresh = Boolean(opts?.forceRefresh);
 
-  let apiWarning: string | undefined;
-
-  const [wbPackages, localInventory, opsState] = await Promise.all([
-    (async () => {
-      if (!apiToken) {
-        apiWarning = 'TRACKING_API_TOKEN no está configurado en el servidor.';
-        return [];
-      }
-      try {
-        const res = await fetch(`${apiBase}/packages`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${apiToken}`,
-            'Content-Type': 'application/json',
-          },
-          cache: 'no-store',
-        });
-        if (!res.ok) {
-          apiWarning = `La API externa respondió con estado ${res.status}.`;
-          return [];
-        }
-        const data = await res.json();
-        if (Array.isArray(data)) return data;
-        if (data && Array.isArray(data.data)) return data.data;
-        if (data && Array.isArray(data.packages)) return data.packages;
-        return [];
-      } catch {
-        apiWarning = 'No fue posible conectar con la API externa en este momento.';
-        return [];
-      }
-    })(),
-    getInventory().catch(() => []),
+  const [wbResult, localInventory, opsState] = await Promise.all([
+    fetchWorldboxPackagesCached(forceRefresh),
+    getInventoryCached(forceRefresh),
     loadPortalOpsState().catch(
       (): PortalOpsState => ({ retentions: [], manifests: [], claims: {}, serviceOverrides: {} })
     ),
   ]);
+
+  const wbPackages = wbResult.data;
+  const apiWarning = wbResult.apiWarning;
 
   const serviceOverrides = opsState.serviceOverrides || {};
 

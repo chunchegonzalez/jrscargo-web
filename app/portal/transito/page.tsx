@@ -2,6 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
+import {
   Plane,
   Ship,
   Package,
@@ -44,19 +49,30 @@ export default function PortalAdminTransitoPage() {
   const [search, setSearch] = useState('');
   const [togglingTrk, setTogglingTrk] = useState('');
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (force = false) => {
+    if (force) invalidatePortalClientCache('portal_admin');
+    const cached = !force ? getCachedPortalData<Record<string, unknown>>('portal_admin') : null;
+    if (cached && cached.success) {
+      setPackages(Array.isArray(cached.packages) ? (cached.packages as AdminPackage[]) : []);
+      setApiWarning(String(cached.apiWarning || ''));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setForbidden(false);
     try {
-      const res = await fetch('/api/portal/admin', { cache: 'no-store' });
-      if (res.status === 403 || res.status === 401) {
+      const { ok, status, data } = await fetchPortalCached<Record<string, unknown>>(
+        'portal_admin',
+        '/api/portal/admin',
+        { force }
+      );
+      if (status === 403 || status === 401) {
         setForbidden(true);
         return;
       }
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setPackages(Array.isArray(data.packages) ? data.packages : []);
-        setApiWarning(data.apiWarning || '');
+      if (ok && data && data.success) {
+        setPackages(Array.isArray(data.packages) ? (data.packages as AdminPackage[]) : []);
+        setApiWarning(String(data.apiWarning || ''));
       }
     } catch {
       // ignore
@@ -232,7 +248,7 @@ export default function PortalAdminTransitoPage() {
           </button>
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => loadData(true)}
             disabled={loading}
             className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >

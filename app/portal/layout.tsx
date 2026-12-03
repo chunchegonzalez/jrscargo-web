@@ -28,6 +28,7 @@ import {
   PortalClientSessionInfo,
   PortalSessionProvider,
 } from '@/context/PortalSessionContext';
+import { invalidatePortalClientCache } from '@/lib/portal-client-cache';
 
 type PortalClient = {
   clientId: string;
@@ -283,6 +284,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   }, [isPublicPage]);
 
   const handleLogout = async () => {
+    invalidatePortalClientCache();
     try {
       localStorage.removeItem('jrs_portal_last_activity');
       sessionStorage.removeItem(PORTAL_SESSION_CACHE_KEY);

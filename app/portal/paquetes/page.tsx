@@ -25,6 +25,11 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
 
 type PackageItem = {
   trackingNumber: string;
@@ -131,15 +136,27 @@ export default function PortalPaquetesPage() {
     }
   }, []);
 
-  const loadPackages = async () => {
-    setLoading(true);
+  const loadPackages = async (force = false) => {
+    if (force) invalidatePortalClientCache('portal_packages');
+    const cached = !force ? getCachedPortalData<Record<string, unknown>>('portal_packages') : null;
+    if (cached && cached.success) {
+      setPackages(Array.isArray(cached.packages) ? (cached.packages as PackageItem[]) : []);
+      setIsAdmin(Boolean(cached.isAdmin));
+      setApiWarning(String(cached.apiWarning || ''));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch('/api/portal/packages', { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setPackages(Array.isArray(data.packages) ? data.packages : []);
+      const { ok, data } = await fetchPortalCached<Record<string, unknown>>(
+        'portal_packages',
+        '/api/portal/packages',
+        { force }
+      );
+      if (ok && data && data.success) {
+        setPackages(Array.isArray(data.packages) ? (data.packages as PackageItem[]) : []);
         setIsAdmin(Boolean(data.isAdmin));
-        setApiWarning(data.apiWarning || '');
+        setApiWarning(String(data.apiWarning || ''));
       }
     } catch {
       setApiWarning('No se pudo cargar la lista de paquetes.');
@@ -328,7 +345,7 @@ export default function PortalPaquetesPage() {
 
           <button
             type="button"
-            onClick={loadPackages}
+            onClick={() => loadPackages(true)}
             className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin text-[#FACC15]' : 'text-[#FACC15]'} />

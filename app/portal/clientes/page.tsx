@@ -27,6 +27,11 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
+import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
 
 type ClientPackageSummary = {
   trackingNumber: string;
@@ -178,7 +183,7 @@ export default function PortalAdminClientesPage() {
             // ignore
           }
         }
-        await loadData();
+        await loadData(true);
       } else {
         setAdminPassError(data.error || 'No se pudo actualizar la contraseña.');
       }
@@ -189,28 +194,42 @@ export default function PortalAdminClientesPage() {
     }
   };
 
-  const loadData = async () => {
-    setLoading(true);
+  const applyAdminData = (data: Record<string, unknown>) => {
+    const nextClients: AdminClientRow[] = Array.isArray(data.clients) ? (data.clients as AdminClientRow[]) : [];
+    setClients(nextClients);
+    setClaims(Array.isArray(data.claims) ? (data.claims as ManualClaimItem[]) : []);
+    setAllPkgs([
+      ...(Array.isArray(data.packages) ? (data.packages as ClientPackageSummary[]) : []),
+      ...(Array.isArray(data.receptions) ? (data.receptions as ClientPackageSummary[]) : []),
+    ]);
+    if (selectedClient) {
+      const refreshed = nextClients.find(c => c.id === selectedClient.id || c.email === selectedClient.email);
+      if (refreshed) setSelectedClient(refreshed);
+    }
+  };
+
+  const loadData = async (force = false) => {
+    if (force) invalidatePortalClientCache('portal_admin');
+    const cached = !force ? getCachedPortalData<Record<string, unknown>>('portal_admin') : null;
+    if (cached && cached.success) {
+      applyAdminData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setForbidden(false);
     try {
-      const res = await fetch('/api/portal/admin', { cache: 'no-store' });
-      if (res.status === 403 || res.status === 401) {
+      const { ok, status, data } = await fetchPortalCached<Record<string, unknown>>(
+        'portal_admin',
+        '/api/portal/admin',
+        { force }
+      );
+      if (status === 403 || status === 401) {
         setForbidden(true);
         return;
       }
-      const data = await res.json();
-      if (res.ok && data.success) {
-        const nextClients: AdminClientRow[] = Array.isArray(data.clients) ? data.clients : [];
-        setClients(nextClients);
-        setClaims(Array.isArray(data.claims) ? data.claims : []);
-        setAllPkgs([
-          ...(Array.isArray(data.packages) ? data.packages : []),
-          ...(Array.isArray(data.receptions) ? data.receptions : []),
-        ]);
-        if (selectedClient) {
-          const refreshed = nextClients.find(c => c.id === selectedClient.id || c.email === selectedClient.email);
-          if (refreshed) setSelectedClient(refreshed);
-        }
+      if (ok && data && data.success) {
+        applyAdminData(data);
       }
     } catch {
       // ignore
@@ -319,7 +338,7 @@ export default function PortalAdminClientesPage() {
             : data.message || `Paquete ${trackingNumber} asignado.`
         );
         setAssignInput('');
-        await loadData();
+        await loadData(true);
       } else {
         setToast(data.error || 'No se pudo asignar el paquete.');
       }
@@ -340,7 +359,7 @@ export default function PortalAdminClientesPage() {
       });
       if (res.ok) {
         setToast(`Asignación manual de ${trackingNumber} removida.`);
-        await loadData();
+        await loadData(true);
       }
     } catch {
       // ignore
@@ -401,7 +420,7 @@ export default function PortalAdminClientesPage() {
         </div>
         <button
           type="button"
-          onClick={loadData}
+          onClick={() => loadData(true)}
           disabled={loading}
           className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
         >
