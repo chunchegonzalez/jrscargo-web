@@ -1291,39 +1291,31 @@ export async function sendStageNotificationEmail(opts: {
   const firstName = (opts.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
   const isReadyCr = opts.stage === 'disponible';
   const subjectPrefix = opts.isTest ? '[PRUEBA] ' : '';
-  const subjectStage = isReadyCr
+  const subjectTitle = isReadyCr
     ? isMulti
       ? `Tus ${pkgList.length} paquetes están Listos para retirar en CR`
-      : `Tu paquete está Listo para retirar en CR (${pkgList[0].trackingNumber})`
+      : 'Tu paquete está Listo para retirar en CR'
     : isMulti
     ? `Tus ${pkgList.length} paquetes están En Tránsito hacia Costa Rica`
-    : `Tu paquete está En Tránsito hacia Costa Rica (${pkgList[0].trackingNumber})`;
-  const headline = isReadyCr
-    ? isMulti
-      ? `¡Tus ${pkgList.length} paquetes están listos para retirar en Costa Rica!`
-      : '¡Tu paquete está listo para retirar en Costa Rica!'
-    : isMulti
-    ? `Tus ${pkgList.length} paquetes van en camino a Costa Rica`
-    : 'Tu paquete va en camino a Costa Rica';
+    : 'Tu paquete está En Tránsito hacia Costa Rica';
+  const headline = subjectTitle;
   const bodyCopy = isReadyCr
     ? isMulti
-      ? `Te confirmamos que tus ${pkgList.length} paquetes fueron recibidos en nuestra Bodega Central en Costa Rica y ya se encuentran listos para coordinación de retiro o entrega.`
-      : 'Te confirmamos que tu paquete fue recibido en nuestra Bodega Central en Costa Rica y ya se encuentra listo para coordinación de retiro o entrega.'
+      ? `Te confirmamos que tus ${pkgList.length} paquetes fueron recibidos en nuestra bodega en Costa Rica y ya se encuentran listos para retirar o coordinar entrega.`
+      : 'Te confirmamos que tu paquete fue recibido en nuestra bodega en Costa Rica y ya se encuentra listo para retirar o coordinar entrega.'
     : isMulti
-    ? `Te informamos que tus ${pkgList.length} paquetes salieron juntos de nuestra bodega de origen y ya se encuentran en tránsito hacia Costa Rica.`
+    ? `Te informamos que tus ${pkgList.length} paquetes salieron de nuestra bodega de origen y ya se encuentran en tránsito hacia Costa Rica.`
     : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
-  const badgeColor = isReadyCr ? '#059669' : '#D97706';
+  const accentColor = isReadyCr ? '#059669' : '#EA580C';
+  const badgeBg = isReadyCr ? '#059669' : '#F59E0B';
   const badgeText = isReadyCr ? 'LISTO PARA RETIRAR EN CR' : 'EN TRÁNSITO';
+  const lineLeftColor = isReadyCr ? '#059669' : '#F59E0B';
+  const lineRightColor = isReadyCr ? '#059669' : '#CBD5E1';
 
-  const packagesHtml = pkgList
+  const trackingRowsHtml = pkgList
     .map(
       (p, idx) => `
-      <div style="padding:12px 14px;border-radius:10px;background-color:#f8fafc;border:1px solid #e2e8f0;${idx < pkgList.length - 1 ? 'margin-bottom:10px;' : ''}">
-        <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Número de Tracking${isMulti ? ` #${idx + 1}` : ''}</p>
-        <p style="margin:0 0 6px;font-size:15px;font-weight:800;font-family:monospace;color:#0B2737;word-break:break-all;">${p.trackingNumber}</p>
-        ${p.description ? `<p style="margin:0 0 3px;font-size:13px;color:#334155;"><strong>Contenido:</strong> ${p.description}</p>` : ''}
-        ${p.weight ? `<p style="margin:0;font-size:13px;color:#334155;"><strong>Peso:</strong> ${p.weight}</p>` : ''}
-      </div>`
+      <p style="margin:${idx === 0 ? '0' : '8px 0 0'};font-size:${isMulti ? '16px' : '20px'};font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;letter-spacing:0.02em;word-break:break-all;">${p.trackingNumber}</p>`
     )
     .join('');
 
@@ -1334,39 +1326,96 @@ export async function sendStageNotificationEmail(opts: {
 
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
-<body style="margin:0;padding:24px 12px;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#ffffff;border:1px solid #dbe4ee;border-radius:12px;overflow:hidden;">
-    <tr><td align="center" bgcolor="#0B2737" style="padding:18px 24px;background-color:#0B2737;border-bottom:4px solid #F59E0B;">
-      <div style="display:inline-block;background-color:#ffffff;padding:6px 14px;border-radius:8px;">
-        <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="34" style="height:34px;width:auto;display:block;border:0;" />
-      </div>
-    </td></tr>
-    <tr><td style="padding:26px 28px;background-color:#ffffff;">
-      <div style="text-align:center;margin-bottom:14px;">
-        <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:${badgeColor};color:#ffffff;font-size:11px;font-weight:800;letter-spacing:0.08em;">${badgeText}</span>
-      </div>
-      <h1 style="margin:0 0 14px;text-align:center;font-size:21px;font-weight:800;color:#0B2737;">${headline}</h1>
-      <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
-      <p style="margin:0 0 18px;font-size:14px;color:#334155;line-height:1.6;">${bodyCopy}</p>
-      <div style="margin-bottom:20px;">${packagesHtml}</div>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        <tr><td align="center">
-          <a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:12px 26px;background-color:#0B2737;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:8px;">${ctaLabel}</a>
-        </td></tr>
-      </table>
-    </td></tr>
-    <tr><td style="padding:0 28px 20px;background-color:#ffffff;border-bottom:4px solid #F59E0B;">
-      <div style="border-top:1px solid #e2e8f0;padding-top:14px;text-align:center;font-size:11.5px;color:#64748b;">
-        <strong style="color:#0B2737;">JRS CARGO S.A.</strong><br/>San Pablo de Heredia, Costa Rica &middot; +506 7260-1238<br/>
-        <span style="display:inline-block;margin-top:6px;font-size:11px;color:#94a3b8;">Puedes gestionar o desactivar estas alertas desde <a href="https://www.jrscargocr.com/portal/perfil" style="color:#12435E;text-decoration:underline;">Mi Perfil</a>.</span>
-      </div>
-    </td></tr>
+<body style="margin:0;padding:24px 12px;background-color:#EEF2F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #DBE4EE;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(11,39,55,0.08);">
+    <!-- Header con paleta y logo original -->
+    <tr>
+      <td align="center" bgcolor="#0B2737" style="padding:20px 24px;background-color:#0B2737;background-image:linear-gradient(135deg,#0B2737 0%,#12435E 100%);">
+        <div style="display:inline-block;background-color:#FFFFFF;padding:7px 16px;border-radius:10px;">
+          <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="36" style="height:36px;width:auto;display:block;border:0;" />
+        </div>
+      </td>
+    </tr>
+
+    <!-- Cuerpo principal -->
+    <tr>
+      <td style="padding:26px 28px 22px;background-color:#FFFFFF;">
+        <div style="text-align:center;margin-bottom:14px;">
+          <span style="display:inline-block;padding:6px 16px;border-radius:999px;background-color:${badgeBg};color:#FFFFFF;font-size:11.5px;font-weight:800;letter-spacing:0.08em;">${badgeText}</span>
+        </div>
+
+        <h1 style="margin:0 0 18px;text-align:center;font-size:22px;line-height:1.25;font-weight:800;color:#0B2737;">${headline}</h1>
+
+        <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
+        <p style="margin:0 0 22px;font-size:14px;color:#334155;line-height:1.6;">${bodyCopy}</p>
+
+        <!-- Barra visual de 3 pasos -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">
+          <tr>
+            <td width="30%" align="center" valign="top">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td align="center" valign="middle" width="44" height="44" style="width:44px;height:44px;border-radius:999px;background-color:#EBF5FB;border:2px solid ${lineLeftColor};color:#0B2737;font-size:17px;font-weight:800;line-height:44px;">&#10003;</td>
+                </tr>
+              </table>
+              <p style="margin:8px 0 0;font-size:11.5px;font-weight:700;color:#0B2737;line-height:1.3;">En bodega<br/>de origen</p>
+            </td>
+            <td width="5%" valign="top" style="padding-top:21px;">
+              <div style="height:4px;background-color:${lineLeftColor};border-radius:4px;"></div>
+            </td>
+            <td width="30%" align="center" valign="top">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td align="center" valign="middle" width="44" height="44" style="width:44px;height:44px;border-radius:999px;background-color:${isReadyCr ? '#EBF5FB' : accentColor};border:2px solid ${isReadyCr ? '#059669' : accentColor};color:${isReadyCr ? '#059669' : '#FFFFFF'};font-size:18px;font-weight:800;line-height:44px;">${isReadyCr ? '&#10003;' : '&#9992;'}</td>
+                </tr>
+              </table>
+              <p style="margin:8px 0 0;font-size:11.5px;font-weight:800;color:${isReadyCr ? '#0B2737' : '#0B2737'};line-height:1.3;">En tránsito</p>
+            </td>
+            <td width="5%" valign="top" style="padding-top:21px;">
+              <div style="height:4px;background-color:${lineRightColor};border-radius:4px;"></div>
+            </td>
+            <td width="30%" align="center" valign="top">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td align="center" valign="middle" width="44" height="44" style="width:44px;height:44px;border-radius:999px;background-color:${isReadyCr ? '#059669' : '#EBF5FB'};border:2px solid ${isReadyCr ? '#059669' : '#CBD5E1'};color:${isReadyCr ? '#FFFFFF' : '#64748B'};font-size:17px;font-weight:800;line-height:44px;">&#9679;</td>
+                </tr>
+              </table>
+              <p style="margin:8px 0 0;font-size:11.5px;font-weight:${isReadyCr ? '800' : '600'};color:${isReadyCr ? '#059669' : '#64748B'};line-height:1.3;">En Costa Rica</p>
+            </td>
+          </tr>
+        </table>
+
+        <!-- Tarjeta de Tracking (sin contenido ni peso) -->
+        <div style="padding:18px 20px;border-radius:14px;background-color:#EBF5FB;border:1px solid #D6EAF8;margin-bottom:22px;text-align:center;">
+          <p style="margin:0 0 6px;font-size:11px;font-weight:800;color:#12435E;text-transform:uppercase;letter-spacing:0.08em;">${isMulti ? `Números de Tracking (${pkgList.length})` : 'Número de Tracking'}</p>
+          ${trackingRowsHtml}
+        </div>
+
+        <!-- Botón CTA -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="center">
+              <a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:13px 32px;background-color:#0B2737;color:#FFFFFF;font-size:14.5px;font-weight:700;text-decoration:none;border-radius:12px;">${ctaLabel}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- Pie de página -->
+    <tr>
+      <td style="padding:0 28px 22px;background-color:#FFFFFF;border-bottom:5px solid #F59E0B;">
+        <div style="border-top:1px solid #E2E8F0;padding-top:16px;text-align:center;font-size:12px;color:#64748B;line-height:1.6;">
+          <strong style="color:#0B2737;font-size:13px;">JRS CARGO S.A.</strong><br/>
+          Heredia, Costa Rica &middot; <a href="https://wa.me/50672601238" style="color:#12435E;text-decoration:none;font-weight:600;">+506 7260-1238</a><br/>
+          <span style="display:inline-block;margin-top:4px;font-size:11px;color:#94A3B8;">Puedes gestionar o desactivar estas alertas desde <a href="https://www.jrscargocr.com/portal/perfil" style="color:#12435E;text-decoration:underline;">Mi Perfil</a>.</span>
+        </div>
+      </td>
+    </tr>
   </table>
 </body></html>`;
 
-  const plainTrackings = pkgList
-    .map(p => `- ${p.trackingNumber}${p.description ? ` (${p.description})` : ''}${p.weight ? ` · ${p.weight}` : ''}`)
-    .join('\n');
+  const plainTrackings = pkgList.map(p => `- ${p.trackingNumber}`).join('\n');
 
   const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
@@ -1378,8 +1427,8 @@ export async function sendStageNotificationEmail(opts: {
   await transporter.sendMail({
     from: `"JRS Cargo" <${smtpUser}>`,
     to: opts.to,
-    subject: `${subjectPrefix}${subjectStage} - JRS Cargo`,
-    text: `Hola, ${firstName}:\n\n${bodyCopy}\n\nPaquetes:\n${plainTrackings}\n\nVer en el portal: ${ctaUrl}\n\nJRS CARGO S.A.`,
+    subject: `${subjectPrefix}${subjectTitle}`,
+    text: `Hola, ${firstName}:\n\n${bodyCopy}\n\n${isMulti ? 'Números de Tracking' : 'Número de Tracking'}:\n${plainTrackings}\n\nVer en el portal: ${ctaUrl}\n\nJRS CARGO S.A.\nHeredia, Costa Rica · +506 7260-1238`,
     html,
   });
 }
