@@ -15,6 +15,7 @@ import { hashPassword } from '@/lib/password';
 import {
   extractLockerCode,
   getAllPortalPackagesForAdmin,
+  isPackageExcludedForClient,
   loadPortalAccountsState,
   loadPortalOpsState,
   loadPortalPrealerts,
@@ -191,6 +192,7 @@ export async function GET(request: Request) {
 
         const matchedPkgs = allKnownPackages.filter(p => {
           const trkUp = p.trackingNumber.toUpperCase();
+          if (isPackageExcludedForClient(ops, trkUp, email, cid)) return false;
           if (claimedSet.has(trkUp)) return true;
           // Si el administrador asignó este paquete a otro cliente, no se le muestra a este
           if (ops.claims && ops.claims[trkUp]) return false;
@@ -200,7 +202,11 @@ export async function GET(request: Request) {
         // Include claimed packages not yet in /packages list
         const matchedTrackings = new Set(matchedPkgs.map(p => p.trackingNumber.toUpperCase()));
         const extraClaimedPkgs = clientClaims
-          .filter(cl => !matchedTrackings.has(cl.trackingNumber.toUpperCase()))
+          .filter(
+            cl =>
+              !matchedTrackings.has(cl.trackingNumber.toUpperCase()) &&
+              !isPackageExcludedForClient(ops, cl.trackingNumber, email, cid)
+          )
           .map(cl => ({
             trackingNumber: cl.trackingNumber,
             clientName: cl.clientName,
@@ -322,6 +328,9 @@ export async function GET(request: Request) {
       notificationsPaused: Boolean(ops.notificationsPaused),
       notificationLogs: ops.notificationLogs || [],
       pendingNotificationGroups,
+      excludedPackages: ops.excludedPackages || {},
+      recentRegistrations: ops.recentRegistrations || [],
+      adminSettings: ops.adminSettings || {},
       apiWarning,
     };
     adminPayloadCache = { payload, expiresAt: Date.now() + ADMIN_PAYLOAD_CACHE_TTL_MS };
@@ -666,6 +675,17 @@ export async function POST(request: Request) {
         statusLabel: found?.statusLabel,
         updatedAt: found?.updatedAt,
       };
+      // Si el cliente estaba excluido para este tracking, quitar la exclusión automáticamente
+      if (ops.excludedPackages && Array.isArray(ops.excludedPackages[trackingNumber])) {
+        const filtered = ops.excludedPackages[trackingNumber].filter(
+          e => e.toLowerCase() !== clientEmail && (!clientId || e.toLowerCase() !== clientId.toLowerCase())
+        );
+        if (filtered.length > 0) {
+          ops.excludedPackages[trackingNumber] = filtered;
+        } else {
+          delete ops.excludedPackages[trackingNumber];
+        }
+      }
       await savePortalOpsState(ops);
       return NextResponse.json({
         success: true,
@@ -675,6 +695,113 @@ export async function POST(request: Request) {
         message: found
           ? `Paquete ${trackingNumber} asignado a ${clientName || clientEmail}.`
           : `Paquete ${trackingNumber} asignado a ${clientName || clientEmail}. (No aparece aún en el sistema; se mostrará al ingresar.)`,
+      });
+    }
+
+    if (action === 'remove_client_package') {
+      const trackingNumber = String(body.trackingNumber || '').trim().toUpperCase();
+      const clientEmail = String(body.clientEmail || '').trim().toLowerCase();
+      const clientId = String(body.clientId || '').trim();
+      if (!trackingNumber) {
+        return NextResponse.json({ success: false, error: 'Número de tracking requerido.' }, { status: 400 });
+      }
+      if (!clientEmail && !clientId) {
+        return NextResponse.json({ success: false, error: 'Cliente requerido.' }, { status: 400 });
+      }
+
+      // Quitar asignación manual si pertenece a este cliente
+      if (ops.claims && ops.claims[trackingNumber]) {
+        const cl = ops.claims[trackingNumber];
+        if (
+          (clientEmail && cl.clientEmail.toLowerCase() === clientEmail) ||
+          (clientId && cl.clientId === clientId)
+        ) {
+          delete ops.claims[trackingNumber];
+        }
+      }
+
+      ops.excludedPackages = ops.excludedPackages || {};
+      const current = Array.isArray(ops.excludedPackages[trackingNumber])
+        ? [...ops.excludedPackages[trackingNumber]]
+        : [];
+      const keyToAdd = clientEmail || clientId.toLowerCase();
+      if (!current.includes(keyToAdd)) {
+        current.push(keyToAdd);
+      }
+      ops.excludedPackages[trackingNumber] = current;
+      await savePortalOpsState(ops);
+
+      return NextResponse.json({
+        success: true,
+        trackingNumber,
+        excludedPackages: ops.excludedPackages,
+        message: `Paquete ${trackingNumber} quitado del portal del cliente.`,
+      });
+    }
+
+    if (action === 'restore_client_package') {
+      const trackingNumber = String(body.trackingNumber || '').trim().toUpperCase();
+      const clientKey = String(body.clientKey || '').trim().toLowerCase();
+      if (!trackingNumber) {
+        return NextResponse.json({ success: false, error: 'Número de tracking requerido.' }, { status: 400 });
+      }
+      ops.excludedPackages = ops.excludedPackages || {};
+      if (Array.isArray(ops.excludedPackages[trackingNumber])) {
+        const next = clientKey
+          ? ops.excludedPackages[trackingNumber].filter(e => e.toLowerCase() !== clientKey)
+          : [];
+        if (next.length > 0) {
+          ops.excludedPackages[trackingNumber] = next;
+        } else {
+          delete ops.excludedPackages[trackingNumber];
+        }
+        await savePortalOpsState(ops);
+      }
+      return NextResponse.json({
+        success: true,
+        excludedPackages: ops.excludedPackages,
+        message: `Paquete ${trackingNumber} restaurado.`,
+      });
+    }
+
+    if (action === 'mark_registrations_seen') {
+      const nowIso = new Date().toISOString();
+      ops.recentRegistrations = (ops.recentRegistrations || []).map(r => ({
+        ...r,
+        seen: true,
+      }));
+      ops.adminSettings = {
+        ...(ops.adminSettings || {}),
+        lastSeenRegistrationsAtIso: nowIso,
+      };
+      await savePortalOpsState(ops);
+      return NextResponse.json({
+        success: true,
+        recentRegistrations: ops.recentRegistrations,
+        adminSettings: ops.adminSettings,
+      });
+    }
+
+    if (action === 'update_admin_settings') {
+      const notifyAdminOnNewRegistration =
+        body.notifyAdminOnNewRegistration !== undefined
+          ? Boolean(body.notifyAdminOnNewRegistration)
+          : ops.adminSettings?.notifyAdminOnNewRegistration !== false;
+      const adminAlertEmail =
+        body.adminAlertEmail !== undefined
+          ? String(body.adminAlertEmail || '').trim().toLowerCase()
+          : ops.adminSettings?.adminAlertEmail || '';
+
+      ops.adminSettings = {
+        ...(ops.adminSettings || {}),
+        notifyAdminOnNewRegistration,
+        adminAlertEmail: adminAlertEmail || undefined,
+      };
+      await savePortalOpsState(ops);
+      return NextResponse.json({
+        success: true,
+        adminSettings: ops.adminSettings,
+        message: 'Ajustes guardados correctamente.',
       });
     }
 

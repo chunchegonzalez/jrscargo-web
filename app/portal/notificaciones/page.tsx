@@ -21,6 +21,7 @@ import {
   X,
   Bot,
   UserCheck,
+  Loader2,
 } from 'lucide-react';
 import {
   PortalNotificationLog,
@@ -194,38 +195,74 @@ export default function PortalAdminNotificacionesPage() {
     }
   };
 
+  const postAdminWithTimeout = async (
+    payload: Record<string, unknown>,
+    timeoutMs = 22000
+  ): Promise<{ ok: boolean; data: Record<string, unknown> }> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+      } catch {
+        data = {
+          success: false,
+          error: `El servidor respondió con código ${res.status}. Intenta nuevamente.`,
+        };
+      }
+      return { ok: res.ok, data };
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return {
+          ok: false,
+          data: {
+            success: false,
+            error: 'El envío tardó demasiado (timeout de 22s). Verifica la conexión SMTP e intenta de nuevo.',
+          },
+        };
+      }
+      return {
+        ok: false,
+        data: { success: false, error: 'Error de conexión al enviar correo.' },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const handleSendGroup = async (group: PendingNotificationGroup) => {
     setSendingId(group.id);
     setToast('');
     setToastError('');
     try {
-      const res = await fetch('/api/portal/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'send_notification_group',
-          to: group.to,
-          clientName: group.clientName,
-          stage: group.stage,
-          packages: group.packages,
-        }),
+      const { ok, data } = await postAdminWithTimeout({
+        action: 'send_notification_group',
+        to: group.to,
+        clientName: group.clientName,
+        stage: group.stage,
+        packages: group.packages,
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setToast(data.message || `Correo enviado a ${group.to}.`);
+      if (ok && data.success) {
+        setToast(String(data.message || `Correo enviado a ${group.to}.`));
         setPendingGroups(prev => prev.filter(g => g.id !== group.id));
         if (data.log) {
           setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
         }
         invalidatePortalClientCache('portal_admin');
       } else {
-        setToastError(data.error || 'No se pudo enviar el correo.');
+        setToastError(String(data.error || 'No se pudo enviar el correo.'));
         if (data.log) {
           setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
         }
       }
-    } catch {
-      setToastError('Error de conexión al enviar correo.');
     } finally {
       setSendingId('');
     }
@@ -241,33 +278,24 @@ export default function PortalAdminNotificacionesPage() {
     let errCount = 0;
     for (const group of queue) {
       setSendingId(group.id);
-      try {
-        const res = await fetch('/api/portal/admin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'send_notification_group',
-            to: group.to,
-            clientName: group.clientName,
-            stage: group.stage,
-            packages: group.packages,
-          }),
-        });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          sentCount++;
-          setPendingGroups(prev => prev.filter(g => g.id !== group.id));
-          if (data.log) {
-            setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
-          }
-        } else {
-          errCount++;
-          if (data.log) {
-            setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
-          }
+      const { ok, data } = await postAdminWithTimeout({
+        action: 'send_notification_group',
+        to: group.to,
+        clientName: group.clientName,
+        stage: group.stage,
+        packages: group.packages,
+      });
+      if (ok && data.success) {
+        sentCount++;
+        setPendingGroups(prev => prev.filter(g => g.id !== group.id));
+        if (data.log) {
+          setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
         }
-      } catch {
+      } else {
         errCount++;
+        if (data.log) {
+          setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
+        }
       }
     }
     setSendingId('');
@@ -285,23 +313,19 @@ export default function PortalAdminNotificacionesPage() {
     setToast('');
     setToastError('');
     try {
-      const res = await fetch('/api/portal/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'resend_notification_log', logId: log.id }),
+      const { ok, data } = await postAdminWithTimeout({
+        action: 'resend_notification_log',
+        logId: log.id,
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setToast(data.message || `Correo reenviado a ${log.to}.`);
+      if (ok && data.success) {
+        setToast(String(data.message || `Correo reenviado a ${log.to}.`));
         if (data.log) {
           setLogs(prev => [data.log as PortalNotificationLog, ...prev]);
         }
         invalidatePortalClientCache('portal_admin');
       } else {
-        setToastError(data.error || 'No se pudo reenviar el correo.');
+        setToastError(String(data.error || 'No se pudo reenviar el correo.'));
       }
-    } catch {
-      setToastError('Error de conexión al reenviar correo.');
     } finally {
       setSendingId('');
     }
@@ -663,7 +687,7 @@ export default function PortalAdminNotificacionesPage() {
                     onClick={() => handleSendGroup(group)}
                     className="h-9 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
                   >
-                    <Send size={13} />
+                    {isSendingThis ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                     <span>{isSendingThis ? 'Enviando...' : 'Enviar correo'}</span>
                   </button>
                 </div>

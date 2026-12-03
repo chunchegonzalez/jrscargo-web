@@ -117,14 +117,35 @@ export interface PortalNotificationLog {
   trigger: 'auto' | 'admin' | 'test';
 }
 
+export interface PortalRegistrationEvent {
+  id: string;
+  clientId?: string;
+  name: string;
+  email: string;
+  phone?: string;
+  lockerCode?: string;
+  source: 'register' | 'activate';
+  registeredAtIso: string;
+  seen?: boolean;
+}
+
+export interface PortalAdminSettings {
+  notifyAdminOnNewRegistration?: boolean;
+  adminAlertEmail?: string;
+  lastSeenRegistrationsAtIso?: string;
+}
+
 export interface PortalOpsState {
   retentions: PortalRetention[];
   manifests: PortalManifest[];
   claims?: Record<string, PortalPackageClaim>; // keyed by uppercase trackingNumber
+  excludedPackages?: Record<string, string[]>; // keyed by uppercase trackingNumber -> lowercase client emails/ids
   serviceOverrides?: Record<string, 'Aéreo' | 'Marítimo'>; // assigned manually by portal admin
   notifiedStages?: Record<string, string[]>; // keyed by uppercase trackingNumber -> notified stage keys
   notificationsPaused?: boolean; // global kill-switch controlled by admin
   notificationLogs?: PortalNotificationLog[]; // audit trail of sent notification emails
+  recentRegistrations?: PortalRegistrationEvent[]; // recently registered/activated portal clients
+  adminSettings?: PortalAdminSettings;
 }
 
 export interface PortalAuthToken {

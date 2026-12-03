@@ -4,6 +4,7 @@ import { createClientSignedCookie } from '@/lib/portal-auth';
 import {
   findClientInDirectory,
   loadPortalAccountsState,
+  recordPortalRegistrationEvent,
   savePortalAccountsState,
 } from '@/lib/portal-data';
 import { getHeaders } from '@/lib/supabase';
@@ -167,6 +168,16 @@ export async function POST(request: Request) {
     };
 
     await savePortalAccountsState(state);
+
+    // Registrar evento de nuevo registro en Portal Admin (sin bloquear al cliente)
+    void recordPortalRegistrationEvent({
+      clientId,
+      name: fullName,
+      email,
+      phone,
+      lockerCode,
+      source: 'register',
+    }).catch(() => {});
 
     const cookie = await createClientSignedCookie({
       clientId,

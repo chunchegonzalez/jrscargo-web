@@ -115,6 +115,7 @@ export default function PortalAdminClientesPage() {
   // Client detail modal
   const [selectedClient, setSelectedClient] = useState<AdminClientRow | null>(null);
   const [modalTab, setModalTab] = useState<'packages' | 'claims' | 'prealerts' | 'access'>('packages');
+  const [removingPackage, setRemovingPackage] = useState('');
 
   // Admin password management inside modal
   const [adminNewPass, setAdminNewPass] = useState('');
@@ -365,6 +366,52 @@ export default function PortalAdminClientesPage() {
       // ignore
     } finally {
       setRemovingClaim('');
+    }
+  };
+
+  const handleRemoveClientPackage = async (trackingNumber: string) => {
+    if (!selectedClient) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(
+        `¿Quitar el paquete ${trackingNumber} del portal de ${selectedClient.name}?\n\nNo se borrará de Worldbox ni de Bodega CR, solo dejará de mostrarse a este cliente.`
+      )
+    ) {
+      return;
+    }
+    setRemovingPackage(trackingNumber);
+    setToast('');
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'remove_client_package',
+          trackingNumber,
+          clientEmail: selectedClient.email,
+          clientId: selectedClient.id,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setToast(data.message || `Paquete ${trackingNumber} quitado de ${selectedClient.name}.`);
+        setSelectedClient(prev =>
+          prev
+            ? {
+                ...prev,
+                packages: prev.packages.filter(p => p.trackingNumber !== trackingNumber),
+                packageCount: Math.max(0, prev.packageCount - 1),
+              }
+            : null
+        );
+        await loadData(true);
+      } else {
+        setToast(data.error || 'No se pudo quitar el paquete.');
+      }
+    } catch {
+      setToast('Error de conexión al quitar el paquete.');
+    } finally {
+      setRemovingPackage('');
     }
   };
 
@@ -933,9 +980,21 @@ export default function PortalAdminClientesPage() {
                           {pkg.description} &middot; {pkg.originWarehouse} &middot; {pkg.weight} {pkg.weightUnit}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-[#0B2737] self-start sm:self-center shrink-0">
-                        {pkg.statusLabel}
-                      </span>
+                      <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-[#0B2737]">
+                          {pkg.statusLabel}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={removingPackage === pkg.trackingNumber}
+                          onClick={() => handleRemoveClientPackage(pkg.trackingNumber)}
+                          className="h-8 px-2.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-500 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                          title="Quitar este paquete del portal de este cliente"
+                        >
+                          <Trash2 size={12} />
+                          <span>{removingPackage === pkg.trackingNumber ? 'Quitando...' : 'Quitar'}</span>
+                        </button>
+                      </div>
                     </div>
                   ))
                 ))}

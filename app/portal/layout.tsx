@@ -20,6 +20,7 @@ import {
   Users,
   ShieldCheck,
   Mail,
+  Settings,
 } from 'lucide-react';
 import { CLIENT_IDLE_TIMEOUT_MS, isPortalAdminSession } from '@/lib/portal-auth';
 import { useLanguage } from '@/context/LanguageContext';
@@ -144,6 +145,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       section = isEn ? 'Clients & Requests' : 'Clientes y Solicitudes';
     } else if (pathname.startsWith('/portal/notificaciones')) {
       section = isEn ? 'Emails & Alerts' : 'Correos y Alertas';
+    } else if (pathname.startsWith('/portal/ajustes')) {
+      section = isEn ? 'Settings & Activity' : 'Ajustes y Notificaciones';
     } else if (pathname.startsWith('/portal/login')) {
       section = isEn ? 'Sign In' : 'Iniciar Sesión';
     } else if (pathname.startsWith('/portal/registro')) {
@@ -321,6 +324,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     { href: '/portal/prealertas', label: isEn ? 'Client Pre-alerts' : 'Prealertas de Clientes', icon: Bell, exact: false },
     { href: '/portal/clientes', label: isEn ? 'Clients & Requests' : 'Clientes y Solicitudes', icon: Users, exact: false },
     { href: '/portal/notificaciones', label: isEn ? 'Emails & Alerts' : 'Correos y Alertas', icon: Mail, exact: false },
+    { href: '/portal/ajustes', label: isEn ? 'Settings & Alerts' : 'Ajustes y Notificaciones', icon: Settings, exact: false },
   ];
 
   return (

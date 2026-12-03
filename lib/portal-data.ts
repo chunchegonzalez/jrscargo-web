@@ -7,15 +7,37 @@ import {
   PORTAL_OPS_ROW_ID,
   PORTAL_PREALERTS_ROW_ID,
   PortalAccountsState,
+  PortalAdminSettings,
   PortalClientSession,
   PortalNotificationLog,
   PortalNotificationLogPackage,
   PortalNotificationStage,
   PortalOpsState,
   PortalPrealert,
+  PortalRegistrationEvent,
 } from './portal-auth';
 
 export const MAX_NOTIFICATION_LOGS = 2000;
+
+export function isPackageExcludedForClient(
+  ops: PortalOpsState | undefined | null,
+  trackingNumber: string,
+  clientEmail?: string | null,
+  clientId?: string | null
+): boolean {
+  const trkUpper = (trackingNumber || '').trim().toUpperCase();
+  if (!trkUpper || !ops?.excludedPackages) return false;
+  const list = ops.excludedPackages[trkUpper];
+  if (!Array.isArray(list) || list.length === 0) return false;
+  if (list.includes('__ALL__')) return true;
+  const emailLower = (clientEmail || '').trim().toLowerCase();
+  const idLower = (clientId || '').trim().toLowerCase();
+  return list.some(entry => {
+    const clean = String(entry || '').trim().toLowerCase();
+    if (!clean) return false;
+    return (emailLower && clean === emailLower) || (idLower && clean === idLower);
+  });
+}
 
 // Hash PBKDF2-SHA256 inicial para la cuenta administradora info@jrscargocr.com (nunca en texto plano)
 const DEFAULT_PORTAL_ADMIN_HASH =
@@ -963,9 +985,12 @@ export async function getClientOwnedPackages(
     });
   }
 
-  // Solo mostrar paquetes procesados desde el 1 de noviembre 2026 en adelante
+  // Solo mostrar paquetes procesados desde el 1 de noviembre 2026 en adelante y no excluidos por admin
   const list = Array.from(byTracking.values())
     .filter(pkg => {
+      if (isPackageExcludedForClient(opsState, pkg.trackingNumber, session.email, session.clientId)) {
+        return false;
+      }
       const ms = Date.parse(pkg.processedAt || pkg.updatedAt || '');
       if (Number.isNaN(ms)) return pkg.source === 'worldbox' || pkg.source === 'ambos';
       return ms >= PORTAL_MIN_DATE_MS;
@@ -1012,6 +1037,10 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
               container.claims && typeof container.claims === 'object'
                 ? (container.claims as PortalOpsState['claims'])
                 : {},
+            excludedPackages:
+              container.excludedPackages && typeof container.excludedPackages === 'object'
+                ? (container.excludedPackages as Record<string, string[]>)
+                : {},
             serviceOverrides:
               container.serviceOverrides && typeof container.serviceOverrides === 'object'
                 ? (container.serviceOverrides as PortalOpsState['serviceOverrides'])
@@ -1024,6 +1053,13 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
             notificationLogs: Array.isArray(container.notificationLogs)
               ? (container.notificationLogs as PortalNotificationLog[])
               : [],
+            recentRegistrations: Array.isArray(container.recentRegistrations)
+              ? (container.recentRegistrations as PortalRegistrationEvent[])
+              : [],
+            adminSettings:
+              container.adminSettings && typeof container.adminSettings === 'object'
+                ? (container.adminSettings as PortalAdminSettings)
+                : {},
           };
         }
       }
@@ -1035,10 +1071,13 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
     retentions: [],
     manifests: [],
     claims: {},
+    excludedPackages: {},
     serviceOverrides: {},
     notifiedStages: {},
     notificationsPaused: false,
     notificationLogs: [],
+    recentRegistrations: [],
+    adminSettings: {},
   };
 }
 
@@ -1060,36 +1099,38 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
         retentions: (state.retentions || []).slice(0, 300),
         manifests: (state.manifests || []).slice(0, 200),
         claims: state.claims || {},
+        excludedPackages: state.excludedPackages || {},
         serviceOverrides: state.serviceOverrides || {},
         notifiedStages: state.notifiedStages || {},
         notificationsPaused: Boolean(state.notificationsPaused),
         notificationLogs: (state.notificationLogs || []).slice(0, MAX_NOTIFICATION_LOGS),
+        recentRegistrations: (state.recentRegistrations || []).slice(0, 300),
+        adminSettings: state.adminSettings || {},
       },
     ],
   };
 
-  const checkRes = await fetch(
-    `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_OPS_ROW_ID)}&select=id`,
-    { headers: getHeaders(), cache: 'no-store' }
+  // PATCH directo con return=representation para ahorrar 1 roundtrip en el caso normal
+  const patchRes = await fetch(
+    `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_OPS_ROW_ID)}`,
+    {
+      method: 'PATCH',
+      headers: { ...getHeaders(), Prefer: 'return=representation' },
+      body: JSON.stringify({ status: 'Eliminado', history: payload.history }),
+    }
   );
-  const existing = checkRes.ok ? await checkRes.json() : [];
-
-  if (Array.isArray(existing) && existing.length > 0) {
-    await fetch(
-      `${url}/rest/v1/local_inventory?id=eq.${encodeURIComponent(PORTAL_OPS_ROW_ID)}`,
-      {
-        method: 'PATCH',
-        headers: getHeaders(),
-        body: JSON.stringify({ status: 'Eliminado', history: payload.history }),
-      }
-    );
-  } else {
-    await fetch(`${url}/rest/v1/local_inventory`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(payload),
-    });
+  if (patchRes.ok) {
+    const updated = await patchRes.json().catch(() => []);
+    if (Array.isArray(updated) && updated.length > 0) {
+      return;
+    }
   }
+
+  await fetch(`${url}/rest/v1/local_inventory`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boolean }): Promise<{
@@ -1564,18 +1605,82 @@ export async function sendStageNotificationEmail(opts: {
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: { user: smtpUser, pass: smtpPass },
   });
 
-  await transporter.sendMail({
-    from: `"JRS Cargo" <${smtpUser}>`,
-    to: opts.to,
-    subject: fullSubject,
-    text: `Hola, ${firstName}:\n\n${bodyCopy}\n\n${isMulti ? 'Números de Tracking' : 'Número de Tracking'}:\n${plainTrackings}\n\nVer en el portal: ${ctaUrl}\n\nJRS CARGO S.A.\nHeredia, Costa Rica · +506 7260-1238`,
-    html,
-  });
+  try {
+    await transporter.sendMail({
+      from: `"JRS Cargo" <${smtpUser}>`,
+      to: opts.to,
+      subject: fullSubject,
+      text: `Hola, ${firstName}:\n\n${bodyCopy}\n\n${isMulti ? 'Números de Tracking' : 'Número de Tracking'}:\n${plainTrackings}\n\nVer en el portal: ${ctaUrl}\n\nJRS CARGO S.A.\nHeredia, Costa Rica · +506 7260-1238`,
+      html,
+    });
+  } finally {
+    transporter.close();
+  }
 
   return { subject: fullSubject };
+}
+
+export async function recordPortalRegistrationEvent(event: {
+  clientId?: string;
+  name: string;
+  email: string;
+  phone?: string;
+  lockerCode?: string;
+  source: 'register' | 'activate';
+}): Promise<void> {
+  try {
+    const ops = await loadPortalOpsState();
+    const list: PortalRegistrationEvent[] = Array.isArray(ops.recentRegistrations)
+      ? [...ops.recentRegistrations]
+      : [];
+    const entry: PortalRegistrationEvent = {
+      id: `reg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      clientId: event.clientId,
+      name: event.name,
+      email: event.email.trim().toLowerCase(),
+      phone: event.phone,
+      lockerCode: event.lockerCode,
+      source: event.source,
+      registeredAtIso: new Date().toISOString(),
+      seen: false,
+    };
+    ops.recentRegistrations = [entry, ...list].slice(0, 300);
+    await savePortalOpsState(ops);
+
+    const notifyAdmin = ops.adminSettings?.notifyAdminOnNewRegistration !== false;
+    const alertEmail = (ops.adminSettings?.adminAlertEmail || PORTAL_ADMIN_EMAIL).trim();
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASSWORD;
+    if (notifyAdmin && alertEmail && smtpUser && smtpPass && event.source === 'register') {
+      const transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+      try {
+        await transporter.sendMail({
+          from: `"JRS Cargo Portal" <${smtpUser}>`,
+          to: alertEmail,
+          subject: `Nuevo cliente registrado en el Portal: ${event.name}`,
+          text: `Se ha registrado un nuevo cliente en el Portal de Clientes:\n\nNombre: ${event.name}\nCorreo: ${event.email}\nTeléfono: ${event.phone || '—'}\nCasillero: ${event.lockerCode || '—'}\n\nVer en el Portal Admin: https://www.jrscargocr.com/portal/ajustes`,
+        });
+      } finally {
+        transporter.close();
+      }
+    }
+  } catch (err) {
+    console.error('recordPortalRegistrationEvent error:', err);
+  }
 }
 
 export async function notifyPackageStageIfSubscribed(opts: {
@@ -1641,6 +1746,7 @@ export async function notifyPackageStageIfSubscribed(opts: {
   }
 
   const matchedRecipients = Array.from(recipientsByEmail.values()).filter(rec => {
+    if (isPackageExcludedForClient(opsState, trkUpper, rec.email, rec.clientId)) return false;
     const acct = accountsMap[rec.email];
     // Activas por defecto para todos los clientes salvo que el cliente las haya desactivado
     if (acct?.notifications?.enabled === false) return false;
@@ -1871,6 +1977,7 @@ export async function runAutomaticPortalNotifications(options?: {
 
     const matchedPkgs = allKnownPackages.filter(p => {
       const trkUp = p.trackingNumber.toUpperCase();
+      if (isPackageExcludedForClient(ops, trkUp, email, cid)) return false;
       if (claimedSet.has(trkUp)) return true;
       if (ops.claims && ops.claims[trkUp]) return false;
       return matchesClientOwner(pseudoSession, p.clientName, p.clientCode);
