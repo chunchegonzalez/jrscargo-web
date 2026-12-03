@@ -132,6 +132,7 @@ export async function POST(request: Request) {
       const trackingNumber = String(body.trackingNumber || '').trim();
       const courier = String(body.courier || '').trim() || 'Amazon Logistics';
       const expectedDate = String(body.expectedDate || '').trim();
+      const createdDate = String(body.createdDate || '').trim();
       const consignatario = String(body.consignatario || '').trim();
       const notes = String(body.notes || 'MAGAYA JRS CARGO').trim() || 'MAGAYA JRS CARGO';
       const notaRetencion =
@@ -161,6 +162,10 @@ export async function POST(request: Request) {
       formData.append('countryId', '2'); // Estados Unidos
       formData.append('courier', courier);
       formData.append('expectedDate', expectedDate);
+      if (createdDate && /^\d{4}-\d{2}-\d{2}$/.test(createdDate)) {
+        formData.append('createdAt', `${createdDate}T12:00:00.000Z`);
+        formData.append('created_at', `${createdDate}T12:00:00.000Z`);
+      }
       formData.append('consignatario', consignatario);
       formData.append('deliveryType', '1'); // Retirar en Sucursal
       formData.append('tipoEnvio', 'maritimo'); // Marítimo

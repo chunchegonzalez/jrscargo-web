@@ -59,6 +59,7 @@ export default function PrealertasMaritimasPage() {
 
   // 2. Configuración del lote
   const [expectedDate, setExpectedDate] = useState(getDefaultExpectedDate);
+  const [createdDate, setCreatedDate] = useState('');
   const [consignatario, setConsignatario] = useState('');
   const [fileName, setFileName] = useState('');
   const [totalRowsRead, setTotalRowsRead] = useState(0);
@@ -297,6 +298,7 @@ export default function PrealertasMaritimasPage() {
             trackingNumber: item.trackingNumber,
             courier: item.courier,
             expectedDate,
+            createdDate: createdDate || undefined,
             consignatario: consignatario.trim(),
             notes: 'MAGAYA JRS CARGO',
             notaRetencion: 'MAGAYA JRS CARGO',
@@ -520,7 +522,7 @@ export default function PrealertasMaritimasPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
               <Calendar size={12} className="text-brand-blue" />
               Fecha Estimada de Llegada *
@@ -534,7 +536,21 @@ export default function PrealertasMaritimasPage() {
             />
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
+            <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
+              <Calendar size={12} className="text-slate-400" />
+              Fecha de creación (Opcional)
+            </label>
+            <input
+              type="date"
+              value={createdDate}
+              onChange={e => setCreatedDate(e.target.value)}
+              disabled={running}
+              className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/15"
+            />
+          </div>
+
+          <div className="md:col-span-3">
             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
               Otro Consignatario (Opcional)
             </label>
@@ -548,7 +564,7 @@ export default function PrealertasMaritimasPage() {
             />
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             {!pasteMode && (
               <>
                 <input
