@@ -92,13 +92,17 @@ export default function PrealertasMaritimasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const applyExistingFlags = (nextExisting: Set<string>, currentRows: MaritimeQueueRow[]) =>
+  const applyExistingFlags = (
+    nextExisting: Set<string>,
+    currentRows: MaritimeQueueRow[]
+  ): MaritimeQueueRow[] =>
     currentRows.map(row => {
       if (row.status === 'created' || row.status === 'creating') return row;
       const exists = nextExisting.has(row.trackingNumber.toUpperCase());
+      const nextStatus: RowStatus = exists ? 'already_exists' : 'pending';
       return {
         ...row,
-        status: exists ? 'already_exists' : 'pending',
+        status: nextStatus,
         selected: exists ? false : row.selected,
       };
     });
