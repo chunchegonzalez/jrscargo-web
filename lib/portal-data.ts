@@ -1387,16 +1387,18 @@ export async function sendStageNotificationEmail(opts: {
     : isMulti
     ? `Te informamos que tus ${pkgList.length} paquetes salieron de nuestra bodega de origen y ya se encuentran en tránsito hacia Costa Rica.`
     : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
-  const accentColor = isReadyCr ? '#059669' : '#EA580C';
-  const badgeBg = isReadyCr ? '#059669' : '#F59E0B';
+  const primaryAccent = isReadyCr ? '#059669' : '#0B2737';
+  const badgeDotColor = isReadyCr ? '#A7F3D0' : '#FACC15';
   const badgeText = isReadyCr ? 'LISTO PARA RETIRAR EN CR' : 'EN TRÁNSITO';
-  const lineLeftColor = isReadyCr ? '#059669' : '#F59E0B';
-  const lineRightColor = isReadyCr ? '#059669' : '#CBD5E1';
+  const lineLeftColor = isReadyCr ? '#059669' : '#0B2737';
+  const lineRightColor = isReadyCr ? '#059669' : '#E2E8F0';
 
   const trackingRowsHtml = pkgList
     .map(
       (p, idx) => `
-      <p style="margin:${idx === 0 ? '0' : '8px 0 0'};font-size:${isMulti ? '16px' : '20px'};font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;letter-spacing:0.02em;word-break:break-all;">${p.trackingNumber}</p>`
+      <div style="${idx > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px solid #F1F5F9;' : ''}">
+        <p style="margin:0;font-size:${isMulti ? '15.5px' : '19px'};font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;letter-spacing:0.03em;word-break:break-all;">${p.trackingNumber}</p>
+      </div>`
     )
     .join('');
 
@@ -1406,77 +1408,89 @@ export async function sendStageNotificationEmail(opts: {
   const ctaLabel = isMulti ? 'Ver mis paquetes en el Portal &rarr;' : 'Ver seguimiento en mi Portal &rarr;';
 
   const html = `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
-<body style="margin:0;padding:24px 12px;background-color:#EEF2F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #DBE4EE;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(11,39,55,0.08);">
-    <!-- Header con paleta y logo original -->
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="color-scheme" content="light"/>
+  <meta name="supported-color-schemes" content="light"/>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#F4F6F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;color-scheme:light;supported-color-schemes:light;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
+    <!-- Header limpio con paleta y logo original -->
     <tr>
-      <td align="center" bgcolor="#0B2737" style="padding:20px 24px;background-color:#0B2737;background-image:linear-gradient(135deg,#0B2737 0%,#12435E 100%);">
+      <td align="center" bgcolor="#0B2737" style="padding:20px 24px;background-color:#0B2737;border-bottom:3px solid #F59E0B;">
         <div style="display:inline-block;background-color:#FFFFFF;padding:7px 16px;border-radius:10px;">
-          <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="36" style="height:36px;width:auto;display:block;border:0;" />
+          <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="34" style="height:34px;width:auto;display:block;border:0;" />
         </div>
       </td>
     </tr>
 
     <!-- Cuerpo principal -->
     <tr>
-      <td style="padding:26px 28px 22px;background-color:#FFFFFF;">
+      <td bgcolor="#FFFFFF" style="padding:28px 28px 24px;background-color:#FFFFFF;">
         <div style="text-align:center;margin-bottom:14px;">
-          <span style="display:inline-block;padding:6px 16px;border-radius:999px;background-color:${badgeBg};color:#FFFFFF;font-size:11.5px;font-weight:800;letter-spacing:0.08em;">${badgeText}</span>
+          <span style="display:inline-block;padding:6px 15px;border-radius:999px;background-color:${primaryAccent};color:#FFFFFF;font-size:11px;font-weight:800;letter-spacing:0.08em;">
+            <span style="color:${badgeDotColor};">&#9679;</span>&nbsp;&nbsp;${badgeText}
+          </span>
         </div>
 
-        <h1 style="margin:0 0 18px;text-align:center;font-size:22px;line-height:1.25;font-weight:800;color:#0B2737;">${headline}</h1>
+        <h1 style="margin:0 0 18px;text-align:center;font-size:21px;line-height:1.3;font-weight:800;color:#0B2737;">${headline}</h1>
 
         <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
-        <p style="margin:0 0 22px;font-size:14px;color:#334155;line-height:1.6;">${bodyCopy}</p>
+        <p style="margin:0 0 24px;font-size:14px;color:#475569;line-height:1.6;">${bodyCopy}</p>
 
-        <!-- Barra visual de 3 pasos -->
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">
+        <!-- Barra visual limpia de 3 pasos -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
           <tr>
-            <td width="30%" align="center" valign="top">
+            <td width="24%" align="center" valign="top">
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                 <tr>
-                  <td align="center" valign="middle" width="44" height="44" style="width:44px;height:44px;border-radius:999px;background-color:#EBF5FB;border:2px solid ${lineLeftColor};color:#0B2737;font-size:17px;font-weight:800;line-height:44px;">&#10003;</td>
+                  <td align="center" valign="middle" width="40" height="40" bgcolor="#FFFFFF" style="width:40px;height:40px;border-radius:999px;background-color:#FFFFFF;border:2px solid ${lineLeftColor};color:${lineLeftColor};font-size:16px;font-weight:800;line-height:40px;">&#10003;</td>
                 </tr>
               </table>
-              <p style="margin:8px 0 0;font-size:11.5px;font-weight:700;color:#0B2737;line-height:1.3;">En bodega<br/>de origen</p>
+              <p style="margin:8px 0 0;font-size:11px;font-weight:700;color:#0B2737;line-height:1.3;">En bodega<br/>de origen</p>
             </td>
-            <td width="5%" valign="top" style="padding-top:21px;">
-              <div style="height:4px;background-color:${lineLeftColor};border-radius:4px;"></div>
+            <td width="14%" valign="top" style="padding-top:19px;">
+              <div style="height:3px;background-color:${lineLeftColor};border-radius:3px;"></div>
             </td>
-            <td width="30%" align="center" valign="top">
+            <td width="24%" align="center" valign="top">
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                 <tr>
-                  <td align="center" valign="middle" width="44" height="44" style="width:44px;height:44px;border-radius:999px;background-color:${isReadyCr ? '#EBF5FB' : accentColor};border:2px solid ${isReadyCr ? '#059669' : accentColor};color:${isReadyCr ? '#059669' : '#FFFFFF'};font-size:18px;font-weight:800;line-height:44px;">${isReadyCr ? '&#10003;' : '&#9992;'}</td>
+                  <td align="center" valign="middle" width="40" height="40" bgcolor="${isReadyCr ? '#FFFFFF' : '#0B2737'}" style="width:40px;height:40px;border-radius:999px;background-color:${isReadyCr ? '#FFFFFF' : '#0B2737'};border:2px solid ${isReadyCr ? '#059669' : '#0B2737'};color:${isReadyCr ? '#059669' : '#FFFFFF'};font-size:16px;font-weight:800;line-height:40px;">${isReadyCr ? '&#10003;' : '&#9992;'}</td>
                 </tr>
               </table>
-              <p style="margin:8px 0 0;font-size:11.5px;font-weight:800;color:${isReadyCr ? '#0B2737' : '#0B2737'};line-height:1.3;">En tránsito</p>
+              <p style="margin:8px 0 0;font-size:11px;font-weight:800;color:#0B2737;line-height:1.3;">En tránsito</p>
             </td>
-            <td width="5%" valign="top" style="padding-top:21px;">
-              <div style="height:4px;background-color:${lineRightColor};border-radius:4px;"></div>
+            <td width="14%" valign="top" style="padding-top:19px;">
+              <div style="height:3px;background-color:${lineRightColor};border-radius:3px;"></div>
             </td>
-            <td width="30%" align="center" valign="top">
+            <td width="24%" align="center" valign="top">
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                 <tr>
-                  <td align="center" valign="middle" width="44" height="44" style="width:44px;height:44px;border-radius:999px;background-color:${isReadyCr ? '#059669' : '#EBF5FB'};border:2px solid ${isReadyCr ? '#059669' : '#CBD5E1'};color:${isReadyCr ? '#FFFFFF' : '#64748B'};font-size:17px;font-weight:800;line-height:44px;">&#9679;</td>
+                  <td align="center" valign="middle" width="40" height="40" bgcolor="${isReadyCr ? '#059669' : '#FFFFFF'}" style="width:40px;height:40px;border-radius:999px;background-color:${isReadyCr ? '#059669' : '#FFFFFF'};border:2px solid ${isReadyCr ? '#059669' : '#CBD5E1'};color:${isReadyCr ? '#FFFFFF' : '#94A3B8'};font-size:14px;font-weight:800;line-height:40px;">&#9679;</td>
                 </tr>
               </table>
-              <p style="margin:8px 0 0;font-size:11.5px;font-weight:${isReadyCr ? '800' : '600'};color:${isReadyCr ? '#059669' : '#64748B'};line-height:1.3;">En Costa Rica</p>
+              <p style="margin:8px 0 0;font-size:11px;font-weight:${isReadyCr ? '800' : '600'};color:${isReadyCr ? '#059669' : '#64748B'};line-height:1.3;">En Costa Rica</p>
             </td>
           </tr>
         </table>
 
-        <!-- Tarjeta de Tracking (sin contenido ni peso) -->
-        <div style="padding:18px 20px;border-radius:14px;background-color:#EBF5FB;border:1px solid #D6EAF8;margin-bottom:22px;text-align:center;">
-          <p style="margin:0 0 6px;font-size:11px;font-weight:800;color:#12435E;text-transform:uppercase;letter-spacing:0.08em;">${isMulti ? `Números de Tracking (${pkgList.length})` : 'Número de Tracking'}</p>
-          ${trackingRowsHtml}
-        </div>
+        <!-- Tarjeta blanca de alto contraste para Tracking(s) -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border:1px solid #CBD5E1;border-left:4px solid ${primaryAccent};border-radius:12px;background-color:#FFFFFF;">
+          <tr>
+            <td bgcolor="#FFFFFF" style="padding:16px 20px;background-color:#FFFFFF;text-align:center;border-radius:12px;">
+              <p style="margin:0 0 8px;font-size:10.5px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:0.1em;">${isMulti ? `Números de Tracking (${pkgList.length})` : 'Número de Tracking'}</p>
+              ${trackingRowsHtml}
+            </td>
+          </tr>
+        </table>
 
         <!-- Botón CTA -->
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
             <td align="center">
-              <a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:13px 32px;background-color:#0B2737;color:#FFFFFF;font-size:14.5px;font-weight:700;text-decoration:none;border-radius:12px;">${ctaLabel}</a>
+              <a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:13px 32px;background-color:#0B2737;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">${ctaLabel}</a>
             </td>
           </tr>
         </table>
@@ -1485,9 +1499,9 @@ export async function sendStageNotificationEmail(opts: {
 
     <!-- Pie de página -->
     <tr>
-      <td style="padding:0 28px 22px;background-color:#FFFFFF;border-bottom:5px solid #F59E0B;">
+      <td bgcolor="#FFFFFF" style="padding:0 28px 22px;background-color:#FFFFFF;border-bottom:4px solid #0B2737;">
         <div style="border-top:1px solid #E2E8F0;padding-top:16px;text-align:center;font-size:12px;color:#64748B;line-height:1.6;">
-          <strong style="color:#0B2737;font-size:13px;">JRS CARGO S.A.</strong><br/>
+          <strong style="color:#0B2737;font-size:12.5px;">JRS CARGO S.A.</strong><br/>
           Heredia, Costa Rica &middot; <a href="https://wa.me/50672601238" style="color:#12435E;text-decoration:none;font-weight:600;">+506 7260-1238</a><br/>
           <span style="display:inline-block;margin-top:4px;font-size:11px;color:#94A3B8;">Puedes gestionar o desactivar estas alertas desde <a href="https://www.jrscargocr.com/portal/perfil" style="color:#12435E;text-decoration:underline;">Mi Perfil</a>.</span>
         </div>
