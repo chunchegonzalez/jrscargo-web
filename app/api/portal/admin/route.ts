@@ -83,7 +83,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, accounts: summaryMap });
     }
 
-    const forceRefresh = url.searchParams.get('refresh') === '1';
+    const forceRefresh = searchParams.get('refresh') === '1';
     if (!forceRefresh && adminPayloadCache && adminPayloadCache.expiresAt > Date.now()) {
       return NextResponse.json(adminPayloadCache.payload);
     }
