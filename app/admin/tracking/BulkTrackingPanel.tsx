@@ -1,0 +1,535 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  Search,
+  Loader2,
+  Warehouse,
+  Plane,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Check,
+  Download,
+  Trash2,
+  ClipboardPaste,
+  AlertTriangle,
+  RefreshCw,
+  ExternalLink,
+} from 'lucide-react';
+
+type BulkStatusCategory =
+  | 'worldbox_bodega'
+  | 'en_transito'
+  | 'bodega_cr'
+  | 'entregado'
+  | 'no_recibido';
+
+type BulkTrackingResultItem = {
+  input: string;
+  matchedTracking?: string;
+  statusCategory: BulkStatusCategory;
+  statusLabel: string;
+  clientName?: string;
+  company?: string;
+  originWarehouse?: string;
+  weight?: string;
+  manifestCode?: string;
+  manifestAwb?: string;
+  description?: string;
+  updatedAt?: string;
+};
+
+type BulkSummary = {
+  total: number;
+  worldbox_bodega: number;
+  en_transito: number;
+  bodega_cr: number;
+  entregado: number;
+  no_recibido: number;
+};
+
+function parseTrackingList(raw: string): string[] {
+  const tokens = raw
+    .split(/[\r\n,;\t\s]+/)
+    .map(t => t.trim())
+    .filter(t => t.length >= 4);
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const t of tokens) {
+    const key = t.toUpperCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(t);
+  }
+  return unique;
+}
+
+export default function BulkTrackingPanel({
+  onInspectTracking,
+}: {
+  onInspectTracking: (tracking: string) => void;
+}) {
+  const [rawInput, setRawInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [verifyingMissing, setVerifyingMissing] = useState(false);
+  const [error, setError] = useState('');
+  const [apiWarning, setApiWarning] = useState('');
+  const [results, setResults] = useState<BulkTrackingResultItem[]>([]);
+  const [summary, setSummary] = useState<BulkSummary | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'all' | BulkStatusCategory | 'cr_all'>('all');
+  const [searchFilter, setSearchFilter] = useState('');
+  const [copiedFiltered, setCopiedFiltered] = useState(false);
+
+  const parsedTrackings = useMemo(() => parseTrackingList(rawInput), [rawInput]);
+
+  const runBulkLookup = async (opts?: { forceRefresh?: boolean; verifyMissing?: boolean }) => {
+    if (parsedTrackings.length === 0) {
+      setError('Pega al menos un número de tracking para consultar.');
+      return;
+    }
+    if (opts?.verifyMissing) {
+      setVerifyingMissing(true);
+    } else {
+      setLoading(true);
+    }
+    setError('');
+    setApiWarning('');
+
+    try {
+      const res = await fetch('/api/tracking/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          trackings: parsedTrackings,
+          forceRefresh: Boolean(opts?.forceRefresh),
+          verifyMissing: Boolean(opts?.verifyMissing),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.error || 'No se pudo consultar la lista de trackings.');
+        return;
+      }
+      setResults(Array.isArray(data.results) ? data.results : []);
+      setSummary(data.summary || null);
+      setApiWarning(data.apiWarning || '');
+      if (!opts?.verifyMissing) {
+        setStatusFilter('all');
+      }
+    } catch {
+      setError('Error de conexión al consultar los trackings.');
+    } finally {
+      setLoading(false);
+      setVerifyingMissing(false);
+    }
+  };
+
+  const handlePasteClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setRawInput(prev => (prev.trim() ? `${prev.trim()}\n${text.trim()}` : text.trim()));
+      }
+    } catch {
+      // ignore clipboard permission denied
+    }
+  };
+
+  const filteredResults = useMemo(() => {
+    const q = searchFilter.trim().toLowerCase();
+    return results.filter(r => {
+      if (statusFilter === 'cr_all') {
+        if (r.statusCategory !== 'bodega_cr' && r.statusCategory !== 'entregado') return false;
+      } else if (statusFilter !== 'all' && r.statusCategory !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        r.input.toLowerCase().includes(q) ||
+        (r.matchedTracking || '').toLowerCase().includes(q) ||
+        (r.clientName || '').toLowerCase().includes(q) ||
+        (r.company || '').toLowerCase().includes(q) ||
+        (r.manifestAwb || '').toLowerCase().includes(q) ||
+        (r.manifestCode || '').toLowerCase().includes(q) ||
+        (r.description || '').toLowerCase().includes(q)
+      );
+    });
+  }, [results, statusFilter, searchFilter]);
+
+  const handleCopyFiltered = async () => {
+    if (filteredResults.length === 0) return;
+    const text = filteredResults.map(r => r.input).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedFiltered(true);
+      setTimeout(() => setCopiedFiltered(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (filteredResults.length === 0) return;
+    const headers = [
+      'Tracking Consultado',
+      'Estado',
+      'Cliente / Consignatario',
+      'Empresa',
+      'Bodega / Origen',
+      'Peso',
+      'Manifiesto / AWB',
+      'Descripción',
+    ];
+    const escapeCell = (val?: string) => `"${String(val || '').replace(/"/g, '""')}"`;
+    const rows = filteredResults.map(r =>
+      [
+        r.input,
+        r.statusLabel,
+        r.clientName || '',
+        r.company || '',
+        r.originWarehouse || '',
+        r.weight || '',
+        r.manifestAwb || r.manifestCode || '',
+        r.description || '',
+      ]
+        .map(escapeCell)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [headers.map(escapeCell).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `consulta-masiva-trackings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const renderBadge = (cat: BulkStatusCategory, label: string) => {
+    if (cat === 'en_transito') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+          <Plane size={11} />
+          {label}
+        </span>
+      );
+    }
+    if (cat === 'worldbox_bodega') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-[#0B2737] border border-sky-200 whitespace-nowrap">
+          <Warehouse size={11} />
+          {label}
+        </span>
+      );
+    }
+    if (cat === 'bodega_cr' || cat === 'entregado') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+          <CheckCircle2 size={11} />
+          {label}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+        <Clock size={11} />
+        {label}
+      </span>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Caja de pegado masivo */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Pegar lista de trackings</h2>
+            <p className="text-xs text-slate-500">
+              Pega uno por línea o separados por comas/espacios (hasta 1,000 trackings por consulta).
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePasteClipboard}
+              className="h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ClipboardPaste size={13} />
+              <span>Pegar</span>
+            </button>
+            {rawInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRawInput('');
+                  setResults([]);
+                  setSummary(null);
+                  setError('');
+                  setApiWarning('');
+                }}
+                className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-xs font-semibold text-slate-600 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 size={13} />
+                <span>Limpiar</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <textarea
+          rows={6}
+          value={rawInput}
+          onChange={e => setRawInput(e.target.value)}
+          placeholder={'TBA336768304135\n1ZX272710390478171\n9622001900009798163000385058085962\n...'}
+          className="w-full p-3 bg-slate-50/70 focus:bg-white rounded-lg border border-slate-200 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15 focus:outline-none text-xs font-mono text-slate-900 placeholder:text-slate-400 resize-y"
+        />
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p className="text-xs text-slate-500">
+            Trackings únicos detectados:{' '}
+            <strong className="text-slate-900 tabular-nums">{parsedTrackings.length}</strong>
+          </p>
+          <div className="flex items-center gap-2">
+            {results.length > 0 && (
+              <button
+                type="button"
+                disabled={loading || verifyingMissing || parsedTrackings.length === 0}
+                onClick={() => runBulkLookup({ forceRefresh: true })}
+                className="h-10 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Forzar consulta fresca a Worldbox y Bodega CR"
+              >
+                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                <span>Refrescar</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={loading || verifyingMissing || parsedTrackings.length === 0}
+              onClick={() => runBulkLookup()}
+              className="h-10 px-5 rounded-lg bg-[#0B2737] hover:bg-brand-blue text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-sm"
+            >
+              {loading ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+              <span>
+                {loading
+                  ? 'Consultando...'
+                  : `Consultar ${parsedTrackings.length > 0 ? `(${parsedTrackings.length})` : 'lista'}`}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2">
+          <AlertTriangle size={15} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {apiWarning && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium flex items-center gap-2">
+          <AlertTriangle size={15} className="shrink-0 text-amber-600" />
+          <span>{apiWarning}</span>
+        </div>
+      )}
+
+      {/* KPIs interactivos de resumen */}
+      {summary && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('all')}
+            className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+              statusFilter === 'all'
+                ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                : 'bg-white border-slate-200/80 hover:border-slate-300'
+            }`}
+          >
+            <span className={`text-[10.5px] font-bold uppercase tracking-wider ${statusFilter === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>
+              Total consultados
+            </span>
+            <p className="text-2xl font-extrabold mt-1 tabular-nums">{summary.total}</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === 'worldbox_bodega' ? 'all' : 'worldbox_bodega')}
+            className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+              statusFilter === 'worldbox_bodega'
+                ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                : 'bg-white border-slate-200/80 hover:border-sky-300'
+            }`}
+          >
+            <span className={`text-[10.5px] font-bold uppercase tracking-wider ${statusFilter === 'worldbox_bodega' ? 'text-sky-200' : 'text-sky-700'}`}>
+              En Worldbox (Bodega)
+            </span>
+            <p className={`text-2xl font-extrabold mt-1 tabular-nums ${statusFilter === 'worldbox_bodega' ? 'text-white' : 'text-[#0B2737]'}`}>
+              {summary.worldbox_bodega}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === 'en_transito' ? 'all' : 'en_transito')}
+            className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+              statusFilter === 'en_transito'
+                ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                : 'bg-white border-slate-200/80 hover:border-amber-300'
+            }`}
+          >
+            <span className={`text-[10.5px] font-bold uppercase tracking-wider ${statusFilter === 'en_transito' ? 'text-amber-200' : 'text-amber-700'}`}>
+              En Tránsito a CR
+            </span>
+            <p className={`text-2xl font-extrabold mt-1 tabular-nums ${statusFilter === 'en_transito' ? 'text-white' : 'text-amber-600'}`}>
+              {summary.en_transito}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === 'cr_all' ? 'all' : 'cr_all')}
+            className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+              statusFilter === 'cr_all'
+                ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                : 'bg-white border-slate-200/80 hover:border-emerald-300'
+            }`}
+          >
+            <span className={`text-[10.5px] font-bold uppercase tracking-wider ${statusFilter === 'cr_all' ? 'text-emerald-200' : 'text-emerald-700'}`}>
+              Bodega CR / Entregados
+            </span>
+            <p className={`text-2xl font-extrabold mt-1 tabular-nums ${statusFilter === 'cr_all' ? 'text-white' : 'text-emerald-700'}`}>
+              {summary.bodega_cr + summary.entregado}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === 'no_recibido' ? 'all' : 'no_recibido')}
+            className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+              statusFilter === 'no_recibido'
+                ? 'bg-rose-700 text-white border-rose-700 shadow-sm'
+                : 'bg-white border-slate-200/80 hover:border-rose-300'
+            }`}
+          >
+            <span className={`text-[10.5px] font-bold uppercase tracking-wider ${statusFilter === 'no_recibido' ? 'text-rose-100' : 'text-rose-700'}`}>
+              Aún no recibidos
+            </span>
+            <p className={`text-2xl font-extrabold mt-1 tabular-nums ${statusFilter === 'no_recibido' ? 'text-white' : 'text-rose-600'}`}>
+              {summary.no_recibido}
+            </p>
+          </button>
+        </div>
+      )}
+
+      {/* Tabla de resultados */}
+      {results.length > 0 && (
+        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="p-3.5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-slate-50/50">
+            <div className="relative flex-1 max-w-sm">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchFilter}
+                onChange={e => setSearchFilter(e.target.value)}
+                placeholder="Filtrar resultados por tracking, cliente o manifiesto..."
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-blue/15"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {summary && summary.no_recibido > 0 && (
+                <button
+                  type="button"
+                  disabled={verifyingMissing || loading}
+                  onClick={() => runBulkLookup({ verifyMissing: true })}
+                  className="h-9 px-3 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  title="Consulta directamente /tracking en Worldbox para los paquetes marcados como Aún no recibidos (hasta 30 por vez)"
+                >
+                  {verifyingMissing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                  <span>
+                    {verifyingMissing ? 'Verificando...' : `Verificar no recibidos (${Math.min(summary.no_recibido, 30)})`}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleCopyFiltered}
+                disabled={filteredResults.length === 0}
+                className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {copiedFiltered ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                <span>{copiedFiltered ? 'Copiados' : `Copiar (${filteredResults.length})`}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredResults.length === 0}
+                className="h-9 px-3 rounded-lg bg-[#0B2737] hover:bg-brand-blue text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Download size={13} />
+                <span>Exportar CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-2.5 px-4">#</th>
+                  <th className="py-2.5 px-4">Tracking</th>
+                  <th className="py-2.5 px-4">Estado</th>
+                  <th className="py-2.5 px-4">Cliente / Consignatario</th>
+                  <th className="py-2.5 px-4">Empresa</th>
+                  <th className="py-2.5 px-4">Peso</th>
+                  <th className="py-2.5 px-4">Manifiesto / AWB</th>
+                  <th className="py-2.5 px-4 text-right">Detalle</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {filteredResults.map((row, idx) => (
+                  <tr key={`${row.input}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-2.5 px-4 text-slate-400 tabular-nums">{idx + 1}</td>
+                    <td className="py-2.5 px-4">
+                      <p className="font-mono font-bold text-slate-900 break-all">{row.input}</p>
+                      {row.description && (
+                        <p className="text-[11px] text-slate-500 truncate max-w-[240px]">{row.description}</p>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4">{renderBadge(row.statusCategory, row.statusLabel)}</td>
+                    <td className="py-2.5 px-4 text-slate-700 font-medium">
+                      {row.clientName || <span className="text-slate-400">—</span>}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-600">
+                      {row.company || <span className="text-slate-400">—</span>}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-700 tabular-nums whitespace-nowrap">
+                      {row.weight || <span className="text-slate-400">—</span>}
+                    </td>
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-slate-600">
+                      {row.manifestAwb || row.manifestCode || <span className="text-slate-400">—</span>}
+                    </td>
+                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onInspectTracking(row.matchedTracking || row.input)}
+                        className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ExternalLink size={11} />
+                        <span>Ver</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

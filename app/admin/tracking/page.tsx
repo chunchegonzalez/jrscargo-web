@@ -27,8 +27,10 @@ import {
   ChevronUp,
   Warehouse,
   ShieldCheck,
-  Anchor
+  Anchor,
+  Layers
 } from 'lucide-react';
+import BulkTrackingPanel from './BulkTrackingPanel';
 import {
   formatPackageWeightAndRate,
   extractDeliveryAgentInfo,
@@ -555,23 +557,69 @@ function TrackingPageContent() {
     }
   }, [pkg?.weight, pkg?.weightUnit, localItem?.weight, invWeightInfo]);
 
+  const [viewMode, setViewMode] = useState<'single' | 'bulk'>(() =>
+    searchParams.get('mode') === 'masivo' ? 'bulk' : 'single'
+  );
+
   return (
     <div className="w-full max-w-5xl mx-auto space-y-5 animate-fade-in">
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Rastrear paquete</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {viewMode === 'bulk' ? 'Consulta masiva de trackings' : 'Rastrear paquete'}
+            </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-brand-blue/10 text-brand-blue border border-brand-blue/15">
               Tiempo Real
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Consulta el estado, inventario local y facturación de cualquier envío en tiempo real.
+            {viewMode === 'bulk'
+              ? 'Pega una lista larga de trackings para saber cuáles están en Worldbox, en tránsito, en Bodega CR o aún no recibidos.'
+              : 'Consulta el estado, inventario local y facturación de cualquier envío en tiempo real.'}
           </p>
+        </div>
+
+        {/* Selector Consulta Individual / Consulta Masiva */}
+        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewMode('single')}
+            className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+              viewMode === 'single'
+                ? 'bg-[#0B2737] text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>Individual</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('bulk')}
+            className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+              viewMode === 'bulk'
+                ? 'bg-[#0B2737] text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Consulta masiva</span>
+          </button>
         </div>
       </div>
 
+      {viewMode === 'bulk' ? (
+        <BulkTrackingPanel
+          onInspectTracking={(trk) => {
+            setViewMode('single');
+            setTrackingInput(trk);
+            executeSearch(trk);
+          }}
+        />
+      ) : (
+      <>
       {/* Barra de búsqueda */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-3.5 sm:p-4">
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -1238,6 +1286,8 @@ function TrackingPageContent() {
             </div>
           )}
         </div>
+      )}
+      </>
       )}
     </div>
   );
