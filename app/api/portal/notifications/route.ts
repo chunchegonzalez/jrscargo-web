@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getPortalClientFromRequest, PortalNotificationPrefs } from '@/lib/portal-auth';
+import { getPortalClientFromRequest, PortalNotificationPrefs, PortalNotificationStage } from '@/lib/portal-auth';
 import { loadPortalAccountsState, savePortalAccountsState, sendStageNotificationEmail } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
 const DEFAULT_PREFS: PortalNotificationPrefs = {
   enabled: true,
+  onMiamiReceived: true,
   onInTransit: true,
   onReadyInCr: true,
 };
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     const notifications: PortalNotificationPrefs = account?.notifications
       ? {
           enabled: account.notifications.enabled !== false,
+          onMiamiReceived: account.notifications.onMiamiReceived !== false,
           onInTransit: account.notifications.onInTransit !== false,
           onReadyInCr: account.notifications.onReadyInCr !== false,
           updatedAtIso: account.notifications.updatedAtIso,
@@ -56,6 +58,7 @@ export async function PUT(request: Request) {
 
     const updated: PortalNotificationPrefs = {
       enabled: Boolean(body.enabled),
+      onMiamiReceived: body.onMiamiReceived !== false,
       onInTransit: body.onInTransit !== false,
       onReadyInCr: body.onReadyInCr !== false,
       updatedAtIso: new Date().toISOString(),
@@ -82,8 +85,12 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const stage: 'en_transito' | 'disponible' =
-      body.stage === 'en_transito' ? 'en_transito' : 'disponible';
+    const stage: PortalNotificationStage =
+      body.stage === 'en_transito'
+        ? 'en_transito'
+        : body.stage === 'bodega_origen'
+        ? 'bodega_origen'
+        : 'disponible';
 
     await sendStageNotificationEmail({
       to: client.email,

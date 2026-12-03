@@ -12,11 +12,21 @@ import {
   AlertCircle,
   Plane,
   Package,
+  Warehouse,
   ShieldAlert,
   RotateCw,
   Layers,
+  Clock,
+  Eye,
+  X,
+  Bot,
+  UserCheck,
 } from 'lucide-react';
-import { PortalNotificationLog, PortalNotificationLogPackage } from '@/lib/portal-auth';
+import {
+  PortalNotificationLog,
+  PortalNotificationLogPackage,
+  PortalNotificationStage,
+} from '@/lib/portal-auth';
 import {
   fetchPortalCached,
   getCachedPortalData,
@@ -27,9 +37,74 @@ type PendingNotificationGroup = {
   id: string;
   to: string;
   clientName: string;
-  stage: 'en_transito' | 'disponible';
+  stage: PortalNotificationStage;
   packages: PortalNotificationLogPackage[];
 };
+
+type StageFilter = 'all' | PortalNotificationStage;
+type TriggerFilter = 'all' | 'auto' | 'admin' | 'error';
+
+function getStageMeta(stage: PortalNotificationStage) {
+  if (stage === 'disponible') {
+    return {
+      label: 'Listo para retirar en CR',
+      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      icon: Package,
+    };
+  }
+  if (stage === 'bodega_origen') {
+    return {
+      label: 'Recibido en Bodega Miami',
+      badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+      icon: Warehouse,
+    };
+  }
+  return {
+    label: 'En Tránsito',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    icon: Plane,
+  };
+}
+
+function getDefaultEmailContent(log: PortalNotificationLog) {
+  const count = log.packages.length;
+  const isMulti = count > 1;
+  const firstName = (log.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
+
+  if (log.stage === 'disponible') {
+    const subject =
+      log.subject ||
+      (isMulti
+        ? `Tus ${count} paquetes están Listos para retirar en CR`
+        : 'Tu paquete está Listo para retirar en CR');
+    const body = isMulti
+      ? `Te confirmamos que tus ${count} paquetes fueron recibidos en nuestra bodega en Costa Rica y ya se encuentran listos para retirar o coordinar entrega.`
+      : 'Te confirmamos que tu paquete fue recibido en nuestra bodega en Costa Rica y ya se encuentra listo para retirar o coordinar entrega.';
+    return { firstName, subject, body };
+  }
+
+  if (log.stage === 'bodega_origen') {
+    const subject =
+      log.subject ||
+      (isMulti
+        ? `Tus ${count} paquetes fueron recibidos en Bodega Miami`
+        : 'Tu paquete fue recibido en Bodega Miami');
+    const body = isMulti
+      ? `Te confirmamos que tus ${count} paquetes fueron recibidos en nuestra bodega en Miami y pronto serán despachados hacia Costa Rica.`
+      : 'Te confirmamos que tu paquete fue recibido en nuestra bodega en Miami y pronto será despachado hacia Costa Rica.';
+    return { firstName, subject, body };
+  }
+
+  const subject =
+    log.subject ||
+    (isMulti
+      ? `Tus ${count} paquetes están En Tránsito hacia Costa Rica`
+      : 'Tu paquete está En Tránsito hacia Costa Rica');
+  const body = isMulti
+    ? `Te informamos que tus ${count} paquetes salieron de nuestra bodega de origen y ya se encuentran en tránsito hacia Costa Rica.`
+    : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
+  return { firstName, subject, body };
+}
 
 export default function PortalAdminNotificacionesPage() {
   const [loading, setLoading] = useState(true);
@@ -39,9 +114,12 @@ export default function PortalAdminNotificacionesPage() {
   const [logs, setLogs] = useState<PortalNotificationLog[]>([]);
   const [pendingGroups, setPendingGroups] = useState<PendingNotificationGroup[]>([]);
   const [activeTab, setActiveTab] = useState<'pending' | 'sent'>('pending');
+  const [stageFilter, setStageFilter] = useState<StageFilter>('all');
+  const [triggerFilter, setTriggerFilter] = useState<TriggerFilter>('all');
   const [search, setSearch] = useState('');
   const [sendingId, setSendingId] = useState('');
   const [sendingAll, setSendingAll] = useState(false);
+  const [selectedLog, setSelectedLog] = useState<PortalNotificationLog | null>(null);
   const [toast, setToast] = useState('');
   const [toastError, setToastError] = useState('');
 
@@ -231,25 +309,33 @@ export default function PortalAdminNotificacionesPage() {
 
   const filteredPending = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return pendingGroups;
-    return pendingGroups.filter(
-      g =>
+    return pendingGroups.filter(g => {
+      if (stageFilter !== 'all' && g.stage !== stageFilter) return false;
+      if (!q) return true;
+      return (
         g.clientName.toLowerCase().includes(q) ||
         g.to.toLowerCase().includes(q) ||
         g.packages.some(p => p.trackingNumber.toLowerCase().includes(q))
-    );
-  }, [pendingGroups, search]);
+      );
+    });
+  }, [pendingGroups, search, stageFilter]);
 
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return logs;
-    return logs.filter(
-      l =>
+    return logs.filter(l => {
+      if (stageFilter !== 'all' && l.stage !== stageFilter) return false;
+      if (triggerFilter === 'auto' && l.trigger !== 'auto') return false;
+      if (triggerFilter === 'admin' && l.trigger !== 'admin') return false;
+      if (triggerFilter === 'error' && l.status !== 'error') return false;
+      if (!q) return true;
+      return (
         l.clientName.toLowerCase().includes(q) ||
         l.to.toLowerCase().includes(q) ||
+        (l.subject || '').toLowerCase().includes(q) ||
         l.packages.some(p => p.trackingNumber.toLowerCase().includes(q))
-    );
-  }, [logs, search]);
+      );
+    });
+  }, [logs, search, stageFilter, triggerFilter]);
 
   const formatDate = (iso: string) => {
     try {
@@ -280,6 +366,8 @@ export default function PortalAdminNotificacionesPage() {
   }
 
   const sentOkCount = logs.filter(l => l.status === 'sent').length;
+  const sentAutoCount = logs.filter(l => l.status === 'sent' && l.trigger === 'auto').length;
+  const sentManualCount = logs.filter(l => l.status === 'sent' && l.trigger === 'admin').length;
   const sentErrCount = logs.filter(l => l.status === 'error').length;
 
   return (
@@ -292,7 +380,7 @@ export default function PortalAdminNotificacionesPage() {
             <span>Correos y Alertas a Clientes</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Los paquetes del mismo lote/vuelo se agrupan automáticamente en un solo correo por cliente (sin mencionar el número de manifiesto).
+            Los paquetes del mismo lote/bodega se agrupan automáticamente en un solo correo por cliente (sin mencionar el número de manifiesto).
           </p>
         </div>
 
@@ -339,7 +427,7 @@ export default function PortalAdminNotificacionesPage() {
             <p className="text-xs text-slate-600 mt-0.5">
               {paused
                 ? 'El sistema no enviará correos automáticos de cambio de estado hasta que los reactives. Aún puedes enviar correos manualmente desde esta pantalla.'
-                : 'Los clientes reciben alertas consolidadas automáticamente al pasar a En Tránsito o Listo para retirar en CR (salvo quienes las desactivaron en su perfil).'}
+                : 'Los clientes reciben alertas consolidadas automáticamente al pasar a Bodega Miami, En Tránsito o Listo para retirar en CR (salvo quienes las desactivaron en su perfil).'}
             </p>
           </div>
         </div>
@@ -366,18 +454,26 @@ export default function PortalAdminNotificacionesPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Correos pendientes (agrupados)
+            Pendientes (agrupados)
           </span>
           <p className="text-2xl font-extrabold text-[#0B2737] mt-1 tabular-nums">{pendingGroups.length}</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-            Correos enviados
+            Total enviados
           </span>
           <p className="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">{sentOkCount}</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#12435E]">
+            Automáticos / Manuales
+          </span>
+          <p className="text-2xl font-extrabold text-[#0B2737] mt-1 tabular-nums">
+            {sentAutoCount} <span className="text-slate-300 font-normal">/</span> {sentManualCount}
+          </p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
@@ -400,52 +496,107 @@ export default function PortalAdminNotificacionesPage() {
         </div>
       )}
 
-      {/* Pestañas + buscador */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 self-start">
-          <button
-            type="button"
-            onClick={() => setActiveTab('pending')}
-            className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === 'pending' ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
-            }`}
-          >
-            <Send size={13} className={activeTab === 'pending' ? 'text-[#FACC15]' : ''} />
-            <span>Pendientes ({pendingGroups.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('sent')}
-            className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === 'sent' ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
-            }`}
-          >
-            <Mail size={13} className={activeTab === 'sent' ? 'text-[#FACC15]' : ''} />
-            <span>Historial enviados ({logs.length})</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 flex-1 md:max-w-md justify-end">
-          <div className="relative flex-1">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Buscar cliente, correo o tracking..."
-              className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#12435E]/20"
-            />
-          </div>
-          {activeTab === 'pending' && filteredPending.length > 0 && (
+      {/* Pestañas + buscador + filtros */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 self-start">
             <button
               type="button"
-              disabled={sendingAll}
-              onClick={handleSendAllPending}
-              className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
+              onClick={() => setActiveTab('pending')}
+              className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                activeTab === 'pending' ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
+              }`}
             >
-              <Send size={13} />
-              <span>{sendingAll ? 'Enviando...' : `Enviar todos (${filteredPending.length})`}</span>
+              <Send size={13} className={activeTab === 'pending' ? 'text-[#FACC15]' : ''} />
+              <span>Pendientes ({pendingGroups.length})</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('sent')}
+              className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                activeTab === 'sent' ? 'bg-[#0B2737] text-white' : 'text-slate-600 hover:text-[#0B2737]'
+              }`}
+            >
+              <Mail size={13} className={activeTab === 'sent' ? 'text-[#FACC15]' : ''} />
+              <span>Historial enviados ({logs.length})</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 flex-1 md:max-w-md justify-end">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar cliente, correo o tracking..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#12435E]/20"
+              />
+            </div>
+            {activeTab === 'pending' && filteredPending.length > 0 && (
+              <button
+                type="button"
+                disabled={sendingAll}
+                onClick={handleSendAllPending}
+                className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
+              >
+                <Send size={13} />
+                <span>{sendingAll ? 'Enviando...' : `Enviar todos (${filteredPending.length})`}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filtros de etapa y origen */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: 'all', label: 'Todos los estados' },
+                { key: 'bodega_origen', label: 'Bodega Miami' },
+                { key: 'en_transito', label: 'En Tránsito' },
+                { key: 'disponible', label: 'Listo en CR' },
+              ] as Array<{ key: StageFilter; label: string }>
+            ).map(item => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setStageFilter(item.key)}
+                className={`h-7 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                  stageFilter === item.key
+                    ? 'bg-[#0B2737] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'sent' && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { key: 'all', label: 'Todos' },
+                  { key: 'auto', label: 'Automáticos' },
+                  { key: 'admin', label: 'Manuales' },
+                  { key: 'error', label: 'Con error' },
+                ] as Array<{ key: TriggerFilter; label: string }>
+              ).map(item => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setTriggerFilter(item.key)}
+                  className={`h-7 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    triggerFilter === item.key
+                      ? 'bg-[#12435E] text-white'
+                      : 'bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -461,13 +612,14 @@ export default function PortalAdminNotificacionesPage() {
             <CheckCircle2 size={28} className="text-emerald-500 mx-auto" />
             <p className="text-sm font-bold text-[#0B2737]">No hay correos pendientes de enviar</p>
             <p className="text-xs text-slate-500">
-              Todos los paquetes recientes en tránsito o listos en Costa Rica ya fueron notificados.
+              Todos los paquetes en Bodega Miami, En Tránsito o Listos en Costa Rica ya fueron notificados.
             </p>
           </div>
         ) : (
           <div className="space-y-3">
             {filteredPending.map(group => {
-              const isReadyCr = group.stage === 'disponible';
+              const stageMeta = getStageMeta(group.stage);
+              const StageIcon = stageMeta.icon;
               const isSendingThis = sendingId === group.id;
               return (
                 <div
@@ -479,14 +631,10 @@ export default function PortalAdminNotificacionesPage() {
                       <span className="text-sm font-extrabold text-[#0B2737]">{group.clientName}</span>
                       <span className="text-xs text-slate-500 font-mono">{group.to}</span>
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          isReadyCr
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
-                        }`}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stageMeta.badgeClass}`}
                       >
-                        {isReadyCr ? <Package size={11} /> : <Plane size={11} />}
-                        {isReadyCr ? 'Listo para retirar en CR' : 'En Tránsito'}
+                        <StageIcon size={11} />
+                        {stageMeta.label}
                       </span>
                       {group.packages.length > 1 && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
@@ -503,7 +651,7 @@ export default function PortalAdminNotificacionesPage() {
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700"
                         >
                           <strong className="font-mono text-[#0B2737]">{pkg.trackingNumber}</strong>
-                          {pkg.description && <span className="text-slate-500 truncate max-w-[180px]">· {pkg.description}</span>}
+                          {pkg.description && <span className="text-slate-500">· {pkg.description}</span>}
                         </span>
                       ))}
                     </div>
@@ -526,16 +674,21 @@ export default function PortalAdminNotificacionesPage() {
       ) : filteredLogs.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-2">
           <Mail size={28} className="text-slate-300 mx-auto" />
-          <p className="text-sm font-bold text-[#0B2737]">Aún no hay correos registrados</p>
+          <p className="text-sm font-bold text-[#0B2737]">No hay correos en esta vista</p>
           <p className="text-xs text-slate-500">
-            Aquí aparecerán todos los correos de estado enviados automáticamente o desde administración.
+            Aquí aparecerán todos los correos de estado enviados automáticamente o de forma manual.
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           {filteredLogs.map(log => {
-            const isReadyCr = log.stage === 'disponible';
+            const stageMeta = getStageMeta(log.stage);
+            const StageIcon = stageMeta.icon;
             const isResending = sendingId === log.id;
+            const isManual = log.trigger === 'admin';
+            const isTest = log.trigger === 'test';
+            const contentPreview = getDefaultEmailContent(log);
+
             return (
               <div
                 key={log.id}
@@ -555,20 +708,38 @@ export default function PortalAdminNotificacionesPage() {
                       {log.status === 'sent' ? <CheckCircle2 size={10} /> : <AlertCircle size={10} />}
                       {log.status === 'sent' ? 'Enviado' : 'Error'}
                     </span>
+
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                        isReadyCr
-                          ? 'bg-emerald-50/60 text-emerald-800 border-emerald-200'
-                          : 'bg-amber-50/70 text-amber-800 border-amber-200'
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${stageMeta.badgeClass}`}
+                    >
+                      <StageIcon size={10} />
+                      {stageMeta.label}
+                    </span>
+
+                    {/* Badge explícito: Manual vs Automático */}
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                        isManual
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          : isTest
+                          ? 'bg-slate-100 text-slate-700 border-slate-200'
+                          : 'bg-cyan-50 text-cyan-800 border-cyan-200'
                       }`}
                     >
-                      {isReadyCr ? 'Listo para retirar en CR' : 'En Tránsito'}
+                      {isManual ? <UserCheck size={10} /> : <Bot size={10} />}
+                      {isManual ? 'Manual (Admin)' : isTest ? 'Prueba' : 'Automático'}
                     </span>
-                    <span className="text-[11px] text-slate-400">
-                      {formatDate(log.sentAtIso)} ·{' '}
-                      {log.trigger === 'admin' ? 'Enviado por Admin' : log.trigger === 'test' ? 'Prueba' : 'Automático'}
+
+                    {/* Fecha y hora exacta CR */}
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700">
+                      <Clock size={11} className="text-slate-400" />
+                      {formatDate(log.sentAtIso)}
                     </span>
                   </div>
+
+                  <p className="text-xs font-semibold text-slate-700">
+                    Asunto: <span className="font-normal text-slate-600">{contentPreview.subject}</span>
+                  </p>
 
                   <div className="flex flex-wrap gap-1.5">
                     {log.packages.map(pkg => (
@@ -577,7 +748,8 @@ export default function PortalAdminNotificacionesPage() {
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700"
                       >
                         <strong className="font-mono text-[#0B2737]">{pkg.trackingNumber}</strong>
-                        {pkg.description && <span className="text-slate-500 truncate max-w-[180px]">· {pkg.description}</span>}
+                        {pkg.description && <span className="text-slate-500">· {pkg.description}</span>}
+                        {pkg.weight && <span className="text-slate-400">({pkg.weight})</span>}
                       </span>
                     ))}
                   </div>
@@ -587,20 +759,168 @@ export default function PortalAdminNotificacionesPage() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  disabled={isResending}
-                  onClick={() => handleResendLog(log)}
-                  className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#0B2737] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
-                >
-                  <RotateCw size={13} className={isResending ? 'animate-spin' : ''} />
-                  <span>{isResending ? 'Reenviando...' : 'Reenviar'}</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLog(log)}
+                    className="h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0B2737] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Eye size={13} />
+                    <span>Ver correo</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isResending}
+                    onClick={() => handleResendLog(log)}
+                    className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#0B2737] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    <RotateCw size={12} className={isResending ? 'animate-spin' : ''} />
+                    <span>{isResending ? 'Reenviando...' : 'Reenviar'}</span>
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
       )}
+
+      {/* Modal de vista completa del correo enviado */}
+      {selectedLog && (() => {
+        const stageMeta = getStageMeta(selectedLog.stage);
+        const StageIcon = stageMeta.icon;
+        const preview = getDefaultEmailContent(selectedLog);
+        const isManual = selectedLog.trigger === 'admin';
+        const isTest = selectedLog.trigger === 'test';
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+            onClick={() => setSelectedLog(null)}
+          >
+            <div
+              className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 sticky top-0 bg-white z-10">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Mail size={18} className="text-[#0B2737] shrink-0" />
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#0B2737] truncate">
+                    Detalle completo del correo enviado
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLog(null)}
+                  className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-4">
+                {/* Metadatos completos */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-slate-400 block">Cliente</span>
+                    <span className="font-bold text-[#0B2737]">{selectedLog.clientName}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-slate-400 block">Destinatario</span>
+                    <span className="font-mono text-slate-700">{selectedLog.to}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-slate-400 block">Fecha y hora de envío (CR)</span>
+                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1 mt-0.5">
+                      <Clock size={12} className="text-slate-400" />
+                      {formatDate(selectedLog.sentAtIso)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10.5px] font-bold uppercase text-slate-400 block">Tipo de envío y estado</span>
+                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                          isManual
+                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                            : isTest
+                            ? 'bg-slate-100 text-slate-700 border-slate-200'
+                            : 'bg-cyan-50 text-cyan-800 border-cyan-200'
+                        }`}
+                      >
+                        {isManual ? <UserCheck size={10} /> : <Bot size={10} />}
+                        {isManual ? 'Manual (Admin)' : isTest ? 'Prueba' : 'Automático'}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${stageMeta.badgeClass}`}
+                      >
+                        <StageIcon size={10} />
+                        {stageMeta.label}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-[10.5px] font-bold uppercase text-slate-400 block">Asunto</span>
+                    <span className="font-semibold text-slate-900">{preview.subject}</span>
+                  </div>
+                </div>
+
+                {/* Vista previa del contenido enviado */}
+                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="bg-[#0B2737] text-white px-4 py-3 text-center border-b-2 border-[#F59E0B]">
+                    <span className="text-xs font-extrabold tracking-wide uppercase">JRS CARGO S.A.</span>
+                  </div>
+                  <div className="p-5 space-y-3 bg-white">
+                    <p className="text-sm font-bold text-[#0B2737]">Hola, {preview.firstName}:</p>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{preview.body}</p>
+
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                        Paquetes incluidos ({selectedLog.packages.length})
+                      </p>
+                      <div className="divide-y divide-slate-200/70">
+                        {selectedLog.packages.map(pkg => (
+                          <div key={pkg.trackingNumber} className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                            <span className="font-mono font-bold text-[#0B2737]">{pkg.trackingNumber}</span>
+                            <span className="text-slate-600">
+                              {pkg.description || 'Paquete'}
+                              {pkg.weight ? ` · ${pkg.weight}` : ''}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {selectedLog.errorMessage && (
+                      <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
+                        Error registrado: {selectedLog.errorMessage}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={sendingId === selectedLog.id}
+                    onClick={() => handleResendLog(selectedLog)}
+                    className="h-9 px-4 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    <RotateCw size={13} className={sendingId === selectedLog.id ? 'animate-spin' : ''} />
+                    <span>Reenviar correo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLog(null)}
+                    className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

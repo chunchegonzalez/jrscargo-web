@@ -35,8 +35,11 @@ export interface PortalClientSession {
   exp?: number;
 }
 
+export type PortalNotificationStage = 'bodega_origen' | 'en_transito' | 'disponible';
+
 export interface PortalNotificationPrefs {
   enabled: boolean;
+  onMiamiReceived?: boolean;
   onInTransit: boolean;
   onReadyInCr: boolean;
   updatedAtIso?: string;
@@ -106,7 +109,8 @@ export interface PortalNotificationLog {
   sentAtIso: string;
   to: string;
   clientName: string;
-  stage: 'en_transito' | 'disponible';
+  stage: PortalNotificationStage;
+  subject?: string;
   packages: PortalNotificationLogPackage[];
   status: 'sent' | 'error';
   errorMessage?: string;

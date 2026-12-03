@@ -35,6 +35,7 @@ export default function PortalPerfilPage() {
 
   // Notification preferences (active by default for all clients; opt-out)
   const [notifEnabled, setNotifEnabled] = useState(true);
+  const [notifMiami, setNotifMiami] = useState(true);
   const [notifInTransit, setNotifInTransit] = useState(true);
   const [notifReadyCr, setNotifReadyCr] = useState(true);
   const [loadingNotif, setLoadingNotif] = useState(true);
@@ -49,6 +50,7 @@ export default function PortalPerfilPage() {
       .then(d => {
         if (d?.success && d.notifications) {
           setNotifEnabled(d.notifications.enabled !== false);
+          setNotifMiami(d.notifications.onMiamiReceived !== false);
           setNotifInTransit(d.notifications.onInTransit !== false);
           setNotifReadyCr(d.notifications.onReadyInCr !== false);
         }
@@ -86,8 +88,14 @@ export default function PortalPerfilPage() {
     }
   };
 
-  const saveNotifications = async (nextEnabled: boolean, nextTransit: boolean, nextReadyCr: boolean) => {
+  const saveNotifications = async (
+    nextEnabled: boolean,
+    nextMiami: boolean,
+    nextTransit: boolean,
+    nextReadyCr: boolean
+  ) => {
     setNotifEnabled(nextEnabled);
+    setNotifMiami(nextMiami);
     setNotifInTransit(nextTransit);
     setNotifReadyCr(nextReadyCr);
     setSavingNotif(true);
@@ -99,6 +107,7 @@ export default function PortalPerfilPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           enabled: nextEnabled,
+          onMiamiReceived: nextMiami,
           onInTransit: nextTransit,
           onReadyInCr: nextReadyCr,
         }),
@@ -336,7 +345,7 @@ export default function PortalPerfilPage() {
               role="switch"
               aria-checked={notifEnabled}
               disabled={loadingNotif || savingNotif}
-              onClick={() => saveNotifications(!notifEnabled, notifInTransit, notifReadyCr)}
+              onClick={() => saveNotifications(!notifEnabled, notifMiami, notifInTransit, notifReadyCr)}
               className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer disabled:opacity-60 self-start sm:self-center ${
                 notifEnabled
                   ? 'bg-[#0B2737] text-white border-[#0B2737]'
@@ -362,7 +371,36 @@ export default function PortalPerfilPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label
+              className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-colors ${
+                notifEnabled && notifMiami
+                  ? 'bg-sky-50/70 border-sky-200'
+                  : 'bg-slate-50/80 border-slate-200/80'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={notifMiami}
+                disabled={loadingNotif || savingNotif}
+                onChange={e =>
+                  saveNotifications(notifEnabled || e.target.checked, e.target.checked, notifInTransit, notifReadyCr)
+                }
+                className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E] shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
+                  <Warehouse size={13} className="text-[#12435E] shrink-0" />
+                  <span>{isEn ? 'Received at Miami Warehouse' : 'Recibido en Bodega Miami'}</span>
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {isEn
+                    ? 'Notify me when my package arrives at the Miami warehouse.'
+                    : 'Avísame cuando mi paquete llegue a nuestra bodega en Miami.'}
+                </p>
+              </div>
+            </label>
+
             <label
               className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-colors ${
                 notifEnabled && notifInTransit
@@ -374,7 +412,9 @@ export default function PortalPerfilPage() {
                 type="checkbox"
                 checked={notifInTransit}
                 disabled={loadingNotif || savingNotif}
-                onChange={e => saveNotifications(notifEnabled || e.target.checked, e.target.checked, notifReadyCr)}
+                onChange={e =>
+                  saveNotifications(notifEnabled || e.target.checked, notifMiami, e.target.checked, notifReadyCr)
+                }
                 className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E] shrink-0"
               />
               <div className="min-w-0">
@@ -401,7 +441,9 @@ export default function PortalPerfilPage() {
                 type="checkbox"
                 checked={notifReadyCr}
                 disabled={loadingNotif || savingNotif}
-                onChange={e => saveNotifications(notifEnabled || e.target.checked, notifInTransit, e.target.checked)}
+                onChange={e =>
+                  saveNotifications(notifEnabled || e.target.checked, notifMiami, notifInTransit, e.target.checked)
+                }
                 className="w-4 h-4 mt-0.5 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E] shrink-0"
               />
               <div className="min-w-0">

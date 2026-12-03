@@ -6,6 +6,7 @@ import {
   PortalManifest,
   PortalNotificationLog,
   PortalNotificationLogPackage,
+  PortalNotificationStage,
   PortalPackageClaim,
   PortalRetention,
 } from '@/lib/portal-auth';
@@ -18,6 +19,7 @@ import {
   loadPortalOpsState,
   loadPortalPrealerts,
   matchesClientOwner,
+  MAX_NOTIFICATION_LOGS,
   savePortalAccountsState,
   savePortalOpsState,
   savePortalPrealerts,
@@ -151,7 +153,7 @@ export async function GET(request: Request) {
         id: string;
         to: string;
         clientName: string;
-        stage: 'en_transito' | 'disponible';
+        stage: PortalNotificationStage;
         packages: PortalNotificationLogPackage[];
       }
     >();
@@ -237,7 +239,14 @@ export async function GET(request: Request) {
         // Acumular grupos pendientes de notificación en el mismo recorrido (sin re-escanear todos los paquetes)
         if (email && email.includes('@') && !email.includes('pendiente@') && acct?.notifications?.enabled !== false) {
           for (const p of matchedPkgs) {
-            if (p.statusKey !== 'en_transito' && p.statusKey !== 'disponible') continue;
+            if (
+              p.statusKey !== 'bodega_origen' &&
+              p.statusKey !== 'en_transito' &&
+              p.statusKey !== 'disponible'
+            ) {
+              continue;
+            }
+            if (p.statusKey === 'bodega_origen' && acct?.notifications?.onMiamiReceived === false) continue;
             if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
             if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
 
@@ -248,6 +257,8 @@ export async function GET(request: Request) {
             const manifestKey =
               p.statusKey === 'en_transito'
                 ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
+                : p.statusKey === 'bodega_origen'
+                ? 'BODEGA_MIAMI'
                 : 'BODEGA_CR';
             const groupId = `${email}::${p.statusKey}::${manifestKey}`;
             const existing = pendingGroupsMap.get(groupId);
@@ -422,6 +433,7 @@ export async function POST(request: Request) {
         passwordUpdatedByAdminAtIso: existing?.passwordUpdatedByAdminAtIso,
         notifications: {
           enabled,
+          onMiamiReceived: existing?.notifications?.onMiamiReceived !== false,
           onInTransit: existing?.notifications?.onInTransit !== false,
           onReadyInCr: existing?.notifications?.onReadyInCr !== false,
           updatedAtIso: nowIso,
@@ -479,8 +491,12 @@ export async function POST(request: Request) {
     if (action === 'send_notification_group') {
       const to = String(body.to || '').trim().toLowerCase();
       const clientName = String(body.clientName || 'Cliente').trim();
-      const stage: 'en_transito' | 'disponible' =
-        body.stage === 'disponible' ? 'disponible' : 'en_transito';
+      const stage: PortalNotificationStage =
+        body.stage === 'disponible'
+          ? 'disponible'
+          : body.stage === 'bodega_origen'
+          ? 'bodega_origen'
+          : 'en_transito';
       const rawPkgs = Array.isArray(body.packages) ? body.packages : [];
       const packagesList: PortalNotificationLogPackage[] = rawPkgs
         .map((p: Record<string, unknown>) => ({
@@ -503,7 +519,7 @@ export async function POST(request: Request) {
       const notifiedStages = { ...(ops.notifiedStages || {}) };
 
       try {
-        await sendStageNotificationEmail({
+        const { subject } = await sendStageNotificationEmail({
           to,
           clientName,
           packages: packagesList,
@@ -524,11 +540,12 @@ export async function POST(request: Request) {
           to,
           clientName,
           stage,
+          subject,
           packages: packagesList,
           status: 'sent',
           trigger: 'admin',
         };
-        ops.notificationLogs = [logEntry, ...logs].slice(0, 250);
+        ops.notificationLogs = [logEntry, ...logs].slice(0, MAX_NOTIFICATION_LOGS);
         await savePortalOpsState(ops);
 
         return NextResponse.json({
@@ -549,7 +566,7 @@ export async function POST(request: Request) {
           errorMessage: errMsg,
           trigger: 'admin',
         };
-        ops.notificationLogs = [errLog, ...logs].slice(0, 250);
+        ops.notificationLogs = [errLog, ...logs].slice(0, MAX_NOTIFICATION_LOGS);
         await savePortalOpsState(ops);
         return NextResponse.json({ success: false, error: errMsg, log: errLog }, { status: 500 });
       }
@@ -566,7 +583,7 @@ export async function POST(request: Request) {
       }
 
       try {
-        await sendStageNotificationEmail({
+        const { subject } = await sendStageNotificationEmail({
           to: original.to,
           clientName: original.clientName,
           packages: original.packages,
@@ -579,11 +596,12 @@ export async function POST(request: Request) {
           to: original.to,
           clientName: original.clientName,
           stage: original.stage,
+          subject,
           packages: original.packages,
           status: 'sent',
           trigger: 'admin',
         };
-        ops.notificationLogs = [newLog, ...logs].slice(0, 250);
+        ops.notificationLogs = [newLog, ...logs].slice(0, MAX_NOTIFICATION_LOGS);
         await savePortalOpsState(ops);
         return NextResponse.json({
           success: true,

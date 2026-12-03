@@ -10,9 +10,12 @@ import {
   PortalClientSession,
   PortalNotificationLog,
   PortalNotificationLogPackage,
+  PortalNotificationStage,
   PortalOpsState,
   PortalPrealert,
 } from './portal-auth';
+
+export const MAX_NOTIFICATION_LOGS = 2000;
 
 // Hash PBKDF2-SHA256 inicial para la cuenta administradora info@jrscargocr.com (nunca en texto plano)
 const DEFAULT_PORTAL_ADMIN_HASH =
@@ -1060,7 +1063,7 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
         serviceOverrides: state.serviceOverrides || {},
         notifiedStages: state.notifiedStages || {},
         notificationsPaused: Boolean(state.notificationsPaused),
-        notificationLogs: (state.notificationLogs || []).slice(0, 250),
+        notificationLogs: (state.notificationLogs || []).slice(0, MAX_NOTIFICATION_LOGS),
       },
     ],
   };
@@ -1363,19 +1366,19 @@ export async function sendStageNotificationEmail(opts: {
   clientName: string;
   trackingNumber?: string;
   packages?: PortalNotificationLogPackage[];
-  stage: 'en_transito' | 'disponible';
+  stage: PortalNotificationStage;
   description?: string;
   weight?: string;
   isTest?: boolean;
   throwIfUnconfigured?: boolean;
-}): Promise<void> {
+}): Promise<{ subject: string }> {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASSWORD;
   if (!smtpUser || !smtpPass) {
     if (opts.throwIfUnconfigured) {
       throw new Error('El servidor de correo SMTP no está configurado en este entorno.');
     }
-    return;
+    return { subject: '' };
   }
 
   const pkgList: PortalNotificationLogPackage[] =
@@ -1385,32 +1388,58 @@ export async function sendStageNotificationEmail(opts: {
       ? [{ trackingNumber: opts.trackingNumber, description: opts.description, weight: opts.weight }]
       : [];
 
-  if (pkgList.length === 0) return;
+  if (pkgList.length === 0) return { subject: '' };
 
   const isMulti = pkgList.length > 1;
   const firstName = (opts.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
   const isReadyCr = opts.stage === 'disponible';
+  const isMiami = opts.stage === 'bodega_origen';
   const subjectPrefix = opts.isTest ? '[PRUEBA] ' : '';
   const subjectTitle = isReadyCr
     ? isMulti
       ? `Tus ${pkgList.length} paquetes están Listos para retirar en CR`
       : 'Tu paquete está Listo para retirar en CR'
+    : isMiami
+    ? isMulti
+      ? `Tus ${pkgList.length} paquetes fueron recibidos en Bodega Miami`
+      : 'Tu paquete fue recibido en Bodega Miami'
     : isMulti
     ? `Tus ${pkgList.length} paquetes están En Tránsito hacia Costa Rica`
     : 'Tu paquete está En Tránsito hacia Costa Rica';
+  const fullSubject = `${subjectPrefix}${subjectTitle}`;
   const headline = subjectTitle;
   const bodyCopy = isReadyCr
     ? isMulti
       ? `Te confirmamos que tus ${pkgList.length} paquetes fueron recibidos en nuestra bodega en Costa Rica y ya se encuentran listos para retirar o coordinar entrega.`
       : 'Te confirmamos que tu paquete fue recibido en nuestra bodega en Costa Rica y ya se encuentra listo para retirar o coordinar entrega.'
+    : isMiami
+    ? isMulti
+      ? `Te confirmamos que tus ${pkgList.length} paquetes fueron recibidos en nuestra bodega en Miami y pronto serán despachados hacia Costa Rica.`
+      : 'Te confirmamos que tu paquete fue recibido en nuestra bodega en Miami y pronto será despachado hacia Costa Rica.'
     : isMulti
     ? `Te informamos que tus ${pkgList.length} paquetes salieron de nuestra bodega de origen y ya se encuentran en tránsito hacia Costa Rica.`
     : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
-  const primaryAccent = isReadyCr ? '#059669' : '#0B2737';
-  const badgeDotColor = isReadyCr ? '#A7F3D0' : '#FACC15';
-  const badgeText = isReadyCr ? 'LISTO PARA RETIRAR EN CR' : 'EN TRÁNSITO';
-  const lineLeftColor = isReadyCr ? '#059669' : '#0B2737';
+  const primaryAccent = isReadyCr ? '#059669' : isMiami ? '#12435E' : '#0B2737';
+  const badgeDotColor = isReadyCr ? '#A7F3D0' : isMiami ? '#7DD3FC' : '#FACC15';
+  const badgeText = isReadyCr
+    ? 'LISTO PARA RETIRAR EN CR'
+    : isMiami
+    ? 'RECIBIDO EN BODEGA MIAMI'
+    : 'EN TRÁNSITO';
+  const lineLeftColor = isReadyCr ? '#059669' : isMiami ? '#E2E8F0' : '#0B2737';
   const lineRightColor = isReadyCr ? '#059669' : '#E2E8F0';
+
+  const step1Bg = isMiami ? '#12435E' : '#FFFFFF';
+  const step1Border = isReadyCr ? '#059669' : isMiami ? '#12435E' : '#0B2737';
+  const step1Color = isMiami ? '#FFFFFF' : isReadyCr ? '#059669' : '#0B2737';
+  const step1Icon = isMiami ? '&#9679;' : '&#10003;';
+
+  const step2Bg = isReadyCr ? '#FFFFFF' : isMiami ? '#FFFFFF' : '#0B2737';
+  const step2Border = isReadyCr ? '#059669' : isMiami ? '#CBD5E1' : '#0B2737';
+  const step2Color = isReadyCr ? '#059669' : isMiami ? '#94A3B8' : '#FFFFFF';
+  const step2Icon = isReadyCr ? '&#10003;' : '&#9992;';
+  const step2TextWeight = isMiami ? '600' : '800';
+  const step2TextColor = isMiami ? '#64748B' : '#0B2737';
 
   const trackingRowsHtml = pkgList
     .map(
@@ -1465,10 +1494,10 @@ export async function sendStageNotificationEmail(opts: {
             <td width="24%" align="center" valign="top">
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                 <tr>
-                  <td align="center" valign="middle" width="40" height="40" bgcolor="#FFFFFF" style="width:40px;height:40px;border-radius:999px;background-color:#FFFFFF;border:2px solid ${lineLeftColor};color:${lineLeftColor};font-size:16px;font-weight:800;line-height:40px;">&#10003;</td>
+                  <td align="center" valign="middle" width="40" height="40" bgcolor="${step1Bg}" style="width:40px;height:40px;border-radius:999px;background-color:${step1Bg};border:2px solid ${step1Border};color:${step1Color};font-size:16px;font-weight:800;line-height:40px;">${step1Icon}</td>
                 </tr>
               </table>
-              <p style="margin:8px 0 0;font-size:11px;font-weight:700;color:#0B2737;line-height:1.3;">En bodega<br/>de origen</p>
+              <p style="margin:8px 0 0;font-size:11px;font-weight:${isMiami ? '800' : '700'};color:${isMiami ? '#12435E' : '#0B2737'};line-height:1.3;">En bodega<br/>de origen</p>
             </td>
             <td width="14%" valign="top" style="padding-top:19px;">
               <div style="height:3px;background-color:${lineLeftColor};border-radius:3px;"></div>
@@ -1476,10 +1505,10 @@ export async function sendStageNotificationEmail(opts: {
             <td width="24%" align="center" valign="top">
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                 <tr>
-                  <td align="center" valign="middle" width="40" height="40" bgcolor="${isReadyCr ? '#FFFFFF' : '#0B2737'}" style="width:40px;height:40px;border-radius:999px;background-color:${isReadyCr ? '#FFFFFF' : '#0B2737'};border:2px solid ${isReadyCr ? '#059669' : '#0B2737'};color:${isReadyCr ? '#059669' : '#FFFFFF'};font-size:16px;font-weight:800;line-height:40px;">${isReadyCr ? '&#10003;' : '&#9992;'}</td>
+                  <td align="center" valign="middle" width="40" height="40" bgcolor="${step2Bg}" style="width:40px;height:40px;border-radius:999px;background-color:${step2Bg};border:2px solid ${step2Border};color:${step2Color};font-size:16px;font-weight:800;line-height:40px;">${step2Icon}</td>
                 </tr>
               </table>
-              <p style="margin:8px 0 0;font-size:11px;font-weight:800;color:#0B2737;line-height:1.3;">En tránsito</p>
+              <p style="margin:8px 0 0;font-size:11px;font-weight:${step2TextWeight};color:${step2TextColor};line-height:1.3;">En tránsito</p>
             </td>
             <td width="14%" valign="top" style="padding-top:19px;">
               <div style="height:3px;background-color:${lineRightColor};border-radius:3px;"></div>
@@ -1541,17 +1570,19 @@ export async function sendStageNotificationEmail(opts: {
   await transporter.sendMail({
     from: `"JRS Cargo" <${smtpUser}>`,
     to: opts.to,
-    subject: `${subjectPrefix}${subjectTitle}`,
+    subject: fullSubject,
     text: `Hola, ${firstName}:\n\n${bodyCopy}\n\n${isMulti ? 'Números de Tracking' : 'Número de Tracking'}:\n${plainTrackings}\n\nVer en el portal: ${ctaUrl}\n\nJRS CARGO S.A.\nHeredia, Costa Rica · +506 7260-1238`,
     html,
   });
+
+  return { subject: fullSubject };
 }
 
 export async function notifyPackageStageIfSubscribed(opts: {
   trackingNumber: string;
   rawClientName?: string;
   rawClientCode?: string;
-  stage: 'en_transito' | 'disponible';
+  stage: PortalNotificationStage;
   description?: string;
   weight?: string;
 }): Promise<void> {
@@ -1559,9 +1590,10 @@ export async function notifyPackageStageIfSubscribed(opts: {
   if (!trk) return;
   const trkUpper = trk.toUpperCase();
 
-  const [accountsState, opsState] = await Promise.all([
+  const [accountsState, opsState, rawClients] = await Promise.all([
     loadPortalAccountsState(),
     loadPortalOpsState(),
+    getClients().catch(() => []),
   ]);
 
   if (opsState.notificationsPaused) return;
@@ -1572,31 +1604,69 @@ export async function notifyPackageStageIfSubscribed(opts: {
 
   const claimsMap = opsState.claims || {};
   const claim = claimsMap[trkUpper];
+  const accountsMap = accountsState.accounts || {};
 
-  const matchedAccounts = Object.values(accountsState.accounts || []).filter(acct => {
+  // Construir lista unificada de destinatarios (clientes registrados en Supabase + cuentas activadas en portal)
+  const recipientsByEmail = new Map<
+    string,
+    { clientId: string; email: string; name: string; lockerCode: string }
+  >();
+
+  for (const acct of Object.values(accountsMap)) {
+    const email = (acct?.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@') || email.includes('pendiente@')) continue;
+    recipientsByEmail.set(email, {
+      clientId: acct.clientId || '',
+      email,
+      name: acct.name || 'Cliente',
+      lockerCode: acct.lockerCode || '',
+    });
+  }
+
+  for (const c of (rawClients || []) as Array<{ id?: string; name?: string; email?: string }>) {
+    const name = String(c.name || '').trim();
+    const email = String(c.email || '').trim().toLowerCase();
+    if (!name || name.startsWith('SYSTEM_') || !email || !email.includes('@') || email.includes('pendiente@')) {
+      continue;
+    }
+    if (!recipientsByEmail.has(email)) {
+      const acct = accountsMap[email];
+      recipientsByEmail.set(email, {
+        clientId: String(c.id || ''),
+        email,
+        name,
+        lockerCode: acct?.lockerCode || '',
+      });
+    }
+  }
+
+  const matchedRecipients = Array.from(recipientsByEmail.values()).filter(rec => {
+    const acct = accountsMap[rec.email];
     // Activas por defecto para todos los clientes salvo que el cliente las haya desactivado
-    if (!acct?.email || acct.notifications?.enabled === false) return false;
-    if (opts.stage === 'en_transito' && acct.notifications?.onInTransit === false) return false;
-    if (opts.stage === 'disponible' && acct.notifications?.onReadyInCr === false) return false;
+    if (acct?.notifications?.enabled === false) return false;
+    if (opts.stage === 'bodega_origen' && acct?.notifications?.onMiamiReceived === false) return false;
+    if (opts.stage === 'en_transito' && acct?.notifications?.onInTransit === false) return false;
+    if (opts.stage === 'disponible' && acct?.notifications?.onReadyInCr === false) return false;
 
     if (
       claim &&
-      (claim.clientId === acct.clientId ||
-        claim.clientEmail.toLowerCase() === acct.email.toLowerCase())
+      ((rec.clientId && claim.clientId === rec.clientId) ||
+        claim.clientEmail.toLowerCase() === rec.email)
     ) {
       return true;
     }
+    if (claim) return false;
 
     const pseudo: PortalClientSession = {
-      clientId: acct.clientId,
-      email: acct.email,
-      name: acct.name,
-      lockerCode: acct.lockerCode,
+      clientId: rec.clientId,
+      email: rec.email,
+      name: rec.name,
+      lockerCode: rec.lockerCode,
     };
     return matchesClientOwner(pseudo, opts.rawClientName, opts.rawClientCode);
   });
 
-  if (matchedAccounts.length === 0) return;
+  if (matchedRecipients.length === 0) return;
 
   // Marcar antes de enviar para evitar duplicados concurrentes
   notifiedStages[trkUpper] = [...already, opts.stage];
@@ -1605,16 +1675,16 @@ export async function notifyPackageStageIfSubscribed(opts: {
     ? [...opsState.notificationLogs]
     : [];
 
-  for (const acct of matchedAccounts) {
+  for (const rec of matchedRecipients) {
     const pkgEntry: PortalNotificationLogPackage = {
       trackingNumber: trk,
       description: opts.description,
       weight: opts.weight,
     };
     try {
-      await sendStageNotificationEmail({
-        to: acct.email,
-        clientName: acct.name,
+      const { subject } = await sendStageNotificationEmail({
+        to: rec.email,
+        clientName: rec.name,
         packages: [pkgEntry],
         stage: opts.stage,
         throwIfUnconfigured: true,
@@ -1622,9 +1692,10 @@ export async function notifyPackageStageIfSubscribed(opts: {
       logs.unshift({
         id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         sentAtIso: new Date().toISOString(),
-        to: acct.email,
-        clientName: acct.name,
+        to: rec.email,
+        clientName: rec.name,
         stage: opts.stage,
+        subject,
         packages: [pkgEntry],
         status: 'sent',
         trigger: 'auto',
@@ -1634,8 +1705,8 @@ export async function notifyPackageStageIfSubscribed(opts: {
       logs.unshift({
         id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         sentAtIso: new Date().toISOString(),
-        to: acct.email,
-        clientName: acct.name,
+        to: rec.email,
+        clientName: rec.name,
         stage: opts.stage,
         packages: [pkgEntry],
         status: 'error',
@@ -1645,7 +1716,7 @@ export async function notifyPackageStageIfSubscribed(opts: {
     }
   }
 
-  opsState.notificationLogs = logs.slice(0, 250);
+  opsState.notificationLogs = logs.slice(0, MAX_NOTIFICATION_LOGS);
   await savePortalOpsState(opsState);
 }
 
@@ -1703,7 +1774,7 @@ async function checkAndNotifyRecentInTransit(
     opsState.notifiedStages = notifiedStages;
 
     try {
-      await sendStageNotificationEmail({
+      const { subject } = await sendStageNotificationEmail({
         to: acct.email,
         clientName: acct.name,
         packages: pkgEntries,
@@ -1716,6 +1787,7 @@ async function checkAndNotifyRecentInTransit(
         to: acct.email,
         clientName: acct.name,
         stage: 'en_transito',
+        subject,
         packages: pkgEntries,
         status: 'sent',
         trigger: 'auto',
@@ -1735,6 +1807,188 @@ async function checkAndNotifyRecentInTransit(
     }
   }
 
-  opsState.notificationLogs = logs.slice(0, 250);
+  opsState.notificationLogs = logs.slice(0, MAX_NOTIFICATION_LOGS);
   await savePortalOpsState(opsState);
+}
+
+export async function runAutomaticPortalNotifications(options?: {
+  maxGroups?: number;
+}): Promise<{
+  paused: boolean;
+  pendingFound: number;
+  sentCount: number;
+  errorCount: number;
+}> {
+  const ops = await loadPortalOpsState();
+  if (ops.notificationsPaused) {
+    return { paused: true, pendingFound: 0, sentCount: 0, errorCount: 0 };
+  }
+
+  const [{ packages, receptions }, accountsState, rawClients] = await Promise.all([
+    getAllPortalPackagesForAdmin({ forceRefresh: true }),
+    loadPortalAccountsState(),
+    getClients().catch(() => []),
+  ]);
+
+  const accountsMap = accountsState.accounts || {};
+  const claimsList = Object.values(ops.claims || {});
+  const allKnownPackages = [...packages, ...receptions];
+  const notifiedStages: Record<string, string[]> = { ...(ops.notifiedStages || {}) };
+
+  const pendingGroupsMap = new Map<
+    string,
+    {
+      id: string;
+      to: string;
+      clientName: string;
+      stage: PortalNotificationStage;
+      packages: PortalNotificationLogPackage[];
+    }
+  >();
+
+  for (const c of (rawClients || []) as Array<{ id?: string; name?: string; email?: string }>) {
+    const name = String(c.name || '').trim();
+    const email = String(c.email || '').trim().toLowerCase();
+    if (!name || name.startsWith('SYSTEM_') || !email || !email.includes('@') || email.includes('pendiente@')) {
+      continue;
+    }
+
+    const acct = accountsMap[email];
+    if (acct?.notifications?.enabled === false) continue;
+
+    const cid = String(c.id || '');
+    const pseudoSession: PortalClientSession = {
+      clientId: cid,
+      email,
+      name,
+      lockerCode: acct?.lockerCode || '',
+    };
+
+    const clientClaims = claimsList.filter(
+      cl => (cid && cl.clientId === cid) || cl.clientEmail.toLowerCase() === email
+    );
+    const claimedSet = new Set(clientClaims.map(cl => cl.trackingNumber.toUpperCase()));
+
+    const matchedPkgs = allKnownPackages.filter(p => {
+      const trkUp = p.trackingNumber.toUpperCase();
+      if (claimedSet.has(trkUp)) return true;
+      if (ops.claims && ops.claims[trkUp]) return false;
+      return matchesClientOwner(pseudoSession, p.clientName, p.clientCode);
+    });
+
+    for (const p of matchedPkgs) {
+      if (
+        p.statusKey !== 'bodega_origen' &&
+        p.statusKey !== 'en_transito' &&
+        p.statusKey !== 'disponible'
+      ) {
+        continue;
+      }
+      if (p.statusKey === 'bodega_origen' && acct?.notifications?.onMiamiReceived === false) continue;
+      if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
+      if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
+
+      const trkUp = p.trackingNumber.toUpperCase();
+      const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+      if (sent.includes(p.statusKey)) continue;
+
+      const manifestKey =
+        p.statusKey === 'en_transito'
+          ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
+          : p.statusKey === 'bodega_origen'
+          ? 'BODEGA_MIAMI'
+          : 'BODEGA_CR';
+      const groupId = `${email}::${p.statusKey}::${manifestKey}`;
+      const existing = pendingGroupsMap.get(groupId);
+      const pkgEntry: PortalNotificationLogPackage = {
+        trackingNumber: p.trackingNumber,
+        description: p.description,
+        weight: p.weight ? `${p.weight} ${p.weightUnit || 'lbs'}`.trim() : undefined,
+      };
+      if (existing) {
+        if (!existing.packages.some(x => x.trackingNumber.toUpperCase() === trkUp)) {
+          existing.packages.push(pkgEntry);
+        }
+      } else {
+        pendingGroupsMap.set(groupId, {
+          id: groupId,
+          to: email,
+          clientName: name,
+          stage: p.statusKey,
+          packages: [pkgEntry],
+        });
+      }
+    }
+  }
+
+  const groups = Array.from(pendingGroupsMap.values());
+  if (groups.length === 0) {
+    return { paused: false, pendingFound: 0, sentCount: 0, errorCount: 0 };
+  }
+
+  const maxGroups = options?.maxGroups ?? 60;
+  const targetGroups = groups.slice(0, maxGroups);
+  const logs: PortalNotificationLog[] = Array.isArray(ops.notificationLogs)
+    ? [...ops.notificationLogs]
+    : [];
+
+  let sentCount = 0;
+  let errorCount = 0;
+
+  for (const group of targetGroups) {
+    try {
+      const { subject } = await sendStageNotificationEmail({
+        to: group.to,
+        clientName: group.clientName,
+        packages: group.packages,
+        stage: group.stage,
+        throwIfUnconfigured: true,
+      });
+
+      for (const pkg of group.packages) {
+        const trkUp = pkg.trackingNumber.toUpperCase();
+        const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+        if (!sent.includes(group.stage)) {
+          notifiedStages[trkUp] = [...sent, group.stage];
+        }
+      }
+
+      logs.unshift({
+        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAtIso: new Date().toISOString(),
+        to: group.to,
+        clientName: group.clientName,
+        stage: group.stage,
+        subject,
+        packages: group.packages,
+        status: 'sent',
+        trigger: 'auto',
+      });
+      sentCount++;
+    } catch (err) {
+      logs.unshift({
+        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAtIso: new Date().toISOString(),
+        to: group.to,
+        clientName: group.clientName,
+        stage: group.stage,
+        packages: group.packages,
+        status: 'error',
+        errorMessage: err instanceof Error ? err.message : 'Error al enviar correo automático',
+        trigger: 'auto',
+      });
+      errorCount++;
+    }
+  }
+
+  ops.notifiedStages = notifiedStages;
+  ops.notificationLogs = logs.slice(0, MAX_NOTIFICATION_LOGS);
+  await savePortalOpsState(ops);
+
+  return {
+    paused: false,
+    pendingFound: groups.length,
+    sentCount,
+    errorCount,
+  };
 }

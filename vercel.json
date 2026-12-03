@@ -7,6 +7,10 @@
     {
       "path": "/api/invoices/reminders?cron=1",
       "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/portal-notifications?cron=1",
+      "schedule": "0 14 * * *"
     }
   ]
 }
