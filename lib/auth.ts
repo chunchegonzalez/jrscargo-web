@@ -181,6 +181,7 @@ export function canAccessAdminPath(
   if (
     pathname.startsWith('/admin/bodega') ||
     pathname.startsWith('/admin/inventario') ||
+    pathname.startsWith('/admin/prealertas-maritimas') ||
     pathname.startsWith('/admin/entregas') ||
     pathname.startsWith('/admin/tracking')
   ) {
