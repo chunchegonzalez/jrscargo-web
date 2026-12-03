@@ -99,6 +99,8 @@ export default function BulkTrackingPanel({
   const [rawInput, setRawInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [verifyingMissing, setVerifyingMissing] = useState(false);
+  const [progressPct, setProgressPct] = useState(0);
+  const [progressLabel, setProgressLabel] = useState('');
   const [error, setError] = useState('');
   const [apiWarning, setApiWarning] = useState('');
   const [results, setResults] = useState<BulkTrackingResultItem[]>([]);
@@ -129,6 +131,15 @@ export default function BulkTrackingPanel({
 
   const parsedTrackings = useMemo(() => parseTrackingList(rawInput), [rawInput]);
 
+  const computeSummary = (list: BulkTrackingResultItem[]): BulkSummary => ({
+    total: list.length,
+    worldbox_bodega: list.filter(r => r.statusCategory === 'worldbox_bodega').length,
+    en_transito: list.filter(r => r.statusCategory === 'en_transito').length,
+    bodega_cr: list.filter(r => r.statusCategory === 'bodega_cr').length,
+    entregado: list.filter(r => r.statusCategory === 'entregado').length,
+    no_recibido: list.filter(r => r.statusCategory === 'no_recibido').length,
+  });
+
   const runBulkLookup = async (opts?: { forceRefresh?: boolean; verifyMissing?: boolean }) => {
     if (parsedTrackings.length === 0) {
       setError('Pega al menos un número de tracking para consultar.');
@@ -141,28 +152,94 @@ export default function BulkTrackingPanel({
     }
     setError('');
     setApiWarning('');
+    setProgressPct(8);
+    setProgressLabel(
+      `Consultando ${parsedTrackings.length} trackings en Worldbox e inventario CR...`
+    );
 
     try {
-      const res = await fetch('/api/tracking/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          trackings: parsedTrackings,
-          forceRefresh: Boolean(opts?.forceRefresh),
-          verifyMissing: true,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.error || 'No se pudo consultar la lista de trackings.');
+      // Fase 1: cruce instantáneo contra Worldbox /packages e inventario CR
+      let workingResults: BulkTrackingResultItem[] = [];
+      if (opts?.verifyMissing && results.length > 0) {
+        workingResults = [...results];
+        setProgressPct(25);
+      } else {
+        const res = await fetch('/api/tracking/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            trackings: parsedTrackings,
+            forceRefresh: Boolean(opts?.forceRefresh),
+            verifyMissing: false,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setError(data.error || 'No se pudo consultar la lista de trackings.');
+          return;
+        }
+        workingResults = Array.isArray(data.results) ? data.results : [];
+        setResults(workingResults);
+        setSummary(computeSummary(workingResults));
+        setApiWarning(data.apiWarning || '');
+        setStatusFilter('all');
+        setProgressPct(35);
+      }
+
+      // Fase 2: verificar en lotes de 15 los trackings aún no encontrados contra /tracking/{number}
+      const missingTrackings = workingResults
+        .filter(r => r.statusCategory === 'no_recibido')
+        .map(r => r.input);
+
+      if (missingTrackings.length === 0) {
+        setProgressPct(100);
+        setProgressLabel('Consulta completada al 100%.');
         return;
       }
-      setResults(Array.isArray(data.results) ? data.results : []);
-      setSummary(data.summary || null);
-      setApiWarning(data.apiWarning || '');
-      if (!opts?.verifyMissing) {
-        setStatusFilter('all');
+
+      const CHUNK_SIZE = 15;
+      let checked = 0;
+      const basePct = opts?.verifyMissing ? 25 : 35;
+
+      for (let start = 0; start < missingTrackings.length; start += CHUNK_SIZE) {
+        const chunk = missingTrackings.slice(start, start + CHUNK_SIZE);
+        setProgressLabel(
+          `Verificando recepción en Bodega Miami: ${checked} de ${missingTrackings.length}...`
+        );
+
+        const chunkRes = await fetch('/api/tracking/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            trackings: chunk,
+            forceRefresh: Boolean(opts?.forceRefresh),
+            verifyMissing: true,
+          }),
+        });
+        const chunkData = await chunkRes.json().catch(() => null);
+        if (chunkRes.ok && chunkData?.success && Array.isArray(chunkData.results)) {
+          const updatesMap = new Map<string, BulkTrackingResultItem>();
+          for (const item of chunkData.results as BulkTrackingResultItem[]) {
+            updatesMap.set(item.input.toUpperCase(), item);
+          }
+          workingResults = workingResults.map(row => {
+            const updated = updatesMap.get(row.input.toUpperCase());
+            return updated || row;
+          });
+          setResults(workingResults);
+          setSummary(computeSummary(workingResults));
+        }
+
+        checked = Math.min(missingTrackings.length, start + chunk.length);
+        const pct = Math.min(
+          100,
+          basePct + Math.round((checked / missingTrackings.length) * (100 - basePct))
+        );
+        setProgressPct(pct);
       }
+
+      setProgressPct(100);
+      setProgressLabel('Consulta completada al 100%.');
     } catch {
       setError('Error de conexión al consultar los trackings.');
     } finally {
@@ -390,6 +467,25 @@ export default function BulkTrackingPanel({
           </div>
         </div>
       </div>
+
+      {/* Barra de porcentaje de progreso en vivo */}
+      {(loading || verifyingMissing) && (
+        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-4 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-700 inline-flex items-center gap-2">
+              <Loader2 size={14} className="animate-spin text-[#0B2737]" />
+              <span>{progressLabel || 'Consultando trackings...'}</span>
+            </span>
+            <span className="font-extrabold text-[#0B2737] tabular-nums">{progressPct}%</span>
+          </div>
+          <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#0B2737] via-[#12435E] to-emerald-600 transition-all duration-300 ease-out"
+              style={{ width: `${Math.max(4, Math.min(100, progressPct))}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2">
