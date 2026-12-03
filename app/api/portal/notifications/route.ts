@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getPortalClientFromRequest, PortalNotificationPrefs } from '@/lib/portal-auth';
-import { loadPortalAccountsState, savePortalAccountsState } from '@/lib/portal-data';
+import { loadPortalAccountsState, savePortalAccountsState, sendStageNotificationEmail } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
 const DEFAULT_PREFS: PortalNotificationPrefs = {
-  enabled: false,
+  enabled: true,
   onInTransit: true,
   onReadyInCr: true,
 };
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const account = state.accounts[client.email.toLowerCase()];
     const notifications: PortalNotificationPrefs = account?.notifications
       ? {
-          enabled: Boolean(account.notifications.enabled),
+          enabled: account.notifications.enabled !== false,
           onInTransit: account.notifications.onInTransit !== false,
           onReadyInCr: account.notifications.onReadyInCr !== false,
           updatedAtIso: account.notifications.updatedAtIso,
@@ -69,6 +69,44 @@ export async function PUT(request: Request) {
     console.error('PUT /api/portal/notifications error:', err);
     return NextResponse.json(
       { success: false, error: 'No se pudieron guardar las preferencias de notificación.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const client = await getPortalClientFromRequest(request);
+    if (!client || !client.email) {
+      return NextResponse.json({ success: false, error: 'Sesión requerida.' }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const stage: 'en_transito' | 'disponible' =
+      body.stage === 'en_transito' ? 'en_transito' : 'disponible';
+
+    await sendStageNotificationEmail({
+      to: client.email,
+      clientName: client.name || 'Cliente',
+      trackingNumber: 'JRS-PRUEBA-2026',
+      stage,
+      description: 'Correo de prueba de alertas automáticas',
+      weight: '2.5 lbs',
+      isTest: true,
+      throwIfUnconfigured: true,
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Correo de prueba enviado a ${client.email}.`,
+    });
+  } catch (err) {
+    console.error('POST /api/portal/notifications error:', err);
+    return NextResponse.json(
+      {
+        success: false,
+        error: err instanceof Error ? err.message : 'No se pudo enviar el correo de prueba.',
+      },
       { status: 500 }
     );
   }

@@ -1185,31 +1185,39 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
   return { packages: list, receptions: recentReceptions, apiWarning };
 }
 
-async function sendStageNotificationEmail(opts: {
+export async function sendStageNotificationEmail(opts: {
   to: string;
   clientName: string;
   trackingNumber: string;
   stage: 'en_transito' | 'disponible';
   description?: string;
   weight?: string;
+  isTest?: boolean;
+  throwIfUnconfigured?: boolean;
 }): Promise<void> {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASSWORD;
-  if (!smtpUser || !smtpPass) return;
+  if (!smtpUser || !smtpPass) {
+    if (opts.throwIfUnconfigured) {
+      throw new Error('El servidor de correo SMTP no está configurado en este entorno.');
+    }
+    return;
+  }
 
   const firstName = (opts.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
   const isReadyCr = opts.stage === 'disponible';
+  const subjectPrefix = opts.isTest ? '[PRUEBA] ' : '';
   const subjectStage = isReadyCr
-    ? 'Tu paquete llegó a Bodega Central CR'
-    : 'Tu paquete está En tránsito hacia Costa Rica';
+    ? 'Tu paquete está Listo para retirar en CR'
+    : 'Tu paquete está En Tránsito hacia Costa Rica';
   const headline = isReadyCr
-    ? '¡Tu paquete ya está en Costa Rica!'
+    ? '¡Tu paquete está listo para retirar en Costa Rica!'
     : 'Tu paquete va en camino a Costa Rica';
   const bodyCopy = isReadyCr
-    ? 'Te confirmamos que tu paquete fue recibido en nuestra Bodega Central en Costa Rica y se encuentra listo para coordinación de retiro o entrega.'
+    ? 'Te confirmamos que tu paquete fue recibido en nuestra Bodega Central en Costa Rica y ya se encuentra listo para coordinación de retiro o entrega.'
     : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
   const badgeColor = isReadyCr ? '#059669' : '#D97706';
-  const badgeText = isReadyCr ? 'BODEGA CENTRAL CR' : 'EN TRÁNSITO A CR';
+  const badgeText = isReadyCr ? 'LISTO PARA RETIRAR EN CR' : 'EN TRÁNSITO';
 
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
@@ -1241,7 +1249,8 @@ async function sendStageNotificationEmail(opts: {
     </td></tr>
     <tr><td style="padding:0 28px 20px;background-color:#ffffff;border-bottom:4px solid #F59E0B;">
       <div style="border-top:1px solid #e2e8f0;padding-top:14px;text-align:center;font-size:11.5px;color:#64748b;">
-        <strong style="color:#0B2737;">JRS CARGO S.A.</strong><br/>San Pablo de Heredia, Costa Rica &middot; +506 7260-1238
+        <strong style="color:#0B2737;">JRS CARGO S.A.</strong><br/>San Pablo de Heredia, Costa Rica &middot; +506 7260-1238<br/>
+        <span style="display:inline-block;margin-top:6px;font-size:11px;color:#94a3b8;">Puedes gestionar o desactivar estas alertas desde <a href="https://www.jrscargocr.com/portal/perfil" style="color:#12435E;text-decoration:underline;">Mi Perfil</a>.</span>
       </div>
     </td></tr>
   </table>
@@ -1257,7 +1266,7 @@ async function sendStageNotificationEmail(opts: {
   await transporter.sendMail({
     from: `"JRS Cargo" <${smtpUser}>`,
     to: opts.to,
-    subject: `${subjectStage} (${opts.trackingNumber}) - JRS Cargo`,
+    subject: `${subjectPrefix}${subjectStage} (${opts.trackingNumber}) - JRS Cargo`,
     text: `Hola, ${firstName}:\n\n${bodyCopy}\n\nTracking: ${opts.trackingNumber}\nVer seguimiento: https://www.jrscargocr.com/portal/rastreo?number=${encodeURIComponent(opts.trackingNumber)}\n\nJRS CARGO S.A.`,
     html,
   });
@@ -1288,9 +1297,10 @@ export async function notifyPackageStageIfSubscribed(opts: {
   const claim = claimsMap[trkUpper];
 
   const matchedAccounts = Object.values(accountsState.accounts || []).filter(acct => {
-    if (!acct?.email || !acct.notifications?.enabled) return false;
-    if (opts.stage === 'en_transito' && acct.notifications.onInTransit === false) return false;
-    if (opts.stage === 'disponible' && acct.notifications.onReadyInCr === false) return false;
+    // Activas por defecto para todos los clientes salvo que el cliente las haya desactivado
+    if (!acct?.email || acct.notifications?.enabled === false) return false;
+    if (opts.stage === 'en_transito' && acct.notifications?.onInTransit === false) return false;
+    if (opts.stage === 'disponible' && acct.notifications?.onReadyInCr === false) return false;
 
     if (
       claim &&
@@ -1347,7 +1357,7 @@ async function checkAndNotifyRecentInTransit(
 
   const accountsState = await loadPortalAccountsState();
   const acct = accountsState.accounts?.[emailLower];
-  if (!acct?.notifications?.enabled || acct.notifications.onInTransit === false) return;
+  if (!acct?.email || acct.notifications?.enabled === false || acct.notifications?.onInTransit === false) return;
 
   for (const pkg of pendingToNotify.slice(0, 3)) {
     const trkUp = pkg.trackingNumber.toUpperCase();

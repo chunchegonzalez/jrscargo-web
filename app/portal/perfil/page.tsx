@@ -16,6 +16,7 @@ import {
   Bell,
   Plane,
   Warehouse,
+  Send,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePortalSession } from '@/context/PortalSessionContext';
@@ -32,12 +33,13 @@ export default function PortalPerfilPage() {
   const [passError, setPassError] = useState('');
   const [passSuccess, setPassSuccess] = useState('');
 
-  // Notification preferences
-  const [notifEnabled, setNotifEnabled] = useState(false);
+  // Notification preferences (active by default for all clients; opt-out)
+  const [notifEnabled, setNotifEnabled] = useState(true);
   const [notifInTransit, setNotifInTransit] = useState(true);
   const [notifReadyCr, setNotifReadyCr] = useState(true);
   const [loadingNotif, setLoadingNotif] = useState(true);
   const [savingNotif, setSavingNotif] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
   const [notifMsg, setNotifMsg] = useState('');
   const [notifError, setNotifError] = useState('');
 
@@ -46,7 +48,7 @@ export default function PortalPerfilPage() {
       .then(r => r.json())
       .then(d => {
         if (d?.success && d.notifications) {
-          setNotifEnabled(Boolean(d.notifications.enabled));
+          setNotifEnabled(d.notifications.enabled !== false);
           setNotifInTransit(d.notifications.onInTransit !== false);
           setNotifReadyCr(d.notifications.onReadyInCr !== false);
         }
@@ -54,6 +56,35 @@ export default function PortalPerfilPage() {
       .catch(() => {})
       .finally(() => setLoadingNotif(false));
   }, []);
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    setNotifMsg('');
+    setNotifError('');
+    try {
+      const res = await fetch('/api/portal/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stage: 'disponible' }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setNotifMsg(
+          data.message ||
+            (isEn ? 'Test email sent to your inbox.' : 'Correo de prueba enviado a tu bandeja.')
+        );
+      } else {
+        setNotifError(
+          data.error ||
+            (isEn ? 'Could not send test email.' : 'No se pudo enviar el correo de prueba.')
+        );
+      }
+    } catch {
+      setNotifError(isEn ? 'Connection error.' : 'Error de conexión.');
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
 
   const saveNotifications = async (nextEnabled: boolean, nextTransit: boolean, nextReadyCr: boolean) => {
     setNotifEnabled(nextEnabled);
@@ -317,11 +348,11 @@ export default function PortalPerfilPage() {
               <span>
                 {notifEnabled
                   ? isEn
-                    ? 'Notifications enabled'
+                    ? 'Notifications active'
                     : 'Notificaciones activas'
                   : isEn
-                  ? 'Enable notifications'
-                  : 'Activar notificaciones'}
+                  ? 'Notifications off'
+                  : 'Notificaciones desactivadas'}
               </span>
               <span
                 className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
@@ -378,22 +409,45 @@ export default function PortalPerfilPage() {
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
                   <Warehouse size={13} className="text-emerald-600 shrink-0" />
-                  <span>{isEn ? 'Arrived at CR Central Warehouse' : 'Llegó a Bodega Central en Costa Rica'}</span>
+                  <span>{isEn ? 'Ready for pickup in CR' : 'Listo para retirar en CR'}</span>
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   {isEn
-                    ? 'Notify me immediately when scanned at the warehouse in Costa Rica.'
-                    : 'Avísame de inmediato cuando mi paquete ingrese a nuestra bodega en Costa Rica.'}
+                    ? 'Notify me immediately when my package is ready for pickup in Costa Rica.'
+                    : 'Avísame de inmediato cuando mi paquete esté listo para retirar en Costa Rica.'}
                 </p>
               </div>
             </label>
           </div>
 
           {client?.email && (
-            <p className="text-[11px] text-slate-400">
-              {isEn ? 'Alerts will be sent to:' : 'Las alertas se enviarán a:'}{' '}
-              <strong className="text-slate-600">{client.email}</strong>
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+              <p className="text-[11px] text-slate-400">
+                {isEn ? 'Alerts are sent to:' : 'Las alertas se envían a:'}{' '}
+                <strong className="text-slate-600">{client.email}</strong>
+                {' · '}
+                <span>
+                  {isEn ? 'You can disable them anytime.' : 'Puedes desactivarlas cuando quieras.'}
+                </span>
+              </p>
+              <button
+                type="button"
+                disabled={sendingTestEmail}
+                onClick={handleSendTestEmail}
+                className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-[#0B2737] transition-colors disabled:opacity-60 cursor-pointer shrink-0"
+              >
+                <Send size={12} />
+                <span>
+                  {sendingTestEmail
+                    ? isEn
+                      ? 'Sending...'
+                      : 'Enviando...'
+                    : isEn
+                    ? 'Send test email'
+                    : 'Enviar correo de prueba'}
+                </span>
+              </button>
+            </div>
           )}
 
           {notifMsg && (
