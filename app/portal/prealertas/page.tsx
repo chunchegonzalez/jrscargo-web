@@ -19,6 +19,13 @@ import {
   PauseCircle,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { usePortalSession } from '@/context/PortalSessionContext';
+import { isPortalAdminSession } from '@/lib/portal-auth';
+import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
 
 type PrealertStatus = 'Registrada' | 'Procesada' | 'Recibida en Bodega' | 'Cancelada';
 type PrealertServiceType = 'Aéreo' | 'Marítimo';
@@ -47,9 +54,11 @@ type Prealert = {
 
 export default function PortalPrealertasPage() {
   const { language } = useLanguage();
+  const { client: sessionClient } = usePortalSession();
   const isEn = language === 'en';
   const [prealerts, setPrealerts] = useState<Prealert[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [apiIsAdmin, setApiIsAdmin] = useState(false);
+  const isAdmin = isPortalAdminSession(sessionClient) || apiIsAdmin;
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState('');
@@ -76,14 +85,38 @@ export default function PortalPrealertasPage() {
   const [invoiceFileName, setInvoiceFileName] = useState('');
   const [invoiceFileData, setInvoiceFileData] = useState('');
 
-  const loadPrealerts = async () => {
-    setLoading(true);
+  const loadPrealerts = async (force = false) => {
+    if (force) {
+      invalidatePortalClientCache('portal_prealerts');
+      invalidatePortalClientCache('portal_admin');
+    }
+    const cachedPre = !force ? getCachedPortalData<Record<string, unknown>>('portal_prealerts') : null;
+    const cachedAdmin =
+      !force && !cachedPre && isPortalAdminSession(sessionClient)
+        ? getCachedPortalData<Record<string, unknown>>('portal_admin')
+        : null;
+
+    if (cachedPre && cachedPre.success) {
+      setPrealerts(Array.isArray(cachedPre.prealerts) ? (cachedPre.prealerts as Prealert[]) : []);
+      setApiIsAdmin(Boolean(cachedPre.isAdmin));
+      setLoading(false);
+    } else if (cachedAdmin && cachedAdmin.success && Array.isArray(cachedAdmin.prealerts)) {
+      setPrealerts(cachedAdmin.prealerts as Prealert[]);
+      setApiIsAdmin(true);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     try {
-      const res = await fetch('/api/portal/prealerts', { cache: 'no-store' });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setPrealerts(Array.isArray(data.prealerts) ? data.prealerts : []);
-        setIsAdmin(Boolean(data.isAdmin));
+      const { ok, data } = await fetchPortalCached<Record<string, unknown>>(
+        'portal_prealerts',
+        '/api/portal/prealerts',
+        { force }
+      );
+      if (ok && data && data.success) {
+        setPrealerts(Array.isArray(data.prealerts) ? (data.prealerts as Prealert[]) : []);
+        setApiIsAdmin(Boolean(data.isAdmin));
       }
     } catch {
       // ignore
@@ -146,7 +179,7 @@ export default function PortalPrealertasPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         if (isAdmin) {
-          await loadPrealerts();
+          await loadPrealerts(true);
         } else {
           setPrealerts(Array.isArray(data.prealerts) ? data.prealerts : []);
         }
@@ -259,7 +292,7 @@ export default function PortalPrealertasPage() {
         </div>
         <button
           type="button"
-          onClick={loadPrealerts}
+          onClick={() => loadPrealerts(true)}
           disabled={loading}
           className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
         >

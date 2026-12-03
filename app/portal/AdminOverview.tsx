@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  fetchPortalCached,
+  getCachedPortalData,
+  invalidatePortalClientCache,
+} from '@/lib/portal-client-cache';
+import {
   Package,
   Plane,
   Ship,
@@ -79,12 +84,22 @@ export default function AdminOverview() {
   const [data, setData] = useState<AdminStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadStats = async () => {
-    setLoading(true);
+  const loadStats = async (force = false) => {
+    if (force) invalidatePortalClientCache('portal_admin');
+    const cached = !force ? getCachedPortalData<AdminStatsResponse>('portal_admin') : null;
+    if (cached && cached.success) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch('/api/portal/admin', { cache: 'no-store' });
-      const json = await res.json();
-      if (res.ok && json.success) {
+      const { ok, data: json } = await fetchPortalCached<AdminStatsResponse>(
+        'portal_admin',
+        '/api/portal/admin',
+        { force }
+      );
+      if (ok && json && json.success) {
         setData(json);
       }
     } catch {
@@ -128,7 +143,7 @@ export default function AdminOverview() {
         </div>
         <button
           type="button"
-          onClick={loadStats}
+          onClick={() => loadStats(true)}
           disabled={loading}
           className="h-9 px-3.5 rounded-xl bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer"
         >

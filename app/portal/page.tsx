@@ -29,6 +29,7 @@ import {
 import AdminOverview from './AdminOverview';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePortalSession } from '@/context/PortalSessionContext';
+import { isPortalAdminSession } from '@/lib/portal-auth';
 import {
   fetchPortalCached,
   getCachedPortalData,
@@ -169,7 +170,7 @@ export default function PortalDashboardPage() {
   const { language } = useLanguage();
   const isEn = language === 'en';
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [apiIsAdmin, setApiIsAdmin] = useState(false);
   const [clientName, setClientName] = useState('');
   const [copiedAddrKey, setCopiedAddrKey] = useState('');
   const [summary, setSummary] = useState<Summary>({
@@ -196,13 +197,19 @@ export default function PortalDashboardPage() {
   const [claimMessage, setClaimMessage] = useState('');
   const trackingCardRef = useRef<HTMLDivElement>(null);
 
-  const { client: sessionClient } = usePortalSession();
+  const { client: sessionClient, loadingSession } = usePortalSession();
+  const sessionIsAdmin = isPortalAdminSession(sessionClient);
+  const isAdmin = sessionIsAdmin || apiIsAdmin;
 
   const loadDashboard = async (force = false) => {
+    if (sessionIsAdmin) {
+      setLoading(false);
+      return;
+    }
     if (force) invalidatePortalClientCache('portal_packages');
     const cached = !force ? getCachedPortalData<Record<string, unknown>>('portal_packages') : null;
     if (cached && cached.success) {
-      setIsAdmin(Boolean(cached.isAdmin));
+      setApiIsAdmin(Boolean(cached.isAdmin));
       if (cached.summary) setSummary(cached.summary as Summary);
       setPackages(Array.isArray(cached.packages) ? (cached.packages as PackageItem[]) : []);
       setApiWarning(String(cached.apiWarning || ''));
@@ -217,7 +224,7 @@ export default function PortalDashboardPage() {
         { force }
       );
       if (ok && data && data.success) {
-        setIsAdmin(Boolean(data.isAdmin));
+        setApiIsAdmin(Boolean(data.isAdmin));
         if (data.summary) setSummary(data.summary as Summary);
         setPackages(Array.isArray(data.packages) ? (data.packages as PackageItem[]) : []);
         setApiWarning(String(data.apiWarning || ''));
@@ -230,8 +237,14 @@ export default function PortalDashboardPage() {
   };
 
   useEffect(() => {
+    if (loadingSession) return;
+    if (sessionIsAdmin) {
+      setLoading(false);
+      return;
+    }
     loadDashboard();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingSession, sessionIsAdmin]);
 
   useEffect(() => {
     if (sessionClient?.name) {
