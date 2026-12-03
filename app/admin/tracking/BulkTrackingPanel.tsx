@@ -16,7 +16,14 @@ import {
   AlertTriangle,
   RefreshCw,
   ExternalLink,
+  FileSpreadsheet,
+  X,
 } from 'lucide-react';
+import {
+  BulkTrackingExportColumn,
+  BulkTrackingExportRow,
+  generateBulkTrackingXlsx,
+} from '@/lib/excel-export';
 
 type BulkStatusCategory =
   | 'worldbox_bodega'
@@ -65,6 +72,25 @@ function parseTrackingList(raw: string): string[] {
   return unique;
 }
 
+const ALL_EXPORT_COLUMNS: BulkTrackingExportColumn[] = [
+  { key: 'tracking', label: 'Tracking', width: 32 },
+  { key: 'status', label: 'Estado', width: 24 },
+  { key: 'client', label: 'Cliente / Consignatario', width: 28 },
+  { key: 'company', label: 'Empresa', width: 20 },
+  { key: 'origin', label: 'Bodega / Origen', width: 18 },
+  { key: 'weight', label: 'Peso', width: 14 },
+  { key: 'manifest', label: 'Manifiesto / AWB', width: 20 },
+  { key: 'description', label: 'Descripción', width: 32 },
+];
+
+const STATUS_EXPORT_OPTIONS: Array<{ key: BulkStatusCategory; label: string }> = [
+  { key: 'worldbox_bodega', label: 'En Worldbox (Bodega)' },
+  { key: 'en_transito', label: 'En Tránsito a CR' },
+  { key: 'bodega_cr', label: 'En Bodega CR' },
+  { key: 'entregado', label: 'Entregados en CR' },
+  { key: 'no_recibido', label: 'Aún no recibidos' },
+];
+
 export default function BulkTrackingPanel({
   onInspectTracking,
 }: {
@@ -80,6 +106,26 @@ export default function BulkTrackingPanel({
   const [statusFilter, setStatusFilter] = useState<'all' | BulkStatusCategory | 'cr_all'>('all');
   const [searchFilter, setSearchFilter] = useState('');
   const [copiedFiltered, setCopiedFiltered] = useState(false);
+
+  // Modal de exportación personalizada a Excel (.xlsx)
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportStatuses, setExportStatuses] = useState<Record<BulkStatusCategory, boolean>>({
+    worldbox_bodega: true,
+    en_transito: true,
+    bodega_cr: true,
+    entregado: true,
+    no_recibido: true,
+  });
+  const [exportCols, setExportCols] = useState<Record<BulkTrackingExportColumn['key'], boolean>>({
+    tracking: true,
+    status: true,
+    client: true,
+    company: true,
+    origin: true,
+    weight: true,
+    manifest: true,
+    description: true,
+  });
 
   const parsedTrackings = useMemo(() => parseTrackingList(rawInput), [rawInput]);
 
@@ -169,41 +215,65 @@ export default function BulkTrackingPanel({
     }
   };
 
-  const handleExportCsv = () => {
-    if (filteredResults.length === 0) return;
-    const headers = [
-      'Tracking Consultado',
-      'Estado',
-      'Cliente / Consignatario',
-      'Empresa',
-      'Bodega / Origen',
-      'Peso',
-      'Manifiesto / AWB',
-      'Descripción',
-    ];
-    const escapeCell = (val?: string) => `"${String(val || '').replace(/"/g, '""')}"`;
-    const rows = filteredResults.map(r =>
-      [
-        r.input,
-        r.statusLabel,
-        r.clientName || '',
-        r.company || '',
-        r.originWarehouse || '',
-        r.weight || '',
-        r.manifestAwb || r.manifestCode || '',
-        r.description || '',
-      ]
-        .map(escapeCell)
-        .join(',')
-    );
-    const csv = '\uFEFF' + [headers.map(escapeCell).join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `consulta-masiva-trackings-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const openExportModal = () => {
+    // Preseleccionar los estados según el filtro activo actual (el usuario puede ajustarlo libremente)
+    if (statusFilter === 'all') {
+      setExportStatuses({
+        worldbox_bodega: true,
+        en_transito: true,
+        bodega_cr: true,
+        entregado: true,
+        no_recibido: true,
+      });
+    } else if (statusFilter === 'cr_all') {
+      setExportStatuses({
+        worldbox_bodega: false,
+        en_transito: false,
+        bodega_cr: true,
+        entregado: true,
+        no_recibido: false,
+      });
+    } else {
+      setExportStatuses({
+        worldbox_bodega: statusFilter === 'worldbox_bodega',
+        en_transito: statusFilter === 'en_transito',
+        bodega_cr: statusFilter === 'bodega_cr',
+        entregado: statusFilter === 'entregado',
+        no_recibido: statusFilter === 'no_recibido',
+      });
+    }
+    setExportModalOpen(true);
+  };
+
+  const rowsToExport = useMemo(
+    () => results.filter(r => exportStatuses[r.statusCategory]),
+    [results, exportStatuses]
+  );
+
+  const selectedExportColumns = useMemo(
+    () => ALL_EXPORT_COLUMNS.filter(c => exportCols[c.key]),
+    [exportCols]
+  );
+
+  const handleConfirmExcelExport = () => {
+    if (rowsToExport.length === 0 || selectedExportColumns.length === 0) return;
+    const exportRows: BulkTrackingExportRow[] = rowsToExport.map(r => ({
+      tracking: r.input,
+      status: r.statusLabel,
+      client: r.clientName || '',
+      company: r.company || '',
+      origin: r.originWarehouse || '',
+      weight: r.weight || '',
+      manifest: r.manifestAwb || r.manifestCode || '',
+      description: r.description || '',
+    }));
+    const activeLabels = STATUS_EXPORT_OPTIONS.filter(opt => exportStatuses[opt.key]).map(opt => opt.label);
+    const subtitle =
+      activeLabels.length === STATUS_EXPORT_OPTIONS.length
+        ? 'Todos los estados'
+        : activeLabels.join(', ');
+    generateBulkTrackingXlsx(exportRows, selectedExportColumns, subtitle);
+    setExportModalOpen(false);
   };
 
   const renderBadge = (cat: BulkStatusCategory, label: string) => {
@@ -466,12 +536,12 @@ export default function BulkTrackingPanel({
 
               <button
                 type="button"
-                onClick={handleExportCsv}
-                disabled={filteredResults.length === 0}
-                className="h-9 px-3 rounded-lg bg-[#0B2737] hover:bg-brand-blue text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                onClick={openExportModal}
+                disabled={results.length === 0}
+                className="h-9 px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Download size={13} />
-                <span>Exportar CSV</span>
+                <FileSpreadsheet size={14} />
+                <span>Exportar Excel</span>
               </button>
             </div>
           </div>
@@ -527,6 +597,193 @@ export default function BulkTrackingPanel({
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal elegir qué exportar a Excel (.xlsx) */}
+      {exportModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setExportModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#0B2737] text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <FileSpreadsheet size={18} className="text-emerald-400" />
+                <div>
+                  <h3 className="text-sm font-bold">Exportar a Excel (.xlsx)</h3>
+                  <p className="text-[11px] text-slate-300">
+                    Elige los estados y columnas que deseas incluir en tu archivo.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExportModalOpen(false)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-5 max-h-[75dvh] overflow-y-auto">
+              {/* Selección de estados */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    1. Estados a incluir
+                  </p>
+                  <div className="flex items-center gap-2 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExportStatuses({
+                          worldbox_bodega: true,
+                          en_transito: true,
+                          bodega_cr: true,
+                          entregado: true,
+                          no_recibido: true,
+                        })
+                      }
+                      className="text-brand-blue hover:underline cursor-pointer"
+                    >
+                      Todos
+                    </button>
+                    <span className="text-slate-300">·</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExportStatuses({
+                          worldbox_bodega: false,
+                          en_transito: false,
+                          bodega_cr: false,
+                          entregado: false,
+                          no_recibido: false,
+                        })
+                      }
+                      className="text-slate-500 hover:underline cursor-pointer"
+                    >
+                      Ninguno
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {STATUS_EXPORT_OPTIONS.map(opt => {
+                    const count = summary ? summary[opt.key] : 0;
+                    const checked = exportStatuses[opt.key];
+                    return (
+                      <label
+                        key={opt.key}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-emerald-50/70 border-emerald-200 text-slate-900 font-semibold'
+                            : 'bg-slate-50/70 border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={e =>
+                              setExportStatuses(prev => ({ ...prev, [opt.key]: e.target.checked }))
+                            }
+                            className="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-500"
+                          />
+                          <span>{opt.label}</span>
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold tabular-nums text-slate-700">
+                          {count}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Selección de columnas */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    2. Columnas del Excel
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExportCols({
+                        tracking: true,
+                        status: true,
+                        client: true,
+                        company: true,
+                        origin: true,
+                        weight: true,
+                        manifest: true,
+                        description: true,
+                      })
+                    }
+                    className="text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                  >
+                    Marcar todas
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {ALL_EXPORT_COLUMNS.map(col => {
+                    const checked = exportCols[col.key];
+                    return (
+                      <label
+                        key={col.key}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-slate-900/5 border-slate-300 text-slate-900 font-semibold'
+                            : 'bg-white border-slate-200 text-slate-500'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={e =>
+                            setExportCols(prev => ({ ...prev, [col.key]: e.target.checked }))
+                          }
+                          className="w-4 h-4 rounded border-slate-300 text-[#0B2737] focus:ring-[#0B2737]"
+                        />
+                        <span>{col.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+              <p className="text-xs text-slate-600">
+                Se exportarán{' '}
+                <strong className="text-slate-900 tabular-nums">{rowsToExport.length}</strong>{' '}
+                {rowsToExport.length === 1 ? 'tracking' : 'trackings'}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExportModalOpen(false)}
+                  className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={rowsToExport.length === 0 || selectedExportColumns.length === 0}
+                  onClick={handleConfirmExcelExport}
+                  className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <Download size={13} />
+                  <span>Descargar .xlsx</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

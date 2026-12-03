@@ -687,3 +687,166 @@ export function generateInventoryReportXlsx(items: InventoryExportRow[]): void {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+export type BulkTrackingExportColumn = {
+  key: 'tracking' | 'status' | 'client' | 'company' | 'origin' | 'weight' | 'manifest' | 'description';
+  label: string;
+  width: number;
+};
+
+export type BulkTrackingExportRow = {
+  tracking: string;
+  status: string;
+  client: string;
+  company: string;
+  origin: string;
+  weight: string;
+  manifest: string;
+  description: string;
+};
+
+export function generateBulkTrackingXlsx(
+  rows: BulkTrackingExportRow[],
+  columns: BulkTrackingExportColumn[],
+  subtitle?: string
+): void {
+  if (rows.length === 0 || columns.length === 0) return;
+  const encoder = new TextEncoder();
+  const nowCR = new Date().toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica' });
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Consulta Masiva" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+  const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="3">
+    <font><name val="Calibri"/><sz val="10"/><color rgb="FF0F172A"/></font>
+    <font><b/><name val="Calibri"/><sz val="10"/><color rgb="FFFFFFFF"/></font>
+    <font><b/><name val="Calibri"/><sz val="14"/><color rgb="FF0B2737"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0B2737"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/></border>
+    <border>
+      <left style="thin"><color rgb="FFE2E8F0"/></left>
+      <right style="thin"><color rgb="FFE2E8F0"/></right>
+      <top style="thin"><color rgb="FFE2E8F0"/></top>
+      <bottom style="thin"><color rgb="FFE2E8F0"/></bottom>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="3">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1">
+      <alignment vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1">
+      <alignment horizontal="center" vertical="center"/>
+    </xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1">
+      <alignment vertical="center"/>
+    </xf>
+  </cellXfs>
+</styleSheet>`;
+
+  const rowsXml: string[] = [];
+  rowsXml.push(
+    `<row r="1" ht="26" customHeight="1"><c r="A1" t="inlineStr" s="2"><is><t>${escapeXml(
+      'JRS CARGO S.A. — Consulta Masiva de Trackings'
+    )}</t></is></c></row>`
+  );
+  rowsXml.push(
+    `<row r="2" ht="18" customHeight="1"><c r="A2" t="inlineStr" s="0"><is><t>${escapeXml(
+      `Fecha: ${nowCR} · Total exportados: ${rows.length}${subtitle ? ` · ${subtitle}` : ''}`
+    )}</t></is></c></row>`
+  );
+
+  const headerRowIdx = 4;
+  const headerCells = ['#', ...columns.map(c => c.label)]
+    .map(
+      (h, i) =>
+        `<c r="${getColLetter(i + 1)}${headerRowIdx}" t="inlineStr" s="1"><is><t>${escapeXml(h)}</t></is></c>`
+    )
+    .join('');
+  rowsXml.push(`<row r="${headerRowIdx}" ht="24" customHeight="1">${headerCells}</row>`);
+
+  let rowIdx = 5;
+  rows.forEach((row, idx) => {
+    const cells = [
+      `<c r="A${rowIdx}" t="inlineStr" s="0"><is><t>${idx + 1}</t></is></c>`,
+      ...columns.map((col, colIdx) => {
+        const val = row[col.key] || '';
+        return `<c r="${getColLetter(colIdx + 2)}${rowIdx}" t="inlineStr" s="0"><is><t>${escapeXml(val)}</t></is></c>`;
+      }),
+    ].join('');
+    rowsXml.push(`<row r="${rowIdx}" ht="20" customHeight="1">${cells}</row>`);
+    rowIdx++;
+  });
+
+  const colsXml = [
+    `<col min="1" max="1" width="6" customWidth="1"/>`,
+    ...columns.map((col, i) => `<col min="${i + 2}" max="${i + 2}" width="${col.width}" customWidth="1"/>`),
+  ].join('\n    ');
+
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    ${colsXml}
+  </cols>
+  <sheetData>
+    ${rowsXml.join('\n    ')}
+  </sheetData>
+</worksheet>`;
+
+  const zipBytes = createZip([
+    { name: '[Content_Types].xml', data: encoder.encode(contentTypesXml) },
+    { name: '_rels/.rels', data: encoder.encode(relsXml) },
+    { name: 'xl/workbook.xml', data: encoder.encode(workbookXml) },
+    { name: 'xl/_rels/workbook.xml.rels', data: encoder.encode(workbookRelsXml) },
+    { name: 'xl/styles.xml', data: encoder.encode(stylesXml) },
+    { name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheetXml) },
+  ]);
+
+  const blob = new Blob([zipBytes.buffer as ArrayBuffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+
+  const filename = `consulta-masiva-trackings-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
