@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { LogOut, Settings, Menu, X, ChevronDown, ChevronRight, Briefcase, Calculator, Building2, Home, ShieldCheck, Package, Users, Bell, FileSpreadsheet, MapPin, Ship } from 'lucide-react';
+import { LogOut, Settings, Menu, X, ChevronDown, ChevronRight, Briefcase, Calculator, Building2, Home, ShieldCheck, Package, Users, Bell, FileSpreadsheet, MapPin, Ship, Link2 } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { ModalProvider } from '../components/ModalProvider';
@@ -92,6 +92,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     reportes: false,
     clientes: false,
     ajustes: false,
+    enlaces: false,
     perfil: false
   });
 
@@ -109,6 +110,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         reportes: false,
         clientes: false,
         ajustes: false,
+        enlaces: false,
         perfil: false
       });
     }
@@ -733,6 +735,47 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <path d="M7 17L17 7M17 7H7M17 7V17"/>
                 </svg>
               </a>
+
+              <button
+                type="button"
+                onClick={() => toggleSection('enlaces')}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
+                  openSections.enlaces ? 'text-slate-200 bg-white/[0.03]' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Link2 size={16} className={openSections.enlaces ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+                  <span>Enlaces de uso</span>
+                </div>
+                {openSections.enlaces ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+              </button>
+
+              <div className={`overflow-hidden transition-all duration-200 ${openSections.enlaces ? 'max-h-56 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
+                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+                  {[
+                    { href: 'https://tracking.magaya.com/#livetrack', label: 'Magaya' },
+                    { href: 'https://worldboxcr.com/jrscargo/dashboard', label: 'worldboxcr' },
+                    { href: 'https://www.jrscargocr.com/portal/login', label: 'Portal' },
+                    { href: 'https://www.track-trace.com/aircargo', label: 'Manifiesto tracking' },
+                  ].map(item => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] transition-all"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <span className="w-1 h-1 rounded-full bg-slate-500 shrink-0" />
+                        <span>{item.label}</span>
+                      </span>
+                      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-40 shrink-0">
+                        <path d="M7 17L17 7M17 7H7M17 7V17"/>
+                      </svg>
+                    </a>
+                  ))}
+                </div>
+              </div>
             </>
           )}
 
