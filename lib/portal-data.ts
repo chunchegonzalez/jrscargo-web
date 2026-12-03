@@ -8,6 +8,8 @@ import {
   PORTAL_PREALERTS_ROW_ID,
   PortalAccountsState,
   PortalClientSession,
+  PortalNotificationLog,
+  PortalNotificationLogPackage,
   PortalOpsState,
   PortalPrealert,
 } from './portal-auth';
@@ -928,6 +930,10 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
               container.notifiedStages && typeof container.notifiedStages === 'object'
                 ? (container.notifiedStages as Record<string, string[]>)
                 : {},
+            notificationsPaused: Boolean(container.notificationsPaused),
+            notificationLogs: Array.isArray(container.notificationLogs)
+              ? (container.notificationLogs as PortalNotificationLog[])
+              : [],
           };
         }
       }
@@ -935,7 +941,15 @@ export async function loadPortalOpsState(): Promise<PortalOpsState> {
   } catch (err) {
     console.error('Error loading portal ops state:', err);
   }
-  return { retentions: [], manifests: [], claims: {}, serviceOverrides: {}, notifiedStages: {} };
+  return {
+    retentions: [],
+    manifests: [],
+    claims: {},
+    serviceOverrides: {},
+    notifiedStages: {},
+    notificationsPaused: false,
+    notificationLogs: [],
+  };
 }
 
 export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
@@ -957,6 +971,8 @@ export async function savePortalOpsState(state: PortalOpsState): Promise<void> {
         claims: state.claims || {},
         serviceOverrides: state.serviceOverrides || {},
         notifiedStages: state.notifiedStages || {},
+        notificationsPaused: Boolean(state.notificationsPaused),
+        notificationLogs: (state.notificationLogs || []).slice(0, 250),
       },
     ],
   };
@@ -1188,7 +1204,8 @@ export async function getAllPortalPackagesForAdmin(): Promise<{
 export async function sendStageNotificationEmail(opts: {
   to: string;
   clientName: string;
-  trackingNumber: string;
+  trackingNumber?: string;
+  packages?: PortalNotificationLogPackage[];
   stage: 'en_transito' | 'disponible';
   description?: string;
   weight?: string;
@@ -1204,20 +1221,59 @@ export async function sendStageNotificationEmail(opts: {
     return;
   }
 
+  const pkgList: PortalNotificationLogPackage[] =
+    opts.packages && opts.packages.length > 0
+      ? opts.packages
+      : opts.trackingNumber
+      ? [{ trackingNumber: opts.trackingNumber, description: opts.description, weight: opts.weight }]
+      : [];
+
+  if (pkgList.length === 0) return;
+
+  const isMulti = pkgList.length > 1;
   const firstName = (opts.clientName || 'Cliente').trim().split(' ')[0] || 'Cliente';
   const isReadyCr = opts.stage === 'disponible';
   const subjectPrefix = opts.isTest ? '[PRUEBA] ' : '';
   const subjectStage = isReadyCr
-    ? 'Tu paquete está Listo para retirar en CR'
-    : 'Tu paquete está En Tránsito hacia Costa Rica';
+    ? isMulti
+      ? `Tus ${pkgList.length} paquetes están Listos para retirar en CR`
+      : `Tu paquete está Listo para retirar en CR (${pkgList[0].trackingNumber})`
+    : isMulti
+    ? `Tus ${pkgList.length} paquetes están En Tránsito hacia Costa Rica`
+    : `Tu paquete está En Tránsito hacia Costa Rica (${pkgList[0].trackingNumber})`;
   const headline = isReadyCr
-    ? '¡Tu paquete está listo para retirar en Costa Rica!'
+    ? isMulti
+      ? `¡Tus ${pkgList.length} paquetes están listos para retirar en Costa Rica!`
+      : '¡Tu paquete está listo para retirar en Costa Rica!'
+    : isMulti
+    ? `Tus ${pkgList.length} paquetes van en camino a Costa Rica`
     : 'Tu paquete va en camino a Costa Rica';
   const bodyCopy = isReadyCr
-    ? 'Te confirmamos que tu paquete fue recibido en nuestra Bodega Central en Costa Rica y ya se encuentra listo para coordinación de retiro o entrega.'
+    ? isMulti
+      ? `Te confirmamos que tus ${pkgList.length} paquetes fueron recibidos en nuestra Bodega Central en Costa Rica y ya se encuentran listos para coordinación de retiro o entrega.`
+      : 'Te confirmamos que tu paquete fue recibido en nuestra Bodega Central en Costa Rica y ya se encuentra listo para coordinación de retiro o entrega.'
+    : isMulti
+    ? `Te informamos que tus ${pkgList.length} paquetes salieron juntos de nuestra bodega de origen y ya se encuentran en tránsito hacia Costa Rica.`
     : 'Te informamos que tu paquete salió de nuestra bodega de origen y ya se encuentra en tránsito hacia Costa Rica.';
   const badgeColor = isReadyCr ? '#059669' : '#D97706';
   const badgeText = isReadyCr ? 'LISTO PARA RETIRAR EN CR' : 'EN TRÁNSITO';
+
+  const packagesHtml = pkgList
+    .map(
+      (p, idx) => `
+      <div style="padding:12px 14px;border-radius:10px;background-color:#f8fafc;border:1px solid #e2e8f0;${idx < pkgList.length - 1 ? 'margin-bottom:10px;' : ''}">
+        <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Número de Tracking${isMulti ? ` #${idx + 1}` : ''}</p>
+        <p style="margin:0 0 6px;font-size:15px;font-weight:800;font-family:monospace;color:#0B2737;word-break:break-all;">${p.trackingNumber}</p>
+        ${p.description ? `<p style="margin:0 0 3px;font-size:13px;color:#334155;"><strong>Contenido:</strong> ${p.description}</p>` : ''}
+        ${p.weight ? `<p style="margin:0;font-size:13px;color:#334155;"><strong>Peso:</strong> ${p.weight}</p>` : ''}
+      </div>`
+    )
+    .join('');
+
+  const ctaUrl = isMulti
+    ? 'https://www.jrscargocr.com/portal/paquetes'
+    : `https://www.jrscargocr.com/portal/rastreo?number=${encodeURIComponent(pkgList[0].trackingNumber)}`;
+  const ctaLabel = isMulti ? 'Ver mis paquetes en el Portal &rarr;' : 'Ver seguimiento en mi Portal &rarr;';
 
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
@@ -1235,15 +1291,10 @@ export async function sendStageNotificationEmail(opts: {
       <h1 style="margin:0 0 14px;text-align:center;font-size:21px;font-weight:800;color:#0B2737;">${headline}</h1>
       <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
       <p style="margin:0 0 18px;font-size:14px;color:#334155;line-height:1.6;">${bodyCopy}</p>
-      <div style="padding:14px 16px;border-radius:10px;background-color:#f8fafc;border:1px solid #e2e8f0;margin-bottom:20px;">
-        <p style="margin:0 0 4px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Número de Tracking</p>
-        <p style="margin:0 0 8px;font-size:16px;font-weight:800;font-family:monospace;color:#0B2737;">${opts.trackingNumber}</p>
-        ${opts.description ? `<p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Contenido:</strong> ${opts.description}</p>` : ''}
-        ${opts.weight ? `<p style="margin:0;font-size:13px;color:#334155;"><strong>Peso:</strong> ${opts.weight}</p>` : ''}
-      </div>
+      <div style="margin-bottom:20px;">${packagesHtml}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         <tr><td align="center">
-          <a href="https://www.jrscargocr.com/portal/rastreo?number=${encodeURIComponent(opts.trackingNumber)}" target="_blank" style="display:inline-block;padding:12px 26px;background-color:#0B2737;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:8px;">Ver seguimiento en mi Portal &rarr;</a>
+          <a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:12px 26px;background-color:#0B2737;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:8px;">${ctaLabel}</a>
         </td></tr>
       </table>
     </td></tr>
@@ -1256,6 +1307,10 @@ export async function sendStageNotificationEmail(opts: {
   </table>
 </body></html>`;
 
+  const plainTrackings = pkgList
+    .map(p => `- ${p.trackingNumber}${p.description ? ` (${p.description})` : ''}${p.weight ? ` · ${p.weight}` : ''}`)
+    .join('\n');
+
   const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 465,
@@ -1266,8 +1321,8 @@ export async function sendStageNotificationEmail(opts: {
   await transporter.sendMail({
     from: `"JRS Cargo" <${smtpUser}>`,
     to: opts.to,
-    subject: `${subjectPrefix}${subjectStage} (${opts.trackingNumber}) - JRS Cargo`,
-    text: `Hola, ${firstName}:\n\n${bodyCopy}\n\nTracking: ${opts.trackingNumber}\nVer seguimiento: https://www.jrscargocr.com/portal/rastreo?number=${encodeURIComponent(opts.trackingNumber)}\n\nJRS CARGO S.A.`,
+    subject: `${subjectPrefix}${subjectStage} - JRS Cargo`,
+    text: `Hola, ${firstName}:\n\n${bodyCopy}\n\nPaquetes:\n${plainTrackings}\n\nVer en el portal: ${ctaUrl}\n\nJRS CARGO S.A.`,
     html,
   });
 }
@@ -1288,6 +1343,8 @@ export async function notifyPackageStageIfSubscribed(opts: {
     loadPortalAccountsState(),
     loadPortalOpsState(),
   ]);
+
+  if (opsState.notificationsPaused) return;
 
   const notifiedStages = { ...(opsState.notifiedStages || {}) };
   const already = Array.isArray(notifiedStages[trkUpper]) ? notifiedStages[trkUpper] : [];
@@ -1324,18 +1381,52 @@ export async function notifyPackageStageIfSubscribed(opts: {
   // Marcar antes de enviar para evitar duplicados concurrentes
   notifiedStages[trkUpper] = [...already, opts.stage];
   opsState.notifiedStages = notifiedStages;
-  await savePortalOpsState(opsState);
+  const logs: PortalNotificationLog[] = Array.isArray(opsState.notificationLogs)
+    ? [...opsState.notificationLogs]
+    : [];
 
   for (const acct of matchedAccounts) {
-    await sendStageNotificationEmail({
-      to: acct.email,
-      clientName: acct.name,
+    const pkgEntry: PortalNotificationLogPackage = {
       trackingNumber: trk,
-      stage: opts.stage,
       description: opts.description,
       weight: opts.weight,
-    }).catch(err => console.error('Notification email error:', err));
+    };
+    try {
+      await sendStageNotificationEmail({
+        to: acct.email,
+        clientName: acct.name,
+        packages: [pkgEntry],
+        stage: opts.stage,
+        throwIfUnconfigured: true,
+      });
+      logs.unshift({
+        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAtIso: new Date().toISOString(),
+        to: acct.email,
+        clientName: acct.name,
+        stage: opts.stage,
+        packages: [pkgEntry],
+        status: 'sent',
+        trigger: 'auto',
+      });
+    } catch (err) {
+      console.error('Notification email error:', err);
+      logs.unshift({
+        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAtIso: new Date().toISOString(),
+        to: acct.email,
+        clientName: acct.name,
+        stage: opts.stage,
+        packages: [pkgEntry],
+        status: 'error',
+        errorMessage: err instanceof Error ? err.message : 'Error al enviar correo',
+        trigger: 'auto',
+      });
+    }
   }
+
+  opsState.notificationLogs = logs.slice(0, 250);
+  await savePortalOpsState(opsState);
 }
 
 async function checkAndNotifyRecentInTransit(
@@ -1343,6 +1434,8 @@ async function checkAndNotifyRecentInTransit(
   opsState: PortalOpsState,
   session: PortalClientSession
 ): Promise<void> {
+  if (opsState.notificationsPaused) return;
+
   const emailLower = (session.email || '').trim().toLowerCase();
   if (!emailLower) return;
 
@@ -1359,20 +1452,69 @@ async function checkAndNotifyRecentInTransit(
   const acct = accountsState.accounts?.[emailLower];
   if (!acct?.email || acct.notifications?.enabled === false || acct.notifications?.onInTransit === false) return;
 
-  for (const pkg of pendingToNotify.slice(0, 3)) {
-    const trkUp = pkg.trackingNumber.toUpperCase();
-    const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
-    notifiedStages[trkUp] = [...sent, 'en_transito'];
-    opsState.notifiedStages = notifiedStages;
-    await savePortalOpsState(opsState);
+  // Agrupar paquetes del mismo manifiesto/AWB en un solo correo (sin mencionar el número de manifiesto)
+  const groupedByManifest = new Map<string, PortalPackageItem[]>();
+  for (const pkg of pendingToNotify) {
+    const manifestKey = (pkg.manifestAwb || pkg.manifestCode || '').trim().toUpperCase();
+    const groupKey = manifestKey ? `MANIFEST:${manifestKey}` : `SINGLE:${pkg.trackingNumber.toUpperCase()}`;
+    const existingGroup = groupedByManifest.get(groupKey) || [];
+    existingGroup.push(pkg);
+    groupedByManifest.set(groupKey, existingGroup);
+  }
 
-    await sendStageNotificationEmail({
-      to: acct.email,
-      clientName: acct.name,
+  const logs: PortalNotificationLog[] = Array.isArray(opsState.notificationLogs)
+    ? [...opsState.notificationLogs]
+    : [];
+
+  for (const [, groupPkgs] of Array.from(groupedByManifest.entries()).slice(0, 3)) {
+    const pkgEntries: PortalNotificationLogPackage[] = groupPkgs.map(pkg => ({
       trackingNumber: pkg.trackingNumber,
-      stage: 'en_transito',
       description: pkg.description,
       weight: pkg.weight ? `${pkg.weight} ${pkg.weightUnit || 'lbs'}`.trim() : undefined,
-    }).catch(() => {});
+    }));
+
+    for (const pkg of groupPkgs) {
+      const trkUp = pkg.trackingNumber.toUpperCase();
+      const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+      if (!sent.includes('en_transito')) {
+        notifiedStages[trkUp] = [...sent, 'en_transito'];
+      }
+    }
+    opsState.notifiedStages = notifiedStages;
+
+    try {
+      await sendStageNotificationEmail({
+        to: acct.email,
+        clientName: acct.name,
+        packages: pkgEntries,
+        stage: 'en_transito',
+        throwIfUnconfigured: true,
+      });
+      logs.unshift({
+        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAtIso: new Date().toISOString(),
+        to: acct.email,
+        clientName: acct.name,
+        stage: 'en_transito',
+        packages: pkgEntries,
+        status: 'sent',
+        trigger: 'auto',
+      });
+    } catch (err) {
+      logs.unshift({
+        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        sentAtIso: new Date().toISOString(),
+        to: acct.email,
+        clientName: acct.name,
+        stage: 'en_transito',
+        packages: pkgEntries,
+        status: 'error',
+        errorMessage: err instanceof Error ? err.message : 'Error al enviar correo',
+        trigger: 'auto',
+      });
+    }
   }
+
+  opsState.notificationLogs = logs.slice(0, 250);
+  await savePortalOpsState(opsState);
 }

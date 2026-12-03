@@ -4,6 +4,8 @@ import {
   isPortalAdminSession,
   PortalClientSession,
   PortalManifest,
+  PortalNotificationLog,
+  PortalNotificationLogPackage,
   PortalPackageClaim,
   PortalRetention,
 } from '@/lib/portal-auth';
@@ -19,6 +21,7 @@ import {
   savePortalAccountsState,
   savePortalOpsState,
   savePortalPrealerts,
+  sendStageNotificationEmail,
 } from '@/lib/portal-data';
 import { getClients } from '@/lib/supabase';
 
@@ -233,6 +236,80 @@ export async function GET(request: Request) {
       })
       .sort((a, b) => b.packageCount - a.packageCount || a.name.localeCompare(b.name, 'es'));
 
+    // Agrupar paquetes pendientes de notificar por cliente + manifiesto (en_transito) o por cliente (disponible)
+    const notifiedStages = ops.notifiedStages || {};
+    const pendingGroupsMap = new Map<
+      string,
+      {
+        id: string;
+        to: string;
+        clientName: string;
+        stage: 'en_transito' | 'disponible';
+        packages: PortalNotificationLogPackage[];
+      }
+    >();
+
+    for (const c of clients) {
+      const email = c.email;
+      if (!email || !email.includes('@') || email.includes('pendiente@')) continue;
+      const acct = accountsMap[email];
+      if (acct?.notifications?.enabled === false) continue;
+
+      const fullClientPkgs = allKnownPackages.filter(p => {
+        const trkUp = p.trackingNumber.toUpperCase();
+        const cl = ops.claims?.[trkUp];
+        if (cl) {
+          return (c.id && cl.clientId === c.id) || cl.clientEmail.toLowerCase() === email;
+        }
+        const pseudo: PortalClientSession = {
+          clientId: c.id,
+          email,
+          name: c.name,
+          lockerCode: acct?.lockerCode || '',
+        };
+        return matchesClientOwner(pseudo, p.clientName, p.clientCode);
+      });
+
+      for (const p of fullClientPkgs) {
+        if (p.statusKey !== 'en_transito' && p.statusKey !== 'disponible') continue;
+        if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
+        if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
+
+        const trkUp = p.trackingNumber.toUpperCase();
+        const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+        if (sent.includes(p.statusKey)) continue;
+
+        const manifestKey =
+          p.statusKey === 'en_transito'
+            ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
+            : 'BODEGA_CR';
+        const groupId = `${email}::${p.statusKey}::${manifestKey}`;
+        const existing = pendingGroupsMap.get(groupId);
+        const pkgEntry: PortalNotificationLogPackage = {
+          trackingNumber: p.trackingNumber,
+          description: p.description,
+          weight: p.weight ? `${p.weight} ${p.weightUnit || 'lbs'}`.trim() : undefined,
+        };
+        if (existing) {
+          if (!existing.packages.some(x => x.trackingNumber.toUpperCase() === trkUp)) {
+            existing.packages.push(pkgEntry);
+          }
+        } else {
+          pendingGroupsMap.set(groupId, {
+            id: groupId,
+            to: email,
+            clientName: c.name,
+            stage: p.statusKey,
+            packages: [pkgEntry],
+          });
+        }
+      }
+    }
+
+    const pendingNotificationGroups = Array.from(pendingGroupsMap.values()).sort(
+      (a, b) => b.packages.length - a.packages.length || a.clientName.localeCompare(b.clientName, 'es')
+    );
+
     return NextResponse.json({
       success: true,
       packages,
@@ -243,6 +320,9 @@ export async function GET(request: Request) {
       claims: claimsList,
       retentions: ops.retentions || [],
       manifests: ops.manifests || [],
+      notificationsPaused: Boolean(ops.notificationsPaused),
+      notificationLogs: ops.notificationLogs || [],
+      pendingNotificationGroups,
       apiWarning,
     });
   } catch (err) {
@@ -342,6 +422,138 @@ export async function POST(request: Request) {
     }
 
     const ops = await loadPortalOpsState();
+
+    if (action === 'toggle_notifications_paused') {
+      ops.notificationsPaused = Boolean(body.paused);
+      await savePortalOpsState(ops);
+      return NextResponse.json({
+        success: true,
+        notificationsPaused: ops.notificationsPaused,
+        message: ops.notificationsPaused
+          ? 'Envío automático de correos detenido.'
+          : 'Envío automático de correos reactivado.',
+      });
+    }
+
+    if (action === 'send_notification_group') {
+      const to = String(body.to || '').trim().toLowerCase();
+      const clientName = String(body.clientName || 'Cliente').trim();
+      const stage: 'en_transito' | 'disponible' =
+        body.stage === 'disponible' ? 'disponible' : 'en_transito';
+      const rawPkgs = Array.isArray(body.packages) ? body.packages : [];
+      const packagesList: PortalNotificationLogPackage[] = rawPkgs
+        .map((p: Record<string, unknown>) => ({
+          trackingNumber: String(p.trackingNumber || '').trim(),
+          description: p.description ? String(p.description).trim() : undefined,
+          weight: p.weight ? String(p.weight).trim() : undefined,
+        }))
+        .filter((p: PortalNotificationLogPackage) => Boolean(p.trackingNumber));
+
+      if (!to || !to.includes('@')) {
+        return NextResponse.json({ success: false, error: 'Correo de destino inválido.' }, { status: 400 });
+      }
+      if (packagesList.length === 0) {
+        return NextResponse.json({ success: false, error: 'Debe incluir al menos un paquete.' }, { status: 400 });
+      }
+
+      const logs: PortalNotificationLog[] = Array.isArray(ops.notificationLogs)
+        ? [...ops.notificationLogs]
+        : [];
+      const notifiedStages = { ...(ops.notifiedStages || {}) };
+
+      try {
+        await sendStageNotificationEmail({
+          to,
+          clientName,
+          packages: packagesList,
+          stage,
+          throwIfUnconfigured: true,
+        });
+
+        for (const pkg of packagesList) {
+          const trkUp = pkg.trackingNumber.toUpperCase();
+          const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+          if (!sent.includes(stage)) notifiedStages[trkUp] = [...sent, stage];
+        }
+        ops.notifiedStages = notifiedStages;
+
+        const logEntry: PortalNotificationLog = {
+          id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          sentAtIso: new Date().toISOString(),
+          to,
+          clientName,
+          stage,
+          packages: packagesList,
+          status: 'sent',
+          trigger: 'admin',
+        };
+        ops.notificationLogs = [logEntry, ...logs].slice(0, 250);
+        await savePortalOpsState(ops);
+
+        return NextResponse.json({
+          success: true,
+          log: logEntry,
+          message: `Correo enviado a ${to} con ${packagesList.length} ${packagesList.length === 1 ? 'paquete' : 'paquetes'}.`,
+        });
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'No se pudo enviar el correo.';
+        const errLog: PortalNotificationLog = {
+          id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          sentAtIso: new Date().toISOString(),
+          to,
+          clientName,
+          stage,
+          packages: packagesList,
+          status: 'error',
+          errorMessage: errMsg,
+          trigger: 'admin',
+        };
+        ops.notificationLogs = [errLog, ...logs].slice(0, 250);
+        await savePortalOpsState(ops);
+        return NextResponse.json({ success: false, error: errMsg, log: errLog }, { status: 500 });
+      }
+    }
+
+    if (action === 'resend_notification_log') {
+      const logId = String(body.logId || '').trim();
+      const logs: PortalNotificationLog[] = Array.isArray(ops.notificationLogs)
+        ? [...ops.notificationLogs]
+        : [];
+      const original = logs.find(l => l.id === logId);
+      if (!original) {
+        return NextResponse.json({ success: false, error: 'Registro de correo no encontrado.' }, { status: 404 });
+      }
+
+      try {
+        await sendStageNotificationEmail({
+          to: original.to,
+          clientName: original.clientName,
+          packages: original.packages,
+          stage: original.stage,
+          throwIfUnconfigured: true,
+        });
+        const newLog: PortalNotificationLog = {
+          id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          sentAtIso: new Date().toISOString(),
+          to: original.to,
+          clientName: original.clientName,
+          stage: original.stage,
+          packages: original.packages,
+          status: 'sent',
+          trigger: 'admin',
+        };
+        ops.notificationLogs = [newLog, ...logs].slice(0, 250);
+        await savePortalOpsState(ops);
+        return NextResponse.json({
+          success: true,
+          log: newLog,
+          message: `Correo reenviado correctamente a ${original.to}.`,
+        });
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'Error al reenviar el correo.';
+        return NextResponse.json({ success: false, error: errMsg }, { status: 500 });
+      }
+    }
 
     if (action === 'set_package_service') {
       const trackingNumber = String(body.trackingNumber || '').trim().toUpperCase();

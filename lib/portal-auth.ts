@@ -95,12 +95,32 @@ export interface PortalPackageClaim {
   images?: Array<{ id?: number | string; url: string }>;
 }
 
+export interface PortalNotificationLogPackage {
+  trackingNumber: string;
+  description?: string;
+  weight?: string;
+}
+
+export interface PortalNotificationLog {
+  id: string;
+  sentAtIso: string;
+  to: string;
+  clientName: string;
+  stage: 'en_transito' | 'disponible';
+  packages: PortalNotificationLogPackage[];
+  status: 'sent' | 'error';
+  errorMessage?: string;
+  trigger: 'auto' | 'admin' | 'test';
+}
+
 export interface PortalOpsState {
   retentions: PortalRetention[];
   manifests: PortalManifest[];
   claims?: Record<string, PortalPackageClaim>; // keyed by uppercase trackingNumber
   serviceOverrides?: Record<string, 'Aéreo' | 'Marítimo'>; // assigned manually by portal admin
   notifiedStages?: Record<string, string[]>; // keyed by uppercase trackingNumber -> notified stage keys
+  notificationsPaused?: boolean; // global kill-switch controlled by admin
+  notificationLogs?: PortalNotificationLog[]; // audit trail of sent notification emails
 }
 
 export interface PortalAuthToken {

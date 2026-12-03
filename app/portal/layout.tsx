@@ -19,6 +19,7 @@ import {
   Plane,
   Users,
   ShieldCheck,
+  Mail,
 } from 'lucide-react';
 import { CLIENT_IDLE_TIMEOUT_MS, isPortalAdminSession } from '@/lib/portal-auth';
 import { useLanguage } from '@/context/LanguageContext';
@@ -140,6 +141,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       section = isEn ? 'In Transit (Air / Ocean)' : 'Tránsito (Aéreo / Marítimo)';
     } else if (pathname.startsWith('/portal/clientes')) {
       section = isEn ? 'Clients & Requests' : 'Clientes y Solicitudes';
+    } else if (pathname.startsWith('/portal/notificaciones')) {
+      section = isEn ? 'Emails & Alerts' : 'Correos y Alertas';
     } else if (pathname.startsWith('/portal/login')) {
       section = isEn ? 'Sign In' : 'Iniciar Sesión';
     } else if (pathname.startsWith('/portal/registro')) {
@@ -315,6 +318,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     { href: '/portal/transito', label: isEn ? 'In Transit (Air / Ocean)' : 'Tránsito (Aéreo / Marítimo)', icon: Plane, exact: false },
     { href: '/portal/prealertas', label: isEn ? 'Client Pre-alerts' : 'Prealertas de Clientes', icon: Bell, exact: false },
     { href: '/portal/clientes', label: isEn ? 'Clients & Requests' : 'Clientes y Solicitudes', icon: Users, exact: false },
+    { href: '/portal/notificaciones', label: isEn ? 'Emails & Alerts' : 'Correos y Alertas', icon: Mail, exact: false },
   ];
 
   return (
