@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import { LogOut, Settings, Menu, X, ChevronDown, ChevronRight, Briefcase, Calculator, Building2, Home, ShieldCheck, Package, Users, Bell, FileSpreadsheet, MapPin, Ship, Link2 } from 'lucide-react';
+import { LogOut, Settings, Menu, X, ChevronDown, ChevronRight, Briefcase, Calculator, Building2, Home, ShieldCheck, Package, Users, Bell, FileSpreadsheet, MapPin, Ship, Plane, Link2 } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { ModalProvider } from '../components/ModalProvider';
@@ -24,6 +24,7 @@ function getAdminPageTitle(pathname: string): string {
   if (pathname.startsWith('/admin/bodega')) return 'Escanear Individual | Panel de JRS';
   if (pathname.startsWith('/admin/inventario')) return 'Inventario CR | Panel de JRS';
   if (pathname.startsWith('/admin/prealertas-maritimas')) return 'Prealertas Marítimas | Panel de JRS';
+  if (pathname.startsWith('/admin/prealertas-aereas')) return 'Prealertas Aéreas | Panel de JRS';
   if (pathname.startsWith('/admin/tracking')) return 'Tracking de Paquetes | Panel de JRS';
   if (pathname.startsWith('/admin/entregas/masivo')) return 'Entregas Masivas | Panel de JRS';
   if (pathname.startsWith('/admin/facturacion/nueva')) return 'Nueva Factura | Facturas a Clientes | Panel de JRS';
@@ -489,6 +490,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span>Prealertas marítimas</span>
             </div>
             {pathname.startsWith('/admin/prealertas-maritimas') && (
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />
+            )}
+          </Link>
+
+          <Link
+            href="/admin/prealertas-aereas"
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium mt-0.5 ${
+              pathname.startsWith('/admin/prealertas-aereas')
+                ? 'text-brand-yellow bg-brand-yellow/[0.12] font-semibold'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Plane size={16} className={pathname.startsWith('/admin/prealertas-aereas') ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+              <span>Prealertas aéreas</span>
+            </div>
+            {pathname.startsWith('/admin/prealertas-aereas') && (
               <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />
             )}
           </Link>

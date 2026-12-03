@@ -134,9 +134,17 @@ export async function POST(request: Request) {
       const expectedDate = String(body.expectedDate || '').trim();
       const createdDate = String(body.createdDate || '').trim();
       const consignatario = String(body.consignatario || '').trim();
-      const notes = String(body.notes || 'MAGAYA JRS CARGO').trim() || 'MAGAYA JRS CARGO';
+      const tipoEnvio: 'maritimo' | 'aereo' = body.tipoEnvio === 'aereo' ? 'aereo' : 'maritimo';
+      const retener = body.retener !== undefined ? Boolean(body.retener) : tipoEnvio === 'maritimo';
+      const notes =
+        body.notes !== undefined
+          ? String(body.notes).trim()
+          : tipoEnvio === 'maritimo'
+          ? 'MAGAYA JRS CARGO'
+          : '';
       const notaRetencion =
         String(body.notaRetencion || 'MAGAYA JRS CARGO').trim() || 'MAGAYA JRS CARGO';
+      const contentDescription = String(body.contentDescription || 'PRODUCTO').trim() || 'PRODUCTO';
 
       if (!wbToken) {
         return NextResponse.json(
@@ -168,15 +176,17 @@ export async function POST(request: Request) {
       }
       formData.append('consignatario', consignatario);
       formData.append('deliveryType', '1'); // Retirar en Sucursal
-      formData.append('tipoEnvio', 'maritimo'); // Marítimo
+      formData.append('tipoEnvio', tipoEnvio); // 'maritimo' | 'aereo'
       formData.append('notes', notes);
       formData.append(
         'details',
-        JSON.stringify([{ descripcion: 'PRODUCTO', valor: 1, cantidad: 1, url: '' }])
+        JSON.stringify([{ descripcion: contentDescription, valor: 1, cantidad: 1, url: '' }])
       );
-      formData.append('retener', '1');
-      formData.append('tipoRetencionId', '5'); // Despacho en Bodega
-      formData.append('notaRetencion', notaRetencion);
+      formData.append('retener', retener ? '1' : '0');
+      if (retener) {
+        formData.append('tipoRetencionId', '5'); // Despacho en Bodega
+        formData.append('notaRetencion', notaRetencion);
+      }
 
       const createRes = await fetch(`${WORLDBOX_API_BASE}/prealerts`, {
         method: 'POST',
