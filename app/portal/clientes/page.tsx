@@ -12,6 +12,7 @@ import {
   Phone,
   Package,
   Bell,
+  BellOff,
   UserPlus,
   X,
   Plane,
@@ -76,6 +77,7 @@ type AdminClientRow = {
   phone: string;
   lockerName: string;
   portalActive: boolean;
+  notificationsEnabled?: boolean;
   lastLoginAtIso: string | null;
   activatedAtIso: string | null;
   passwordUpdatedByAdminAtIso?: string | null;
@@ -98,6 +100,7 @@ export default function PortalAdminClientesPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'with_packages'>('all');
   const [sendingEmail, setSendingEmail] = useState('');
+  const [togglingNotifEmail, setTogglingNotifEmail] = useState('');
   const [removingClaim, setRemovingClaim] = useState('');
   const [allPkgs, setAllPkgs] = useState<ClientPackageSummary[]>([]);
   const [assignInput, setAssignInput] = useState('');
@@ -220,6 +223,50 @@ export default function PortalAdminClientesPage() {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleToggleClientNotifications = async (c: AdminClientRow) => {
+    if (!c.email || c.email.includes('pendiente@')) return;
+    const nextEnabled = c.notificationsEnabled === false;
+    setTogglingNotifEmail(c.email);
+    setToast('');
+    try {
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set_client_notifications',
+          email: c.email,
+          clientId: c.id,
+          name: c.name,
+          phone: c.phone,
+          enabled: nextEnabled,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setToast(
+          data.message ||
+            (nextEnabled
+              ? `Correos activados para ${c.name}.`
+              : `Correos desactivados para ${c.name}.`)
+        );
+        setClients(prev =>
+          prev.map(item =>
+            item.email === c.email ? { ...item, notificationsEnabled: nextEnabled } : item
+          )
+        );
+        if (selectedClient && selectedClient.email === c.email) {
+          setSelectedClient({ ...selectedClient, notificationsEnabled: nextEnabled });
+        }
+      } else {
+        setToast(data.error || 'No se pudo actualizar la preferencia de correos.');
+      }
+    } catch {
+      setToast('Error de conexión al actualizar correos del cliente.');
+    } finally {
+      setTogglingNotifEmail('');
+    }
+  };
 
   const sendActivation = async (email: string) => {
     if (!email) return;
@@ -506,6 +553,24 @@ export default function PortalAdminClientesPage() {
                           {c.claimCount} manual
                         </span>
                       )}
+                      {c.email && !c.email.includes('pendiente@') && (
+                        <button
+                          type="button"
+                          disabled={togglingNotifEmail === c.email}
+                          onClick={e => {
+                            e.stopPropagation();
+                            handleToggleClientNotifications(c);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer disabled:opacity-50 ${
+                            c.notificationsEnabled === false
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}
+                        >
+                          {c.notificationsEnabled === false ? <BellOff size={10} /> : <Bell size={10} />}
+                          {c.notificationsEnabled === false ? 'Correos OFF' : 'Correos ON'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -608,6 +673,31 @@ export default function PortalAdminClientesPage() {
                               >
                                 <KeyRound size={12} className="text-[#F59E0B]" />
                                 <span>Contraseña</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={togglingNotifEmail === c.email}
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  handleToggleClientNotifications(c);
+                                }}
+                                className={`h-8 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors ${
+                                  c.notificationsEnabled === false
+                                    ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                                    : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
+                                }`}
+                                title={
+                                  c.notificationsEnabled === false
+                                    ? 'Correos automáticos desactivados — clic para activar'
+                                    : 'Correos automáticos activos — clic para desactivar'
+                                }
+                              >
+                                {c.notificationsEnabled === false ? (
+                                  <BellOff size={12} className="text-rose-600" />
+                                ) : (
+                                  <Bell size={12} className="text-emerald-600" />
+                                )}
+                                <span>{c.notificationsEnabled === false ? 'Correos OFF' : 'Correos ON'}</span>
                               </button>
                               <button
                                 type="button"

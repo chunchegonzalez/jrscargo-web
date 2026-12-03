@@ -222,6 +222,7 @@ export async function GET(request: Request) {
           phone: String(c.phone || '').trim(),
           lockerName: `JRS CARGO ${name}`,
           portalActive: Boolean(acct?.passwordHash),
+          notificationsEnabled: acct?.notifications?.enabled !== false,
           lastLoginAtIso: acct?.lastLoginAtIso || null,
           activatedAtIso: acct?.activatedAtIso || null,
           passwordUpdatedByAdminAtIso: acct?.passwordUpdatedByAdminAtIso || null,
@@ -395,6 +396,54 @@ export async function POST(request: Request) {
         portalActive: true,
         passwordUpdatedByAdminAtIso: nowIso,
         message: `Contraseña actualizada correctamente para ${email}.`,
+      });
+    }
+
+    if (action === 'set_client_notifications') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const enabled = Boolean(body.enabled);
+      const clientId = String(body.clientId || '').trim();
+      const name = String(body.name || 'Cliente').trim();
+      const phone = String(body.phone || '').trim();
+
+      if (!email || !email.includes('@') || email.includes('pendiente@')) {
+        return NextResponse.json(
+          { success: false, error: 'El cliente debe tener un correo electrónico válido.' },
+          { status: 400 }
+        );
+      }
+
+      const accountsState = await loadPortalAccountsState();
+      const existing = accountsState.accounts?.[email];
+      const nowIso = new Date().toISOString();
+      accountsState.accounts = accountsState.accounts || {};
+      accountsState.accounts[email] = {
+        clientId: existing?.clientId || clientId || `portal-${Date.now()}`,
+        email,
+        name: existing?.name || name,
+        phone: existing?.phone || (phone || undefined),
+        lockerCode: existing?.lockerCode || extractLockerCode({ id: clientId, name }),
+        role: existing?.role || 'client',
+        passwordHash: existing?.passwordHash || '',
+        activatedAtIso: existing?.activatedAtIso || '',
+        lastLoginAtIso: existing?.lastLoginAtIso,
+        passwordUpdatedByAdminAtIso: existing?.passwordUpdatedByAdminAtIso,
+        notifications: {
+          enabled,
+          onInTransit: existing?.notifications?.onInTransit !== false,
+          onReadyInCr: existing?.notifications?.onReadyInCr !== false,
+          updatedAtIso: nowIso,
+        },
+      };
+      await savePortalAccountsState(accountsState);
+
+      return NextResponse.json({
+        success: true,
+        email,
+        notificationsEnabled: enabled,
+        message: enabled
+          ? `Correos automáticos activados para ${name}.`
+          : `Correos automáticos desactivados para ${name}.`,
       });
     }
 
