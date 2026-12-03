@@ -203,15 +203,13 @@ export default function PortalPerfilPage() {
 
           {client?.clientId && (
             <div className="pt-1">
-              <a
-                href={`/estado-cuenta/${encodeURIComponent(client.clientId)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/portal/estado-cuenta"
                 className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <FileText size={13} />
-                <span>{isEn ? 'View my online account statement' : 'Ver mi estado de cuenta en línea'}</span>
-              </a>
+                <span>{isEn ? 'View my account statement' : 'Ver mi estado de cuenta'}</span>
+              </Link>
             </div>
           )}
         </div>

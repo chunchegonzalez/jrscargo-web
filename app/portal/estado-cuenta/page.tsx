@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { FileText, RefreshCw } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePortalSession } from '@/context/PortalSessionContext';
+import EstadoCuentaView from '@/app/estado-cuenta/[id]/EstadoCuentaView';
 
 export default function PortalEstadoCuentaPage() {
   const { language } = useLanguage();
@@ -11,7 +12,7 @@ export default function PortalEstadoCuentaPage() {
   const isEn = language === 'en';
   const clientId = client?.clientId ? String(client.clientId) : '';
   const loading = loadingSession && !clientId;
-  const [frameKey, setFrameKey] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   if (loading) {
     return (
@@ -39,20 +40,20 @@ export default function PortalEstadoCuentaPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-2xl font-bold text-[#0B2737] tracking-tight">
             {isEn ? 'My Account Statement' : 'Mi Estado de Cuenta'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             {isEn
-              ? 'View your invoices, pending balances, and report payments without leaving the portal.'
-              : 'Consulta tus facturas, saldos pendientes y reporta tus pagos sin salir del portal.'}
+              ? 'View your invoices, pending balances, and report payments directly in the portal.'
+              : 'Consulta tus facturas, saldos pendientes y reporta tus pagos directamente en el portal.'}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => setFrameKey(k => k + 1)}
+          onClick={() => setRefreshKey(k => k + 1)}
           className="h-9 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <RefreshCw size={13} />
@@ -60,14 +61,7 @@ export default function PortalEstadoCuentaPage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <iframe
-          key={frameKey}
-          src={`/estado-cuenta/${encodeURIComponent(clientId)}`}
-          title="Mi Estado de Cuenta - JRS Cargo"
-          className="w-full h-[calc(100dvh-10.5rem)] min-h-[540px] border-0 bg-white"
-        />
-      </div>
+      <EstadoCuentaView key={refreshKey} clientIdOverride={clientId} embeddedInPortal />
     </div>
   );
 }
