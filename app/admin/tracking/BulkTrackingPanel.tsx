@@ -84,7 +84,7 @@ const ALL_EXPORT_COLUMNS: BulkTrackingExportColumn[] = [
 ];
 
 const STATUS_EXPORT_OPTIONS: Array<{ key: BulkStatusCategory; label: string }> = [
-  { key: 'worldbox_bodega', label: 'En Worldbox (Bodega)' },
+  { key: 'worldbox_bodega', label: 'Recibido en Bodega Miami' },
   { key: 'en_transito', label: 'En Tránsito a CR' },
   { key: 'bodega_cr', label: 'En Bodega CR' },
   { key: 'entregado', label: 'Entregados en CR' },
@@ -149,7 +149,7 @@ export default function BulkTrackingPanel({
         body: JSON.stringify({
           trackings: parsedTrackings,
           forceRefresh: Boolean(opts?.forceRefresh),
-          verifyMissing: Boolean(opts?.verifyMissing),
+          verifyMissing: true,
         }),
       });
       const data = await res.json();
@@ -433,7 +433,7 @@ export default function BulkTrackingPanel({
             }`}
           >
             <span className={`text-[10.5px] font-bold uppercase tracking-wider ${statusFilter === 'worldbox_bodega' ? 'text-sky-200' : 'text-sky-700'}`}>
-              En Worldbox (Bodega)
+              Recibido en Bodega Miami
             </span>
             <p className={`text-2xl font-extrabold mt-1 tabular-nums ${statusFilter === 'worldbox_bodega' ? 'text-white' : 'text-[#0B2737]'}`}>
               {summary.worldbox_bodega}

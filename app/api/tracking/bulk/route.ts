@@ -50,13 +50,29 @@ async function isAuthorizedAdmin(request: Request): Promise<boolean> {
   return false;
 }
 
+// Caché en memoria (60s) para consultas individuales a /tracking/{number}
+const SINGLE_LOOKUP_TTL_MS = 60_000;
+const singleLookupCache = new Map<
+  string,
+  { value: Partial<BulkTrackingResultItem> | null; expiresAt: number }
+>();
+
 async function lookupSingleInWorldbox(
   tracking: string,
   apiBase: string,
-  apiToken: string
+  apiToken: string,
+  forceRefresh = false
 ): Promise<Partial<BulkTrackingResultItem> | null> {
-  try {
-    const res = await fetch(`${apiBase}/tracking/${encodeURIComponent(tracking)}`, {
+  const cacheKey = tracking.toUpperCase();
+  if (!forceRefresh) {
+    const cached = singleLookupCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+  }
+
+  const fetchOne = async (code: string) => {
+    const res = await fetch(`${apiBase}/tracking/${encodeURIComponent(code)}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${apiToken}`,
@@ -65,14 +81,44 @@ async function lookupSingleInWorldbox(
       cache: 'no-store',
     });
     if (!res.ok) return null;
-    const raw = await res.json().catch(() => null);
-    const pkg = raw?.package || raw?.data?.package || (raw?.trackingNumber ? raw : null);
-    if (!pkg) return null;
+    return res.json().catch(() => null);
+  };
 
-    const statusText = String(
-      pkg.statusLabel || pkg.status || pkg.estado || raw?.statusLabel || ''
-    ).toLowerCase();
-    const hasManifest = Boolean(pkg.manifestCode || pkg.manifestAwb || pkg.awb || pkg.manifest);
+  try {
+    let raw = await fetchOne(tracking);
+    if (!raw) {
+      const stripped = normalizeTrackingCore(tracking);
+      if (stripped && stripped !== tracking.toUpperCase() && stripped.length >= 10) {
+        raw = await fetchOne(stripped);
+      }
+    }
+    if (!raw) {
+      singleLookupCache.set(cacheKey, { value: null, expiresAt: Date.now() + SINGLE_LOOKUP_TTL_MS });
+      return null;
+    }
+
+    const pkg = raw?.package || raw?.data?.package || (raw?.trackingNumber || raw?.tracking ? raw : null);
+    const timeline: Array<{ status?: string; description?: string; date?: string }> = Array.isArray(
+      raw?.timeline
+    )
+      ? raw.timeline
+      : Array.isArray(raw?.data?.timeline)
+      ? raw.data.timeline
+      : [];
+
+    if (!pkg && timeline.length === 0) {
+      singleLookupCache.set(cacheKey, { value: null, expiresAt: Date.now() + SINGLE_LOOKUP_TTL_MS });
+      return null;
+    }
+
+    const timelineText = timeline
+      .map(e => `${e.status || ''} ${e.description || ''}`)
+      .join(' ')
+      .toLowerCase();
+    const statusText = `${String(
+      pkg?.statusLabel || pkg?.status || pkg?.estado || raw?.statusLabel || ''
+    ).toLowerCase()} ${timelineText}`;
+    const hasManifest = Boolean(pkg?.manifestCode || pkg?.manifestAwb || pkg?.awb || pkg?.manifest);
     const isTransit =
       hasManifest ||
       statusText.includes('transito') ||
@@ -86,20 +132,32 @@ async function lookupSingleInWorldbox(
       statusText.includes('embarcad');
 
     const weightVal =
-      pkg.weight !== undefined && pkg.weight !== null
+      pkg?.weight !== undefined && pkg?.weight !== null && String(pkg.weight).trim() !== ''
         ? `${pkg.weight} ${pkg.weightUnit || 'lbs'}`.trim()
         : undefined;
 
-    return {
-      matchedTracking: String(pkg.trackingNumber || pkg.tracking || tracking).trim(),
+    const originRaw = String(pkg?.originWarehouse || pkg?.origin || 'Miami').trim() || 'Miami';
+    const isMiami = !originRaw.toLowerCase().includes('madrid') && !originRaw.toLowerCase().includes('china');
+    const bodegaLabel = isMiami
+      ? 'Recibido en Bodega Miami'
+      : `Recibido en Bodega ${originRaw}`;
+
+    const result: Partial<BulkTrackingResultItem> = {
+      matchedTracking: String(pkg?.trackingNumber || pkg?.tracking || tracking).trim(),
       statusCategory: isTransit ? 'en_transito' : 'worldbox_bodega',
-      statusLabel: isTransit ? 'En Tránsito a CR' : 'En Worldbox (Bodega)',
-      clientName: String(pkg.consignatario || pkg.consignee || pkg.clientName || '').trim() || undefined,
-      originWarehouse: String(pkg.originWarehouse || pkg.origin || 'Miami').trim() || undefined,
+      statusLabel: isTransit ? 'En Tránsito a CR' : bodegaLabel,
+      clientName:
+        String(pkg?.consignatario || pkg?.consignee || pkg?.clientName || pkg?.client || '').trim() ||
+        undefined,
+      originWarehouse: originRaw,
       weight: weightVal,
-      description: String(pkg.description || '').trim() || undefined,
-      updatedAt: String(pkg.updatedAt || pkg.createdAt || '').trim() || undefined,
+      description: String(pkg?.description || '').trim() || undefined,
+      updatedAt:
+        String(pkg?.updatedAt || pkg?.createdAt || timeline[0]?.date || '').trim() || undefined,
     };
+
+    singleLookupCache.set(cacheKey, { value: result, expiresAt: Date.now() + SINGLE_LOOKUP_TTL_MS });
+    return result;
   } catch {
     return null;
   }
@@ -118,7 +176,8 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const rawList: string[] = Array.isArray(body.trackings) ? body.trackings : [];
     const forceRefresh = Boolean(body.forceRefresh);
-    const verifyMissing = Boolean(body.verifyMissing);
+    // Verificar automáticamente contra /tracking/{number} de Worldbox para detectar paquetes ya recibidos en Bodega Miami
+    const verifyMissing = body.verifyMissing !== false;
 
     const seen = new Set<string>();
     const trackings: string[] = [];
@@ -198,7 +257,7 @@ export async function POST(request: Request) {
       }
 
       let statusCategory: BulkStatusCategory = 'worldbox_bodega';
-      let statusLabel = 'En Worldbox (Bodega)';
+      let statusLabel = 'Recibido en Bodega Miami';
       if (matched.statusKey === 'entregado') {
         statusCategory = 'entregado';
         statusLabel = 'Entregado en CR';
@@ -208,6 +267,11 @@ export async function POST(request: Request) {
       } else if (matched.statusKey === 'en_transito') {
         statusCategory = 'en_transito';
         statusLabel = 'En Tránsito a CR';
+      } else if (
+        matched.originWarehouse &&
+        !matched.originWarehouse.toLowerCase().includes('miami')
+      ) {
+        statusLabel = `Recibido en Bodega ${matched.originWarehouse}`;
       }
 
       const weightText =
@@ -231,7 +295,8 @@ export async function POST(request: Request) {
       };
     });
 
-    // Verificación profunda opcional contra /tracking/{number} para los "Aún no recibidos" (máx. 30 por llamada)
+    // Verificación automática contra /tracking/{number} de Worldbox para todos los no encontrados en /packages
+    // Solo quedan en "Aún no recibido" los que realmente devuelven "Paquete no encontrado" en Worldbox
     if (verifyMissing) {
       const apiToken = (process.env.TRACKING_API_TOKEN || '')
         .trim()
@@ -246,15 +311,20 @@ export async function POST(request: Request) {
           if (results[i].statusCategory === 'no_recibido') {
             missingIndices.push(i);
           }
-          if (missingIndices.length >= 30) break;
+          if (missingIndices.length >= 150) break;
         }
 
-        const BATCH_SIZE = 6;
+        const BATCH_SIZE = 10;
         for (let start = 0; start < missingIndices.length; start += BATCH_SIZE) {
           const slice = missingIndices.slice(start, start + BATCH_SIZE);
           await Promise.all(
             slice.map(async idx => {
-              const deep = await lookupSingleInWorldbox(results[idx].input, apiBase, apiToken);
+              const deep = await lookupSingleInWorldbox(
+                results[idx].input,
+                apiBase,
+                apiToken,
+                forceRefresh
+              );
               if (deep) {
                 results[idx] = {
                   ...results[idx],
