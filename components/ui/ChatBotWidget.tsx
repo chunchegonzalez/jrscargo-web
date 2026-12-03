@@ -682,9 +682,15 @@ export default function ChatBotWidget() {
             );
           }
 
-          // Parse markdown-like bold *text* and auto-link standard URLs
-          let formattedLine = line.replace(/\*(.*?)\*/g, '<strong>$1</strong>');
-          formattedLine = formattedLine.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-brand-blue underline font-bold hover:text-brand-yellow transition-colors">$1</a>');
+          // Escape HTML first to prevent XSS, then parse markdown-like bold *text* and auto-link standard URLs
+          const escapedLine = line
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+          let formattedLine = escapedLine.replace(/\*(.*?)\*/g, '<strong>$1</strong>');
+          formattedLine = formattedLine.replace(/(https?:\/\/[^\s&lt;&gt;&quot;']+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-brand-blue underline font-bold hover:text-brand-yellow transition-colors">$1</a>');
 
           return (
             <p 

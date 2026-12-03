@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isRateLimited, recordFailedAttempt } from '@/lib/rate-limit';
 
 function escapeHtml(str: string | undefined | null): string {
   if (!str) return '';
@@ -12,6 +13,20 @@ function escapeHtml(str: string | undefined | null): string {
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      'unknown';
+    const rateKey = `contact:${ip}`;
+    const rateCheck = isRateLimited(rateKey);
+    if (rateCheck.limited) {
+      return NextResponse.json(
+        { error: 'Has enviado demasiadas solicitudes. Intenta nuevamente en unos minutos.' },
+        { status: 429 }
+      );
+    }
+    recordFailedAttempt(rateKey);
+
     const body = await request.json();
     const { companyName, contactName, email, phone, volume, message } = body;
 

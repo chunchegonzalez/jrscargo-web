@@ -18,12 +18,12 @@ export const dynamic = 'force-dynamic';
 function isAuthorizedCron(request: Request): boolean {
   const url = new URL(request.url);
   if (url.searchParams.get('cron') !== '1') return false;
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = (process.env.CRON_SECRET || '').trim();
   const authHeader = request.headers.get('authorization');
-  const vercelCronHeader = request.headers.get('x-vercel-cron');
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) return true;
-  if (vercelCronHeader === '1') return true;
-  return false;
+  if (cronSecret) {
+    return authHeader === `Bearer ${cronSecret}`;
+  }
+  return request.headers.get('x-vercel-cron') === '1';
 }
 
 export async function GET(request: Request) {

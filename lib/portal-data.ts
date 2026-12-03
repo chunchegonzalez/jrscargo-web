@@ -1258,6 +1258,16 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
   return { packages: list, receptions: recentReceptions, apiWarning };
 }
 
+function escapeEmailHtml(val?: string | null): string {
+  if (!val) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 export async function sendPrealertAdminNotificationEmail(prealert: PortalPrealert): Promise<void> {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASSWORD;
@@ -1265,6 +1275,15 @@ export async function sendPrealertAdminNotificationEmail(prealert: PortalPrealer
 
   const adminTo = process.env.PORTAL_ADMIN_NOTIFY_EMAIL || PORTAL_ADMIN_EMAIL || smtpUser;
   const serviceBadgeColor = prealert.serviceType === 'Marítimo' ? '#0284C7' : '#D97706';
+  const safeClientName = escapeEmailHtml(prealert.clientName);
+  const safeClientEmail = escapeEmailHtml(prealert.clientEmail);
+  const safeTracking = escapeEmailHtml(prealert.trackingNumber);
+  const safeStore = escapeEmailHtml(prealert.storeName);
+  const safeDesc = escapeEmailHtml(prealert.description);
+  const safeOtherConsignee = escapeEmailHtml(prealert.otherConsignee);
+  const safeInvoiceFile = escapeEmailHtml(prealert.invoiceFileName);
+  const safeWarehouse = escapeEmailHtml(prealert.warehouse);
+  const safeService = escapeEmailHtml(prealert.serviceType || 'Aéreo');
 
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/></head>
@@ -1284,7 +1303,7 @@ export async function sendPrealertAdminNotificationEmail(prealert: PortalPrealer
         </div>
         <h1 style="margin:0 0 14px;text-align:center;font-size:21px;line-height:1.25;font-weight:800;color:#0B2737;">Un cliente registró una nueva prealerta</h1>
         <p style="margin:0 0 18px;font-size:14px;color:#334155;line-height:1.6;">
-          <strong>${prealert.clientName}</strong> (${prealert.clientEmail}) registró una nueva prealerta desde el Portal de Clientes.
+          <strong>${safeClientName}</strong> (${safeClientEmail}) registró una nueva prealerta desde el Portal de Clientes.
         </p>
 
         ${
@@ -1295,13 +1314,13 @@ export async function sendPrealertAdminNotificationEmail(prealert: PortalPrealer
 
         <div style="padding:16px 18px;border-radius:14px;background-color:#EBF5FB;border:1px solid #D6EAF8;margin-bottom:20px;">
           <p style="margin:0 0 4px;font-size:11px;font-weight:800;color:#12435E;text-transform:uppercase;letter-spacing:0.08em;">Número de Tracking</p>
-          <p style="margin:0 0 12px;font-size:18px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;word-break:break-all;">${prealert.trackingNumber}</p>
-          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Bodega:</strong> ${prealert.warehouse} &middot; <strong>Modalidad:</strong> ${prealert.serviceType || 'Aéreo'}</p>
-          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Tienda:</strong> ${prealert.storeName}</p>
-          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Descripción:</strong> ${prealert.description}</p>
+          <p style="margin:0 0 12px;font-size:18px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;word-break:break-all;">${safeTracking}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Bodega:</strong> ${safeWarehouse} &middot; <strong>Modalidad:</strong> ${safeService}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Tienda:</strong> ${safeStore}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Descripción:</strong> ${safeDesc}</p>
           <p style="margin:0 0 4px;font-size:13px;color:#334155;"><strong>Valor declarado:</strong> $${prealert.declaredValueUsd.toFixed(2)} USD${prealert.estimatedWeightLbs > 0 ? ` &middot; <strong>Peso est.:</strong> ${prealert.estimatedWeightLbs} lb` : ''}</p>
-          ${prealert.otherConsignee ? `<p style="margin:4px 0 0;font-size:13px;color:#92400E;"><strong>Otro consignatario:</strong> ${prealert.otherConsignee}</p>` : ''}
-          ${prealert.invoiceFileName ? `<p style="margin:4px 0 0;font-size:12.5px;color:#059669;"><strong>Factura adjunta:</strong> ${prealert.invoiceFileName}</p>` : ''}
+          ${safeOtherConsignee ? `<p style="margin:4px 0 0;font-size:13px;color:#92400E;"><strong>Otro consignatario:</strong> ${safeOtherConsignee}</p>` : ''}
+          ${safeInvoiceFile ? `<p style="margin:4px 0 0;font-size:12.5px;color:#059669;"><strong>Factura adjunta:</strong> ${safeInvoiceFile}</p>` : ''}
         </div>
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -1397,7 +1416,7 @@ export async function sendStageNotificationEmail(opts: {
     .map(
       (p, idx) => `
       <div style="${idx > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px solid #F1F5F9;' : ''}">
-        <p style="margin:0;font-size:${isMulti ? '15.5px' : '19px'};font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;letter-spacing:0.03em;word-break:break-all;">${p.trackingNumber}</p>
+        <p style="margin:0;font-size:${isMulti ? '15.5px' : '19px'};font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#0B2737;letter-spacing:0.03em;word-break:break-all;">${escapeEmailHtml(p.trackingNumber)}</p>
       </div>`
     )
     .join('');
@@ -1437,7 +1456,7 @@ export async function sendStageNotificationEmail(opts: {
 
         <h1 style="margin:0 0 18px;text-align:center;font-size:21px;line-height:1.3;font-weight:800;color:#0B2737;">${headline}</h1>
 
-        <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${firstName}:</p>
+        <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0B2737;">Hola, ${escapeEmailHtml(firstName)}:</p>
         <p style="margin:0 0 24px;font-size:14px;color:#475569;line-height:1.6;">${bodyCopy}</p>
 
         <!-- Barra visual limpia de 3 pasos -->

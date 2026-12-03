@@ -2,11 +2,28 @@ import { NextResponse } from 'next/server';
 import { hashPassword } from '@/lib/password';
 import { createClientSignedCookie, sha256Hex } from '@/lib/portal-auth';
 import { loadPortalAccountsState, savePortalAccountsState } from '@/lib/portal-data';
+import { isRateLimited, recordFailedAttempt, resetAttempts } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      'unknown';
+    const rateKey = `portal-reset:${ip}`;
+    const rateCheck = isRateLimited(rateKey);
+    if (rateCheck.limited) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Demasiados intentos. Espera ${Math.ceil(rateCheck.retryAfterSeconds / 60)} minutos.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json().catch(() => ({}));
     const rawToken = String(body.token || '').trim();
     const password = String(body.password || '');
@@ -33,6 +50,7 @@ export async function POST(request: Request) {
     );
 
     if (!tokenRecord) {
+      recordFailedAttempt(rateKey);
       return NextResponse.json(
         {
           success: false,
@@ -42,20 +60,25 @@ export async function POST(request: Request) {
       );
     }
 
+    resetAttempts(rateKey);
     const passwordHash = await hashPassword(password);
     const emailKey = tokenRecord.email.toLowerCase();
     const nowIso = new Date().toISOString();
+    const existingAccount = state.accounts[emailKey];
 
     const nextAccounts = {
       ...state.accounts,
       [emailKey]: {
-        clientId: tokenRecord.clientId,
+        clientId: existingAccount?.clientId || tokenRecord.clientId,
         email: emailKey,
-        name: tokenRecord.name,
-        lockerCode: tokenRecord.lockerCode,
+        name: existingAccount?.name || tokenRecord.name,
+        phone: existingAccount?.phone,
+        lockerCode: existingAccount?.lockerCode || tokenRecord.lockerCode,
+        role: existingAccount?.role || 'client',
         passwordHash,
-        activatedAtIso: state.accounts[emailKey]?.activatedAtIso || nowIso,
+        activatedAtIso: existingAccount?.activatedAtIso || nowIso,
         lastLoginAtIso: nowIso,
+        notifications: existingAccount?.notifications,
       },
     };
 

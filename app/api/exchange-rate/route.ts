@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getAuthUserFromRequest } from '@/lib/auth';
 import { getStoredExchangeRate, setStoredExchangeRate } from '@/lib/supabase';
 import { getLocalTodayDate } from '@/lib/billing';
 
@@ -20,10 +21,18 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const user = await getAuthUserFromRequest(request);
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Acceso no autorizado. Sesión de administrador requerida.' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const rate = Number(body.rate);
     
-    if (!rate || isNaN(rate) || rate <= 0) {
+    if (!rate || isNaN(rate) || rate < 100 || rate > 2000) {
       return NextResponse.json({ success: false, error: 'Tipo de cambio inválido' }, { status: 400 });
     }
 

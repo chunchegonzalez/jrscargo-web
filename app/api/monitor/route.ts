@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getAuthUserFromRequest } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,12 @@ async function checkSite(url: string) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const user = await getAuthUserFromRequest(request);
+  if (!user) {
+    return NextResponse.json({ success: false, error: 'Acceso no autorizado.' }, { status: 401 });
+  }
+
   const publicSite = await checkSite('https://www.jrscargocr.com');
   const adminSite = await checkSite('https://www.jrscargocr.com/admin');
 
