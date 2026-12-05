@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { HeaderWrapper, FooterWrapper, ChatBotWrapper, MainWrapper, PrimeBigDealPopupWrapper } from '@/components/ui/LayoutWrapper'
 import { Analytics } from "@vercel/analytics/react"
+import { SpeedInsights } from '@vercel/speed-insights/next'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -197,6 +198,7 @@ export default function RootLayout({
           </LanguageProvider>
         </HalloweenProvider>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )
