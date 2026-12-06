@@ -50,6 +50,16 @@ export default function NuevaFacturaPage() {
   const [notes, setNotes] = useState('Gracias por elegir a JRS CARGO.');
   const lastFetchedTrackingRef = useRef<Record<number, string>>({});
   const trackingTimerRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  const invoiceNumberManualRef = useRef(false);
+  const currentPrefixRef = useRef<'F' | 'FSW'>('F');
+
+  const isWebServiceName = (name?: string) => {
+    const u = (name || '').toUpperCase();
+    return u.includes('COMPRA') || u.includes('SITIO WEB');
+  };
+
+  const isWebPurchaseInvoice =
+    items.length > 0 && items.every(it => isWebServiceName(it.service_name));
 
   // New client state
   const [newClient, setNewClient] = useState({ name: '', email: '', phone: '', address: 'Costa Rica' });
@@ -57,17 +67,35 @@ export default function NuevaFacturaPage() {
   useEffect(() => {
     loadClients();
     loadCatalogServices();
-    loadNextInvoiceNumber();
     loadDailyExchangeRate();
+    let initialPrefix: 'F' | 'FSW' = 'F';
     if (typeof window !== 'undefined') {
       const preselectedService = new URLSearchParams(window.location.search).get('service');
       if (preselectedService) {
+        const preIsWeb = isWebServiceName(preselectedService);
+        if (preIsWeb) initialPrefix = 'FSW';
         setItems(prev =>
-          prev.map((it, idx) => (idx === 0 && !it.service_name ? { ...it, service_name: preselectedService } : it))
+          prev.map((it, idx) =>
+            idx === 0 && !it.service_name
+              ? { ...it, service_name: preselectedService, weight: preIsWeb ? '1' : it.weight }
+              : it
+          )
         );
       }
     }
+    currentPrefixRef.current = initialPrefix;
+    loadNextInvoiceNumber(initialPrefix);
   }, []);
+
+  useEffect(() => {
+    const desiredPrefix: 'F' | 'FSW' = isWebPurchaseInvoice ? 'FSW' : 'F';
+    if (desiredPrefix !== currentPrefixRef.current) {
+      currentPrefixRef.current = desiredPrefix;
+      if (!invoiceNumberManualRef.current) {
+        loadNextInvoiceNumber(desiredPrefix);
+      }
+    }
+  }, [isWebPurchaseInvoice]);
 
   const loadDailyExchangeRate = async () => {
     try {
@@ -93,17 +121,17 @@ export default function NuevaFacturaPage() {
     }
   };
 
-  const loadNextInvoiceNumber = async () => {
+  const loadNextInvoiceNumber = async (prefix: 'F' | 'FSW' = 'F') => {
     try {
-      const res = await fetch('/api/invoices/next-number');
+      const res = await fetch(`/api/invoices/next-number?prefix=${prefix}`);
       const data = await res.json();
       if (res.ok && data.success) {
         setInvoiceNumber(data.nextNumber);
       } else {
-        setInvoiceNumber(`F-${Math.floor(Date.now() / 1000)}`);
+        setInvoiceNumber(`${prefix}-${Math.floor(Date.now() / 1000)}`);
       }
     } catch {
-      setInvoiceNumber(`F-${Math.floor(Date.now() / 1000)}`);
+      setInvoiceNumber(`${prefix}-${Math.floor(Date.now() / 1000)}`);
     }
   };
 
@@ -166,7 +194,7 @@ export default function NuevaFacturaPage() {
           id: newId,
           service_name: lastItem?.service_name || '',
           tracking_number: '',
-          weight: '',
+          weight: isWebServiceName(lastItem?.service_name) ? '1' : '',
           rate: lastItem?.rate || '',
           amount: 0
         }
@@ -315,6 +343,9 @@ export default function NuevaFacturaPage() {
         
         // Auto-fill rate if a catalog service is selected
         if (field === 'service_name') {
+           if (isWebServiceName(value) && !updatedItem.weight) {
+             updatedItem.weight = '1';
+           }
            const available = catalogServices.length > 0 ? [...catalogServices, ...DEFAULT_SERVICES] : DEFAULT_SERVICES;
            const foundService = available.find(s => s.name.toUpperCase() === value.toUpperCase());
            if (foundService) {
@@ -529,7 +560,10 @@ export default function NuevaFacturaPage() {
                 <input 
                   type="text" 
                   value={invoiceNumber}
-                  onChange={(e) => setInvoiceNumber(e.target.value)}
+                  onChange={(e) => {
+                    invoiceNumberManualRef.current = true;
+                    setInvoiceNumber(e.target.value);
+                  }}
                   className="w-full h-9 px-3 rounded-lg border border-slate-200/90 bg-white font-mono font-bold text-slate-900 text-xs sm:text-sm focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all" 
                   required 
                 />
@@ -555,19 +589,21 @@ export default function NuevaFacturaPage() {
                   step="1"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Unidad</label>
-                <select 
-                  value={weightUnit}
-                  onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnitType)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200/90 bg-white font-semibold text-slate-800 text-xs sm:text-sm focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all cursor-pointer"
-                >
-                  <option value="Lb">Libras (Lb)</option>
-                  <option value="Kg">Kilos (Kg)</option>
-                  <option value="ft³">Pies Cúbicos (ft³)</option>
-                </select>
-              </div>
-              <div className="col-span-2 sm:col-span-2">
+              {!isWebPurchaseInvoice && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Unidad</label>
+                  <select
+                    value={weightUnit}
+                    onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnitType)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200/90 bg-white font-semibold text-slate-800 text-xs sm:text-sm focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all cursor-pointer"
+                  >
+                    <option value="Lb">Libras (Lb)</option>
+                    <option value="Kg">Kilos (Kg)</option>
+                    <option value="ft³">Pies Cúbicos (ft³)</option>
+                  </select>
+                </div>
+              )}
+              <div className={isWebPurchaseInvoice ? 'col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-2'}>
                 <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Fecha de Emisión</label>
                 <input 
                   type="date" 
@@ -594,9 +630,9 @@ export default function NuevaFacturaPage() {
             <div className="bg-slate-50/95 grid grid-cols-12 gap-2 py-2.5 px-3.5 border-b border-slate-200/90 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:grid items-center rounded-t-xl">
               <div className="col-span-1 text-center">#</div>
               <div className="col-span-4">Producto/Servicio</div>
-              <div className="col-span-3">Nº Rastreo</div>
-              <div className="col-span-1 text-center">Peso / Medida</div>
-              <div className="col-span-1 text-center">Tarifa</div>
+              <div className="col-span-3">{isWebPurchaseInvoice ? 'Detalle / Ref.' : 'Nº Rastreo'}</div>
+              <div className="col-span-1 text-center">{isWebPurchaseInvoice ? 'Cantidad' : 'Peso / Medida'}</div>
+              <div className="col-span-1 text-center">{isWebPurchaseInvoice ? 'Precio ($)' : 'Tarifa'}</div>
               <div className="col-span-2 text-right pr-8">Importe ($)</div>
             </div>
 

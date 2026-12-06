@@ -223,14 +223,22 @@ export default function InvoiceViewPage() {
           </div>
 
           {/* Items Table - simple, no colored header */}
+          {(() => {
+            const isWebOnly =
+              (invoice.items || []).length > 0 &&
+              (invoice.items || []).every(it => {
+                const u = (it.service_name || '').toUpperCase();
+                return u.includes('COMPRA') || u.includes('SITIO WEB');
+              });
+            return (
           <table className="w-full text-xs mb-8">
             <thead>
               <tr className="border-b border-gray-300">
                 <th className="py-2 text-left font-bold text-gray-600 w-8">N.º</th>
                 <th className="py-2 text-left font-bold text-gray-600">Producto/servicio</th>
-                <th className="py-2 text-left font-bold text-gray-600">Numero de Rastreo</th>
-                <th className="py-2 text-right font-bold text-gray-600">Peso / Medida</th>
-                <th className="py-2 text-right font-bold text-gray-600">Tarifa</th>
+                <th className="py-2 text-left font-bold text-gray-600">{isWebOnly ? 'Detalle / Ref.' : 'Numero de Rastreo'}</th>
+                <th className="py-2 text-right font-bold text-gray-600">{isWebOnly ? 'Cantidad' : 'Peso / Medida'}</th>
+                <th className="py-2 text-right font-bold text-gray-600">{isWebOnly ? 'Precio' : 'Tarifa'}</th>
                 <th className="py-2 text-right font-bold text-gray-600">Importe</th>
               </tr>
             </thead>
@@ -255,6 +263,8 @@ export default function InvoiceViewPage() {
               })}
             </tbody>
           </table>
+            );
+          })()}
 
           {/* Totals - simple right-aligned */}
           <div className="flex justify-end mb-6">

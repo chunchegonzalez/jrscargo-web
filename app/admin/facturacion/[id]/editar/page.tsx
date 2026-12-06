@@ -531,19 +531,31 @@ export default function EditarFacturaPage() {
                   step="1"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Unidad</label>
-                <select 
-                  value={weightUnit}
-                  onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnitType)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200/90 bg-white font-semibold text-slate-800 text-xs sm:text-sm focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all cursor-pointer"
-                >
-                  <option value="Lb">Libras (Lb)</option>
-                  <option value="Kg">Kilos (Kg)</option>
-                  <option value="ft³">Pies Cúbicos (ft³)</option>
-                </select>
-              </div>
-              <div className="col-span-2 sm:col-span-2">
+              {!(items.length > 0 && items.every(it => {
+                const u = (it.service_name || '').toUpperCase();
+                return u.includes('COMPRA') || u.includes('SITIO WEB');
+              })) && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Unidad</label>
+                  <select
+                    value={weightUnit}
+                    onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnitType)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200/90 bg-white font-semibold text-slate-800 text-xs sm:text-sm focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all cursor-pointer"
+                  >
+                    <option value="Lb">Libras (Lb)</option>
+                    <option value="Kg">Kilos (Kg)</option>
+                    <option value="ft³">Pies Cúbicos (ft³)</option>
+                  </select>
+                </div>
+              )}
+              <div className={
+                items.length > 0 && items.every(it => {
+                  const u = (it.service_name || '').toUpperCase();
+                  return u.includes('COMPRA') || u.includes('SITIO WEB');
+                })
+                  ? 'col-span-2 sm:col-span-3'
+                  : 'col-span-2 sm:col-span-2'
+              }>
                 <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Fecha de Emisión</label>
                 <input 
                   type="date" 
@@ -567,14 +579,22 @@ export default function EditarFacturaPage() {
           </div>
           
           <div className="border border-slate-200/80 rounded-xl bg-white">
-            <div className="bg-slate-50/95 grid grid-cols-12 gap-2 py-2.5 px-3.5 border-b border-slate-200/90 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:grid items-center rounded-t-xl">
-              <div className="col-span-1 text-center">#</div>
-              <div className="col-span-4">Producto/Servicio</div>
-              <div className="col-span-3">Nº Rastreo</div>
-              <div className="col-span-1 text-center">Peso / Medida</div>
-              <div className="col-span-1 text-center">Tarifa</div>
-              <div className="col-span-2 text-right pr-8">Importe ($)</div>
-            </div>
+            {(() => {
+              const allWeb = items.length > 0 && items.every(it => {
+                const u = (it.service_name || '').toUpperCase();
+                return u.includes('COMPRA') || u.includes('SITIO WEB');
+              });
+              return (
+                <div className="bg-slate-50/95 grid grid-cols-12 gap-2 py-2.5 px-3.5 border-b border-slate-200/90 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:grid items-center rounded-t-xl">
+                  <div className="col-span-1 text-center">#</div>
+                  <div className="col-span-4">Producto/Servicio</div>
+                  <div className="col-span-3">{allWeb ? 'Detalle / Ref.' : 'Nº Rastreo'}</div>
+                  <div className="col-span-1 text-center">{allWeb ? 'Cantidad' : 'Peso / Medida'}</div>
+                  <div className="col-span-1 text-center">{allWeb ? 'Precio ($)' : 'Tarifa'}</div>
+                  <div className="col-span-2 text-right pr-8">Importe ($)</div>
+                </div>
+              );
+            })()}
 
             {items.map((item, index) => {
               const availableServices = catalogServices.length > 0 ? catalogServices : DEFAULT_SERVICES;

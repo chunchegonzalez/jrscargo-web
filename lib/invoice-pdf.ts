@@ -227,10 +227,18 @@ export async function generateInvoicePdf(invoice: InvoiceDataForPdf): Promise<Bu
     color: brandBlue,
   });
 
+  const items = invoice.items || [];
+  const isWebOnlyPdf =
+    items.length > 0 &&
+    items.every(it => {
+      const u = (it.service_name || '').toUpperCase();
+      return u.includes('COMPRA') || u.includes('SITIO WEB');
+    });
+
   page.drawText('PRODUCTO / SERVICIO', { x: colX.service, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
-  page.drawText('NO. DE RASTREO', { x: colX.tracking, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
-  page.drawText('PESO / MEDIDA', { x: colX.weight, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
-  page.drawText('TARIFA', { x: colX.rate, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
+  page.drawText(isWebOnlyPdf ? 'DETALLE / REF.' : 'NO. DE RASTREO', { x: colX.tracking, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
+  page.drawText(isWebOnlyPdf ? 'CANTIDAD' : 'PESO / MEDIDA', { x: colX.weight, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
+  page.drawText(isWebOnlyPdf ? 'PRECIO' : 'TARIFA', { x: colX.rate, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
   page.drawText('IMPORTE (USD)', { x: colX.amount - 65, y: tableTop - 10, size: 8, font: fontBold, color: rgb(1, 1, 1) });
 
   y = tableTop - 24;
@@ -238,7 +246,6 @@ export async function generateInvoicePdf(invoice: InvoiceDataForPdf): Promise<Bu
   // ==========================================
   // 4. TABLE ROWS
   // ==========================================
-  const items = invoice.items || [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     const rowHeight = 24;
