@@ -920,8 +920,8 @@ export default function AdminDashboard() {
         </div>
 
         {/* Tipo de Cambio Oficial en la parte superior derecha */}
-        <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-xl px-3 py-2 w-fit">
-          <div className="flex items-center gap-2 pr-2 border-r border-slate-100">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-xl px-3 py-2 w-full sm:w-fit">
+          <div className="flex items-center gap-2 pr-2 sm:border-r border-slate-100">
             <Coins size={14} className="text-[#F59E0B] shrink-0" />
             <span className="text-xs font-medium text-slate-500">T.C.</span>
             <span className="text-xs font-bold text-[#0B2737] tabular-nums">
@@ -930,7 +930,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center h-8 bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 focus-within:border-[#12435E] focus-within:bg-white transition-all">
+            <div className="flex items-center h-9 sm:h-8 bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 focus-within:border-[#12435E] focus-within:bg-white transition-all">
               <span className="text-xs font-bold text-[#F59E0B] mr-1">₡</span>
               <input
                 type="number"
@@ -938,7 +938,7 @@ export default function AdminDashboard() {
                 step="1"
                 value={exchangeRateInput}
                 onChange={e => setExchangeRateInput(e.target.value)}
-                className="w-14 bg-transparent font-semibold text-slate-800 text-xs focus:outline-none tabular-nums"
+                className="w-16 sm:w-14 bg-transparent font-semibold text-slate-800 text-base sm:text-xs focus:outline-none tabular-nums"
                 placeholder="500"
               />
             </div>
@@ -946,7 +946,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={handleSaveExchangeRate}
               disabled={isSavingExchangeRate || !exchangeRateInput}
-              className="h-8 px-3 bg-[#0B2737] hover:bg-[#12435E] text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 sm:h-8 px-3 bg-[#0B2737] hover:bg-[#12435E] text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               {isSavingExchangeRate ? <RefreshCw size={12} className="animate-spin" /> : <Save size={12} />}
               <span>Guardar T.C.</span>
@@ -957,7 +957,7 @@ export default function AdminDashboard() {
 
       {/* Barra de Selector de Período */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-2.5 flex flex-wrap items-center gap-2">
-        <div className="inline-flex flex-wrap bg-slate-100/90 border border-slate-200/60 rounded-lg p-0.5 gap-0.5">
+        <div className="grid grid-cols-3 sm:inline-flex sm:flex-wrap w-full sm:w-auto bg-slate-100/90 border border-slate-200/60 rounded-lg p-0.5 gap-0.5">
           {[
             { id: 'hoy' as const, label: 'Hoy' },
             { id: 'ayer' as const, label: 'Ayer' },
@@ -970,9 +970,9 @@ export default function AdminDashboard() {
               key={f.id}
               type="button"
               onClick={() => setDateFilter(f.id)}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer text-center truncate ${
                 dateFilter === f.id
-                  ? 'bg-[#0B2737] text-white shadow-2xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
               }`}
             >
@@ -982,47 +982,47 @@ export default function AdminDashboard() {
         </div>
 
         {dateFilter === 'mes' && (
-          <div className="inline-flex items-center gap-1.5 h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-            <Calendar size={13} className="text-[#12435E]" />
+          <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+            <Calendar size={13} className="text-[#12435E] shrink-0" />
             <input
               type="month"
               value={selectedMonth}
               onChange={e => setSelectedMonth(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+              className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
             />
           </div>
         )}
 
         {dateFilter === 'fecha' && (
-          <div className="inline-flex items-center gap-1.5 h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-            <Calendar size={13} className="text-[#12435E]" />
+          <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+            <Calendar size={13} className="text-[#12435E] shrink-0" />
             <input
               type="date"
               value={selectedDate}
               onChange={e => setSelectedDate(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+              className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
             />
           </div>
         )}
 
         {dateFilter === 'periodo' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-              <span className="text-[11px] font-medium text-slate-500">Desde</span>
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">Desde</span>
               <input
                 type="date"
                 value={customStartDate}
                 onChange={e => setCustomStartDate(e.target.value)}
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
               />
             </div>
-            <div className="inline-flex items-center gap-1.5 h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-              <span className="text-[11px] font-medium text-slate-500">Hasta</span>
+            <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">Hasta</span>
               <input
                 type="date"
                 value={customEndDate}
                 onChange={e => setCustomEndDate(e.target.value)}
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
               />
             </div>
           </div>
@@ -1310,15 +1310,15 @@ export default function AdminDashboard() {
       {/* ==================== 3. GRÁFICO Y RESUMEN DEL PERÍODO ==================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Dynamic JRS Telemetry Chart (8 cols) */}
-        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-5 flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-3.5 border-b border-slate-100">
-            <div className="inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-lg w-fit">
+        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-3.5 sm:p-5 flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4 sm:mb-5 pb-3.5 border-b border-slate-100">
+            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-lg w-full sm:w-fit">
               <button
                 type="button"
                 onClick={() => setChartMetric('facturacion')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
                   chartMetric === 'facturacion'
-                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1327,9 +1327,9 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setChartMetric('paquetes')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
                   chartMetric === 'paquetes'
-                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1338,9 +1338,9 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setChartMetric('kilos')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
                   chartMetric === 'kilos'
-                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1348,12 +1348,12 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1 bg-slate-100/90 rounded-lg p-1 text-xs font-semibold w-fit">
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-100/90 rounded-lg p-1 text-xs font-semibold w-full sm:w-fit">
               <button
                 type="button"
                 onClick={() => setChartRange('7d')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer whitespace-nowrap ${
-                  chartRange === '7d' ? 'bg-white text-[#0B2737] shadow-xs' : 'text-slate-500 hover:text-slate-900'
+                className={`px-2.5 py-1.5 sm:py-1 rounded-md transition-all cursor-pointer whitespace-nowrap text-center ${
+                  chartRange === '7d' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 7 días
@@ -1361,8 +1361,8 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setChartRange('6m')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer whitespace-nowrap ${
-                  chartRange === '6m' ? 'bg-white text-[#0B2737] shadow-xs' : 'text-slate-500 hover:text-slate-900'
+                className={`px-2.5 py-1.5 sm:py-1 rounded-md transition-all cursor-pointer whitespace-nowrap text-center ${
+                  chartRange === '6m' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 6 meses
@@ -1602,11 +1602,11 @@ export default function AdminDashboard() {
         </div>
 
         {/* 4 indicadores clave en barra continua */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
-          <div className="p-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-100">
+          <div className="p-3.5 sm:p-4 bg-white">
             <span className="text-[11px] font-medium text-slate-500 block">Pies cúbicos facturados</span>
             <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-              <span className="text-2xl font-semibold text-[#0B2737]">
+              <span className="text-xl sm:text-2xl font-semibold text-[#0B2737]">
                 {maritimeStatsPeriodo.totalCubicFeet.toFixed(2)}
               </span>
               <span className="text-xs font-semibold text-[#F59E0B]">ft³</span>
@@ -1614,10 +1614,10 @@ export default function AdminDashboard() {
             <span className="text-[11px] text-slate-400 mt-0.5 block">Volumen del período</span>
           </div>
 
-          <div className="p-4">
+          <div className="p-3.5 sm:p-4 bg-white">
             <span className="text-[11px] font-medium text-slate-500 block">Envíos / paquetes</span>
             <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
-              <span className="text-2xl font-semibold text-slate-900">
+              <span className="text-xl sm:text-2xl font-semibold text-slate-900">
                 {maritimeStatsPeriodo.shipmentsCount}
               </span>
               <span className="text-xs text-slate-500">facturados</span>
@@ -1627,10 +1627,10 @@ export default function AdminDashboard() {
             </span>
           </div>
 
-          <div className="p-4">
+          <div className="p-3.5 sm:p-4 bg-white">
             <span className="text-[11px] font-medium text-slate-500 block">Monto facturado</span>
             <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-              <span className="text-2xl font-semibold text-slate-900">
+              <span className="text-xl sm:text-2xl font-semibold text-slate-900">
                 ${maritimeStatsPeriodo.totalBilledUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               <span className="text-xs text-slate-400">USD</span>
@@ -1640,9 +1640,9 @@ export default function AdminDashboard() {
             </span>
           </div>
 
-          <div className="p-4">
+          <div className="p-3.5 sm:p-4 bg-white">
             <span className="text-[11px] font-medium text-slate-500 block">Estado de cobro</span>
-            <div className="text-base font-semibold text-[#12435E] mt-1.5 truncate">
+            <div className="text-sm sm:text-base font-semibold text-[#12435E] mt-1.5 truncate">
               {periodLabel}
             </div>
             <span className="text-[11px] text-slate-500 mt-0.5 block tabular-nums">
@@ -1690,7 +1690,7 @@ export default function AdminDashboard() {
 
       {/* ==================== CONTROL MENSUAL DE KILOS RECIBIDOS (WORLDBOX) ==================== */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-        <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100">
+        <div className="px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-1 h-7 rounded-full bg-gradient-to-b from-[#0B2737] to-[#EF4444] shrink-0" />
             <div className="min-w-0">
@@ -1707,7 +1707,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Sleek JRS Navy total pill */}
-          <div className="flex items-center gap-4 bg-[#0B2737] text-white rounded-xl px-4 py-2.5 shrink-0 w-fit">
+          <div className="flex items-center justify-between sm:justify-start gap-4 bg-[#0B2737] text-white rounded-xl px-4 py-2.5 shrink-0 w-full sm:w-fit">
             <div>
               <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wider block">
                 {kilosRecibidosMesSeleccionado.monthLabel}
@@ -1732,7 +1732,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Dynamic 6-Month Visual Trend Grid */}
-        <div className="p-5">
+        <div className="p-3.5 sm:p-5">
           {(() => {
             const maxKg = Math.max(...historialMensualKilos.map(item => item.kilos), 1);
             return (
@@ -1825,15 +1825,15 @@ export default function AdminDashboard() {
               <Link
                 key={inv.id}
                 href={`/admin/facturacion/${inv.id}`}
-                className="px-5 py-3 flex items-center justify-between hover:bg-slate-50/90 transition-colors"
+                className="px-3.5 sm:px-5 py-3 flex items-center justify-between hover:bg-slate-50/90 transition-colors"
               >
-                <div className="min-w-0 pr-3">
+                <div className="min-w-0 pr-2 sm:pr-3">
                   <div className="font-semibold text-[#0B2737] text-xs font-mono">#{inv.invoice_number}</div>
                   <div className="text-[11px] text-slate-500 truncate mt-0.5">
                     {inv.clients?.name || 'Cliente'} · {inv.issue_date?.split('T')[0]}
                   </div>
                 </div>
-                <div className="text-right flex items-center gap-3 shrink-0">
+                <div className="text-right flex items-center gap-2 sm:gap-3 shrink-0">
                   <span
                     className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
                       inv.status === 'Pagada' ? 'text-[#12435E]' : 'text-[#B45309]'

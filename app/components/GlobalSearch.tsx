@@ -286,7 +286,7 @@ export default function GlobalSearch({ role }: GlobalSearchProps) {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleInputKeyDown}
           placeholder="Buscar tracking, cliente..." 
-          className="w-full h-9 bg-slate-50/90 border border-slate-200/80 hover:bg-white hover:border-slate-300 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 rounded-lg px-3 pl-8 sm:px-3.5 sm:pl-9 sm:pr-14 text-xs sm:text-[13px] font-medium text-slate-800 transition-all outline-none placeholder:text-slate-400 placeholder:truncate"
+          className="w-full h-9 bg-slate-50/90 border border-slate-200/80 hover:bg-white hover:border-slate-300 focus:bg-white focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 rounded-lg px-3 pl-8 sm:px-3.5 sm:pl-9 sm:pr-14 text-base sm:text-[13px] font-medium text-slate-800 transition-all outline-none placeholder:text-slate-400 placeholder:truncate"
         />
         <Search className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-blue transition-colors" size={14} />
         <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-slate-200/60 text-slate-500 text-[10px] font-semibold absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
@@ -295,7 +295,7 @@ export default function GlobalSearch({ role }: GlobalSearchProps) {
       </div>
 
       {isOpen && query.length > 0 && (
-        <div className="absolute top-full left-0 w-full mt-1.5 bg-white rounded-xl shadow-2xl border border-slate-200/90 overflow-hidden z-[999] max-h-[70vh] flex flex-col">
+        <div className="fixed left-2 right-2 top-[68px] sm:absolute sm:top-full sm:left-0 sm:right-auto sm:w-full sm:mt-1.5 bg-white rounded-xl shadow-2xl border border-slate-200/90 overflow-hidden z-[999] max-h-[75dvh] sm:max-h-[70vh] flex flex-col">
           <div className="overflow-y-auto p-2">
             {!hasResults && !isFetching && (
               <div className="p-4 text-center">

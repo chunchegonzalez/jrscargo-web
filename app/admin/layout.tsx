@@ -126,6 +126,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [pathname]);
 
+  // Lock background scroll while mobile sidebar drawer is open
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isMobileMenuOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+  }, [isMobileMenuOpen]);
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
@@ -375,17 +387,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <ModalProvider>
-      <div className="min-h-screen bg-[#F8FAFC] print:bg-white print:h-auto print:min-h-0 print:block flex text-slate-900 selection:bg-brand-accent selection:text-white">
+      <div className="min-h-[100dvh] overflow-x-hidden bg-[#F8FAFC] print:bg-white print:h-auto print:min-h-0 print:block flex text-slate-900 selection:bg-brand-accent selection:text-white">
         {/* Mobile overlay */}
         {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 lg:hidden print:hidden animate-fade-in"
+          className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 lg:hidden print:hidden animate-fade-in"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 w-64 bg-[#0B1D2B] border-r border-white/[0.06] flex flex-col z-50 transform transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none ${
+      <aside className={`fixed inset-y-0 left-0 w-64 max-w-[85vw] h-[100dvh] bg-[#0B1D2B] border-r border-white/[0.06] flex flex-col z-50 transform transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       } ${isDesktopSidebarOpen ? 'lg:translate-x-0' : 'lg:-translate-x-full'} print:hidden`}>
         
@@ -810,6 +822,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Sidebar Toggle (Mobile & Desktop) */}
             <button 
+              type="button"
               onClick={() => {
                 if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
                   setIsDesktopSidebarOpen(prev => !prev);
@@ -817,10 +830,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   setIsMobileMenuOpen(true);
                 }
               }}
-              className="w-8 h-8 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 sm:w-8 sm:h-8 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center justify-center cursor-pointer"
               title={isDesktopSidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
+              aria-label="Abrir menú lateral"
             >
-              <Menu size={18} />
+              <Menu size={20} className="sm:w-[18px] sm:h-[18px]" />
             </button>
             <div className="hidden sm:flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-400">Sistema de Gestión</span>
@@ -841,7 +855,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               href="/admin/chat-bot"
               className={`relative h-9 px-2 sm:px-2.5 rounded-lg border transition-all flex items-center justify-center gap-1.5 ${
                 botUnreadCount > 0
-                  ? 'bg-red-50 border-red-200 text-red-600 shadow-2xs animate-pulse'
+                  ? 'bg-red-50 border-red-200 text-red-600 shadow-sm animate-pulse'
                   : 'bg-white border-slate-200/80 text-slate-500 hover:text-brand-blue hover:bg-slate-50'
               }`}
               title="Consultas en vivo del Bot Clari"
@@ -961,7 +975,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Live Floating Toast Alert when a new Bot Consultation arrives */}
         {latestBotAlert && !pathname.startsWith('/admin/chat-bot') && (
-          <div className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0B1D2B] text-white p-4 rounded-xl shadow-2xl border border-brand-yellow/40 animate-slide-up print:hidden">
+          <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 z-50 sm:max-w-sm bg-[#0B1D2B] text-white p-4 rounded-xl shadow-2xl border border-brand-yellow/40 animate-slide-up print:hidden">
             <div className="flex items-start justify-between gap-3 mb-2">
               <div className="flex items-center gap-2">
                 <span className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0 animate-bounce">
