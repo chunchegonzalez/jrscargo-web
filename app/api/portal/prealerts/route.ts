@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPortalClientFromRequest, isPortalAdminSession, PortalPrealert } from '@/lib/portal-auth';
 import {
+  getAllPortalPackagesForAdmin,
   loadPortalPrealerts,
   savePortalPrealerts,
   sendPrealertAdminNotificationEmail,
@@ -22,11 +23,29 @@ export async function GET(request: Request) {
       );
     }
 
-    const all = await loadPortalPrealerts();
+    const [all, pkgData] = await Promise.all([
+      loadPortalPrealerts(),
+      getAllPortalPackagesForAdmin().catch(() => ({ packages: [], receptions: [] })),
+    ]);
+
+    const arrivalByTracking = new Map<string, string>();
+    for (const pkg of [...(pkgData.packages || []), ...(pkgData.receptions || [])]) {
+      const trk = (pkg.trackingNumber || '').trim().toUpperCase();
+      if (!trk || arrivalByTracking.has(trk)) continue;
+      const dt = pkg.processedAt || pkg.updatedAt || '';
+      if (dt) arrivalByTracking.set(trk, dt);
+    }
+
+    const enriched = all.map(p => {
+      if (p.warehouseReceivedAtIso) return p;
+      const foundDate = arrivalByTracking.get((p.trackingNumber || '').trim().toUpperCase());
+      return foundDate ? { ...p, warehouseReceivedAtIso: foundDate } : p;
+    });
+
     const isAdmin = isAdminSession(client);
     const list = isAdmin
-      ? all
-      : all.filter(
+      ? enriched
+      : enriched.filter(
           p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()
         );
 
@@ -60,6 +79,11 @@ export async function POST(request: Request) {
       body.warehouse === 'Madrid' || body.warehouse === 'China' ? body.warehouse : 'Miami';
     const serviceType: 'Aéreo' | 'Marítimo' =
       body.serviceType === 'Marítimo' ? 'Marítimo' : 'Aéreo';
+    const rawExpectedArrival =
+      typeof body.expectedArrivalDate === 'string' ? body.expectedArrivalDate.trim() : '';
+    const expectedArrivalDate = /^\d{4}-\d{2}-\d{2}$/.test(rawExpectedArrival)
+      ? rawExpectedArrival
+      : undefined;
     const otherConsigneeRaw =
       typeof body.otherConsignee === 'string' ? body.otherConsignee.trim().slice(0, 120) : '';
     const otherConsignee = otherConsigneeRaw || undefined;
@@ -105,6 +129,7 @@ export async function POST(request: Request) {
       estimatedWeightLbs: Math.round(estimatedWeightLbs * 100) / 100,
       warehouse,
       serviceType,
+      expectedArrivalDate,
       otherConsignee,
       holdPackage,
       invoiceFileName,

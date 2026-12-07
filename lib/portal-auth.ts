@@ -177,6 +177,8 @@ export interface PortalPrealert {
   estimatedWeightLbs: number;
   warehouse: 'Miami' | 'Madrid' | 'China';
   serviceType?: 'Aéreo' | 'Marítimo';
+  expectedArrivalDate?: string; // YYYY-MM-DD estimada por el cliente
+  warehouseReceivedAtIso?: string; // fecha real de llegada a bodega si ya ingresó
   otherConsignee?: string;
   holdPackage?: boolean;
   invoiceFileName?: string;

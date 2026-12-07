@@ -17,6 +17,7 @@ import {
   Ship,
   UserCheck,
   PauseCircle,
+  Calendar,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePortalSession } from '@/context/PortalSessionContext';
@@ -43,6 +44,8 @@ type Prealert = {
   estimatedWeightLbs: number;
   warehouse: 'Miami' | 'Madrid' | 'China';
   serviceType?: PrealertServiceType;
+  expectedArrivalDate?: string;
+  warehouseReceivedAtIso?: string;
   otherConsignee?: string;
   holdPackage?: boolean;
   invoiceFileName?: string;
@@ -80,6 +83,7 @@ export default function PortalPrealertasPage() {
   const [estimatedWeightLbs, setEstimatedWeightLbs] = useState('');
   const [warehouse, setWarehouse] = useState<'Miami' | 'Madrid' | 'China'>('Miami');
   const [serviceType, setServiceType] = useState<PrealertServiceType>('Aéreo');
+  const [expectedArrivalDate, setExpectedArrivalDate] = useState('');
   const [otherConsignee, setOtherConsignee] = useState('');
   const [holdPackage, setHoldPackage] = useState(false);
   const [invoiceFileName, setInvoiceFileName] = useState('');
@@ -170,6 +174,7 @@ export default function PortalPrealertasPage() {
           estimatedWeightLbs: Number(estimatedWeightLbs) || 0,
           warehouse,
           serviceType,
+          expectedArrivalDate: expectedArrivalDate || undefined,
           otherConsignee: otherConsignee.trim() || undefined,
           holdPackage,
           invoiceFileName: invoiceFileName || undefined,
@@ -189,6 +194,7 @@ export default function PortalPrealertasPage() {
         setDeclaredValueUsd('');
         setEstimatedWeightLbs('');
         setServiceType('Aéreo');
+        setExpectedArrivalDate('');
         setOtherConsignee('');
         setHoldPackage(false);
         setInvoiceFileName('');
@@ -492,7 +498,19 @@ export default function PortalPrealertasPage() {
             </div>
           </div>
 
-          <div className="sm:col-span-2">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              {isEn ? 'Estimated Arrival Date' : 'Fecha estimada de llegada'}
+            </label>
+            <input
+              type="date"
+              value={expectedArrivalDate}
+              onChange={e => setExpectedArrivalDate(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 focus:bg-white focus:border-[#12435E] outline-none"
+            />
+          </div>
+
+          <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
               {isEn ? 'Other consignee' : 'Otro consignatario'}
             </label>
@@ -755,6 +773,34 @@ export default function PortalPrealertasPage() {
                           month: 'short',
                           year: 'numeric',
                         })}
+                      </span>
+                    )}
+                    {p.expectedArrivalDate && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <Calendar size={10} />
+                        {isEn ? 'Est. arrival:' : 'Llegada est.:'}{' '}
+                        {new Date(`${p.expectedArrivalDate}T12:00:00`).toLocaleDateString(
+                          isEn ? 'en-US' : 'es-CR',
+                          {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          }
+                        )}
+                      </span>
+                    )}
+                    {p.warehouseReceivedAtIso && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <Calendar size={10} />
+                        {isEn ? 'Arrived at warehouse:' : 'Llegó a bodega:'}{' '}
+                        {new Date(p.warehouseReceivedAtIso).toLocaleDateString(
+                          isEn ? 'en-US' : 'es-CR',
+                          {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          }
+                        )}
                       </span>
                     )}
                   </div>
