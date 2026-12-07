@@ -147,6 +147,12 @@ export function isFullAccessUser(user?: { username?: string | null; role?: strin
   return isMasterUser(user.username) || user.role === 'admin_pro';
 }
 
+// Usuario de Contabilidad: acceso exclusivo a Vista General (/admin) y Finanzas/Contabilidad
+export function isAccountingUser(user?: { username?: string | null; role?: string | null } | null): boolean {
+  if (!user) return false;
+  return user.role === 'contabilidad';
+}
+
 // Administrador estándar, Administrador Pro o Master
 export function isAdminOrPro(user?: { username?: string | null; role?: string | null } | null): boolean {
   if (!user) return false;
@@ -158,6 +164,7 @@ export function getRoleDisplayName(user?: { username?: string | null; role?: str
   if (isMasterUser(user.username)) return 'Master';
   if (user.role === 'admin_pro') return 'Administrador Pro';
   if (user.role === 'admin') return 'Administrador';
+  if (user.role === 'contabilidad') return 'Contabilidad';
   return 'Usuario Regular';
 }
 
@@ -176,6 +183,22 @@ export function canAccessAdminPath(
 
   // Todos pueden entrar a /admin/ajustes para ver y cambiar únicamente su propia contraseña
   if (pathname.startsWith('/admin/ajustes')) return true;
+
+  // Contabilidad: Vista General (/admin) y módulo completo de Finanzas (Contabilidad)
+  if (isAccountingUser(user)) {
+    if (
+      pathname === '/admin' ||
+      pathname === '/admin/' ||
+      pathname.startsWith('/admin/compra-en-sitio-web') ||
+      pathname.startsWith('/admin/cuentas-por-cobrar') ||
+      pathname.startsWith('/admin/facturacion') ||
+      pathname.startsWith('/admin/gastos') ||
+      pathname.startsWith('/admin/contabilidad')
+    ) {
+      return true;
+    }
+    return false;
+  }
 
   // Operaciones y Tracking: permitidos para todos (Regular, Administrador, Admin Pro, Master)
   if (

@@ -148,6 +148,7 @@ export default function AdminLogin() {
       });
 
       if (res.ok) {
+        const loginData = await res.json().catch(() => ({}));
         try {
           localStorage.removeItem('jrs_device_quick_access');
           localStorage.setItem('jrs_last_activity_at', String(Date.now()));
@@ -155,7 +156,8 @@ export default function AdminLogin() {
           // ignore storage errors
         }
 
-        let targetPath = '/admin/bodega';
+        const loggedRole = String(loginData?.user?.role || '');
+        let targetPath = loggedRole === 'contabilidad' ? '/admin' : '/admin/bodega';
         if (typeof window !== 'undefined') {
           const redirectParam = new URLSearchParams(window.location.search).get('redirect');
           if (redirectParam && redirectParam.startsWith('/admin')) {

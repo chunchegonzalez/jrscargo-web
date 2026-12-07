@@ -453,6 +453,7 @@ export default function AjustesPage() {
                       className="w-full h-9 px-2.5 bg-white rounded-lg border border-slate-200/90 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10"
                     >
                       <option value="user">Usuario Regular (Operaciones y Tracking)</option>
+                      <option value="contabilidad">Contabilidad (Vista General y Finanzas)</option>
                       <option value="admin">Administrador (Operaciones, Tracking, Contabilidad, Clientes y WhatsApp)</option>
                       <option value="admin_pro">Administrador Pro (Acceso Total)</option>
                     </select>
@@ -497,12 +498,21 @@ export default function AjustesPage() {
                       </span>
                     ) : isMaster ? (
                       <select
-                        value={u.role === 'admin_pro' ? 'admin_pro' : u.role === 'admin' ? 'admin' : 'user'}
+                        value={
+                          u.role === 'admin_pro'
+                            ? 'admin_pro'
+                            : u.role === 'admin'
+                            ? 'admin'
+                            : u.role === 'contabilidad'
+                            ? 'contabilidad'
+                            : 'user'
+                        }
                         onChange={(e) => handleUpdateRole(u.id, e.target.value)}
                         aria-label={`Rol de ${u.username}`}
                         className="h-6 px-2 rounded-full text-[11px] font-semibold bg-slate-100 text-[#0B2737] border border-slate-200/90 focus:outline-none focus:border-brand-blue cursor-pointer"
                       >
                         <option value="user">Regular</option>
+                        <option value="contabilidad">Contabilidad</option>
                         <option value="admin">Admin</option>
                         <option value="admin_pro">Admin Pro</option>
                       </select>
@@ -512,9 +522,17 @@ export default function AjustesPage() {
                           ? 'bg-[#0B2737] text-white border-[#0B2737]'
                           : u.role === 'admin'
                             ? 'bg-brand-blue/[0.08] text-brand-blue border-brand-blue/15'
-                            : 'bg-slate-100 text-slate-600 border-slate-200/80'
+                            : u.role === 'contabilidad'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200/80'
                       }`}>
-                        {u.role === 'admin_pro' ? 'Admin Pro' : u.role === 'admin' ? 'Admin' : 'Regular'}
+                        {u.role === 'admin_pro'
+                          ? 'Admin Pro'
+                          : u.role === 'admin'
+                          ? 'Admin'
+                          : u.role === 'contabilidad'
+                          ? 'Contabilidad'
+                          : 'Regular'}
                       </span>
                     )}
                     {isSelf && (

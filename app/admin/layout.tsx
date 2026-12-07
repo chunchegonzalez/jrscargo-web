@@ -10,6 +10,7 @@ import GlobalSearch from '../components/GlobalSearch';
 import {
   canAccessAdminPath,
   getRoleDisplayName,
+  isAccountingUser,
   isAdminOrPro,
   isFullAccessUser,
   isMasterUser,
@@ -301,15 +302,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [isLoginPage]);
 
   const fullAccess = isFullAccessUser(currentUser);
-  const canSeeAccounting = isAdminOrPro(currentUser);
+  const accountingOnly = isAccountingUser(currentUser);
+  const canSeeAccounting = isAdminOrPro(currentUser) || accountingOnly;
   const isMaster = isMasterUser(currentUser?.username);
 
   // Redirigir automáticamente si el usuario intenta abrir una sección fuera de su rol
   useEffect(() => {
     if (!isLoginPage && currentUser && !canAccessAdminPath(pathname, currentUser)) {
-      router.replace('/admin/bodega');
+      router.replace(accountingOnly ? '/admin' : '/admin/bodega');
     }
-  }, [isLoginPage, currentUser, pathname, router]);
+  }, [isLoginPage, currentUser, pathname, router, accountingOnly]);
 
   // Poll /api/bot-sessions for live alerts (solo usuarios con acceso total)
   useEffect(() => {
@@ -437,8 +439,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Sidebar Navigation */}
         <nav className="flex-1 overflow-y-auto py-3.5 px-3 space-y-0.5 scrollbar-hide">
           
-          {/* Vista General (solo Master y Administrador Pro) */}
-          {fullAccess && (
+          {/* Vista General (Master, Administrador Pro y Contabilidad) */}
+          {(fullAccess || accountingOnly) && (
             <Link href="/admin" className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-all ${
               pathname === '/admin' 
                 ? 'bg-white/[0.08] text-white font-semibold border-l-2 border-brand-yellow' 
@@ -449,7 +451,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Link>
           )}
 
-          {/* Separador: Operaciones */}
+          {/* Separador: Operaciones (oculto para rol Contabilidad) */}
+          {!accountingOnly && (
+          <>
           <div className="pt-4 pb-1 px-3">
             <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Operaciones</p>
           </div>
@@ -562,8 +566,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               })}
             </div>
           </div>
+          </>
+          )}
 
-          {/* Separador: Finanzas (Administrador, Administrador Pro y Master) */}
+          {/* Separador: Finanzas (Administrador, Administrador Pro, Master y Contabilidad) */}
           {canSeeAccounting && (
             <>
               <div className="pt-4 pb-1 px-3">
@@ -591,7 +597,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     { href: '/admin/facturacion', label: 'Facturas a Clientes', exact: true, proOnly: false },
                     { href: '/admin/gastos', label: 'Gastos y Compras', exact: false, proOnly: true },
                     { href: '/admin/contabilidad/pagos', label: 'Historial de Pagos', exact: false, proOnly: true },
-                  ].filter(link => !link.proOnly || fullAccess).map(link => {
+                  ].filter(link => !link.proOnly || fullAccess || accountingOnly).map(link => {
                     const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href);
                     return (
                       <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] transition-all ${
@@ -937,15 +943,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       <Settings size={14} className="text-slate-400" />
                       <span>{fullAccess ? 'Ajustes del Sistema' : 'Mi Contraseña'}</span>
                     </Link>
-                    <Link
-                      href="/admin/inventario"
-                      onClick={() => setIsProfileDropdownOpen(false)}
-                      className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-brand-blue hover:bg-slate-50 rounded-lg transition-colors"
-                    >
-                      <Package size={14} className="text-slate-400" />
-                      <span>Inventario Costa Rica</span>
-                    </Link>
-                    {canSeeAccounting && (
+                    {!accountingOnly && (
+                      <Link
+                        href="/admin/inventario"
+                        onClick={() => setIsProfileDropdownOpen(false)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-brand-blue hover:bg-slate-50 rounded-lg transition-colors"
+                      >
+                        <Package size={14} className="text-slate-400" />
+                        <span>Inventario Costa Rica</span>
+                      </Link>
+                    )}
+                    {canSeeAccounting && !accountingOnly && (
                       <Link
                         href="/admin/clientes"
                         onClick={() => setIsProfileDropdownOpen(false)}

@@ -194,6 +194,16 @@ export default function GlobalSearch({ role }: GlobalSearchProps) {
   const filteredModules = MODULES.filter(m => {
     if (!m.label.toLowerCase().includes(q)) return false;
     if (role === 'admin_pro') return true;
+    if (role === 'contabilidad') {
+      return (
+        m.url === '/admin' ||
+        m.url.startsWith('/admin/facturacion') ||
+        m.url.startsWith('/admin/compra-en-sitio-web') ||
+        m.url.startsWith('/admin/cuentas-por-cobrar') ||
+        m.url.startsWith('/admin/gastos') ||
+        m.url.startsWith('/admin/contabilidad')
+      );
+    }
     if (role === 'admin') {
       return (
         m.url.startsWith('/admin/bodega') ||
