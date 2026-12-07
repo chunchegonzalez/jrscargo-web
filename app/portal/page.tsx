@@ -82,10 +82,38 @@ type InlineTrackingResult = {
   timeline: TimelineEvent[];
 };
 
+function parseFlexiblePortalDate(raw?: string): Date | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Formato Costa Rica: "5/12/2026, 1:01:57 p. m." o "05/12/2026 13:01"
+  const crMatch = trimmed.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?)?/i
+  );
+  if (crMatch) {
+    const day = parseInt(crMatch[1], 10);
+    const month = parseInt(crMatch[2], 10) - 1;
+    const year = parseInt(crMatch[3], 10);
+    let hours = crMatch[4] ? parseInt(crMatch[4], 10) : 12;
+    const minutes = crMatch[5] ? parseInt(crMatch[5], 10) : 0;
+    const seconds = crMatch[6] ? parseInt(crMatch[6], 10) : 0;
+    const ampm = (crMatch[7] || '').toLowerCase().replace(/\s|\./g, '');
+    if (ampm === 'pm' && hours < 12) hours += 12;
+    if (ampm === 'am' && hours === 12) hours = 0;
+    // Costa Rica es UTC-6 fijo
+    const utcMs = Date.UTC(year, month, day, hours + 6, minutes, seconds);
+    const d = new Date(utcMs);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  const d = new Date(trimmed);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function formatCrShortDate(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
+  const d = parseFlexiblePortalDate(iso);
+  if (!d) return '';
   return new Intl.DateTimeFormat('es-CR', {
     timeZone: 'America/Costa_Rica',
     day: '2-digit',
@@ -598,7 +626,7 @@ export default function PortalDashboardPage() {
                 { label: isEn ? 'Received at Warehouse' : 'Recibido en Bodega', date: stepDates[0], icon: Package },
                 { label: isEn ? 'In Transit' : 'En Tránsito', date: stepDates[1], icon: Plane },
                 { label: isEn ? 'Ready for Pickup in CR' : 'Listo para retirar en CR', date: stepDates[2], icon: Truck },
-                { label: isEn ? 'Delivered' : 'Entregados', date: stepDates[3], icon: CheckCircle2 },
+                { label: isEn ? 'Delivered' : 'Entregado', date: stepDates[3], icon: CheckCircle2 },
               ];
               const progressPct = Math.round((activeStep / (steps.length - 1)) * 100);
               const weightNum = parseFloat(String(p.weight));
@@ -768,7 +796,14 @@ export default function PortalDashboardPage() {
                                       : 'text-slate-400'
                                 }`}
                               >
-                                {step.date || (isCompleted ? 'Completado' : 'Pendiente')}
+                                {step.date ||
+                                  (isCompleted || (isCurrent && idx === steps.length - 1)
+                                    ? isEn
+                                      ? 'Completed'
+                                      : 'Completado'
+                                    : isEn
+                                    ? 'Pending'
+                                    : 'Pendiente')}
                               </p>
                             </div>
                           );
