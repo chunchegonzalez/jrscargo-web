@@ -777,6 +777,11 @@ export default function PortalRastreoPage() {
                           const num = parseFloat(String(pkg.weight));
                           const unit = (pkg.weightUnit || 'lbs').toLowerCase();
                           if (isNaN(num)) return `${pkg.weight} ${pkg.weightUnit || 'lbs'}`;
+                          if ((pkg as { hasInvoicedWeight?: boolean }).hasInvoicedWeight) {
+                            if (unit.includes('ft')) return `${num} ft³`;
+                            if (unit.includes('kg')) return `${num} kg`;
+                            return `${num} lbs`;
+                          }
                           if (unit.includes('kg')) {
                             const lbs = (num * 2.20462).toFixed(2);
                             return `${num} kg (${lbs} lbs)`;

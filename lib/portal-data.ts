@@ -58,6 +58,7 @@ export interface PortalPackageItem {
   description: string;
   weight: string;
   weightUnit: string;
+  hasInvoicedWeight?: boolean;
   originWarehouse: string;
   serviceType: 'Aéreo' | 'Marítimo';
   manifestCode?: string;
@@ -1010,6 +1011,7 @@ export async function getClientOwnedPackages(
         ...pkg,
         weight: invW.weight,
         weightUnit: invW.weightUnit,
+        hasInvoicedWeight: true,
       };
     })
     .sort((a, b) => {
@@ -1306,6 +1308,7 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
         ...pkg,
         weight: invW.weight,
         weightUnit: invW.weightUnit,
+        hasInvoicedWeight: true,
       };
     })
     .sort((a, b) => {
@@ -1327,6 +1330,7 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
         ...pkg,
         weight: invW.weight,
         weightUnit: invW.weightUnit,
+        hasInvoicedWeight: true,
       };
     })
     .sort((a, b) => {

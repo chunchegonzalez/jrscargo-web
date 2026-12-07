@@ -73,6 +73,7 @@ type InlineTrackingResult = {
     statusLabel: string;
     weight: string | number;
     weightUnit?: string;
+    hasInvoicedWeight?: boolean;
     description?: string;
     origin?: string;
     serviceType?: string;
@@ -371,6 +372,7 @@ export default function PortalDashboardPage() {
             statusLabel: p.statusLabel || p.status || data.localItem?.status || 'En Bodega Miami',
             weight: p.weight ?? data.localItem?.weight ?? '—',
             weightUnit: p.weightUnit || 'lbs',
+            hasInvoicedWeight: Boolean(p.hasInvoicedWeight),
             description: p.description || '',
             origin: p.originWarehouse || p.origin || 'Bodega Miami',
             serviceType: isMaritime ? 'Marítimo' : 'Aéreo',
@@ -600,8 +602,15 @@ export default function PortalDashboardPage() {
               ];
               const progressPct = Math.round((activeStep / (steps.length - 1)) * 100);
               const weightNum = parseFloat(String(p.weight));
+              const unitLower = (p.weightUnit || 'lbs').toLowerCase();
               const weightFormatted = !Number.isNaN(weightNum)
-                ? (p.weightUnit || 'lbs').toLowerCase().includes('kg')
+                ? (p as { hasInvoicedWeight?: boolean }).hasInvoicedWeight
+                  ? unitLower.includes('ft')
+                    ? `${weightNum} ft³`
+                    : unitLower.includes('kg')
+                    ? `${weightNum} kg`
+                    : `${weightNum} lbs`
+                  : unitLower.includes('kg')
                   ? `${weightNum} kg (${(weightNum * 2.20462).toFixed(2)} lbs)`
                   : `${weightNum} lbs (${(weightNum * 0.453592).toFixed(2)} kg)`
                 : String(p.weight || '—');

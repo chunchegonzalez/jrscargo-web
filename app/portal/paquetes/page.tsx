@@ -38,6 +38,7 @@ type PackageItem = {
   description: string;
   weight: string;
   weightUnit: string;
+  hasInvoicedWeight?: boolean;
   originWarehouse: string;
   serviceType?: 'Aéreo' | 'Marítimo';
   manifestCode?: string;
@@ -56,6 +57,7 @@ type TrackingDetail = {
     statusLabel: string;
     weight: string | number;
     weightUnit?: string;
+    hasInvoicedWeight?: boolean;
     description?: string;
     consignatario?: string;
     fotos?: Array<{ id?: number | string; url: string }>;
@@ -64,10 +66,19 @@ type TrackingDetail = {
   timeline: Array<{ date: string; status: string; description?: string; icon?: string }>;
 };
 
-function formatWeightInLbs(weightRaw: string | number, unitRaw?: string): string {
+function formatWeightInLbs(
+  weightRaw: string | number,
+  unitRaw?: string,
+  hasInvoicedWeight?: boolean
+): string {
   const num = parseFloat(String(weightRaw ?? '').replace(/[^\d.]/g, ''));
   if (Number.isNaN(num)) return '—';
   const unit = (unitRaw || 'lbs').toLowerCase();
+  if (hasInvoicedWeight) {
+    if (unit.includes('ft')) return `${Math.round(num * 100) / 100} ft³`;
+    if (unit.includes('kg')) return `${Math.round(num * 100) / 100} kg`;
+    return `${Math.round(num * 100) / 100} lbs`;
+  }
   if (unit.includes('kg')) {
     const lbs = Math.round(num * 2.20462 * 10) / 10;
     return `${lbs} lbs`;
@@ -294,7 +305,7 @@ export default function PortalPaquetesPage() {
       p.serviceType || 'Aéreo',
       `"${(p.description || '').replace(/"/g, '""')}"`,
       p.originWarehouse,
-      formatWeightInLbs(p.weight, p.weightUnit),
+      formatWeightInLbs(p.weight, p.weightUnit, p.hasInvoicedWeight),
       formatShortDate(p.processedAt || p.updatedAt),
       formatShortDate(p.updatedAt),
       p.statusLabel,
@@ -600,7 +611,7 @@ export default function PortalPaquetesPage() {
                       {pkg.serviceType || 'Aéreo'}
                     </span>
                     <span className="text-[11px] font-bold text-[#0B2737] tabular-nums">
-                      {formatWeightInLbs(pkg.weight, pkg.weightUnit)}
+                      {formatWeightInLbs(pkg.weight, pkg.weightUnit, pkg.hasInvoicedWeight)}
                     </span>
                     <span className="text-[10.5px] text-slate-400 tabular-nums ml-auto">
                       {formatShortDate(pkg.processedAt || pkg.updatedAt)}
@@ -721,7 +732,7 @@ export default function PortalPaquetesPage() {
 
                       {/* Peso en Libras */}
                       <td className="py-3 px-3 font-bold text-[#0B2737] whitespace-nowrap tabular-nums">
-                        {formatWeightInLbs(pkg.weight, pkg.weightUnit)}
+                        {formatWeightInLbs(pkg.weight, pkg.weightUnit, pkg.hasInvoicedWeight)}
                       </td>
 
                       {/* Fecha Procesado */}
@@ -811,7 +822,11 @@ export default function PortalPaquetesPage() {
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <p className="text-[10px] font-bold uppercase text-slate-400">Peso (lbs)</p>
                   <p className="text-xs font-bold text-[#0B2737] mt-1">
-                    {formatWeightInLbs(detail?.pkg?.weight ?? selectedPkg.weight, detail?.pkg?.weightUnit ?? selectedPkg.weightUnit)}
+                    {formatWeightInLbs(
+                      detail?.pkg?.weight ?? selectedPkg.weight,
+                      detail?.pkg?.weightUnit ?? selectedPkg.weightUnit,
+                      detail?.pkg?.hasInvoicedWeight ?? selectedPkg.hasInvoicedWeight
+                    )}
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">

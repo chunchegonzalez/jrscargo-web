@@ -26,7 +26,7 @@ import {
   savePortalPrealerts,
   sendStageNotificationEmail,
 } from '@/lib/portal-data';
-import { getClients } from '@/lib/supabase';
+import { getClients, getInvoicedWeightsMap, InvoicedWeightEntry, lookupInvoicedWeight } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,12 +91,13 @@ export async function GET(request: Request) {
       return NextResponse.json(adminPayloadCache.payload);
     }
 
-    const [{ packages, receptions, apiWarning }, prealerts, ops, accountsState, rawClients] = await Promise.all([
+    const [{ packages, receptions, apiWarning }, prealerts, ops, accountsState, rawClients, invoicedWeightsMap] = await Promise.all([
       getAllPortalPackagesForAdmin({ forceRefresh }),
       loadPortalPrealerts(),
       loadPortalOpsState(),
       loadPortalAccountsState(),
       getClients().catch(() => []),
+      getInvoicedWeightsMap({ forceRefresh }).catch(() => new Map<string, InvoicedWeightEntry>()),
     ]);
 
     const parseKg = (weightRaw?: string | number, unitRaw?: string): number => {
@@ -207,19 +208,23 @@ export async function GET(request: Request) {
               !matchedTrackings.has(cl.trackingNumber.toUpperCase()) &&
               !isPackageExcludedForClient(ops, cl.trackingNumber, email, cid)
           )
-          .map(cl => ({
-            trackingNumber: cl.trackingNumber,
-            clientName: cl.clientName,
-            description: cl.description || 'Paquete asignado manualmente',
-            weight: cl.weight || '0',
-            weightUnit: cl.weightUnit || 'lbs',
-            originWarehouse: cl.originWarehouse || 'Miami, Florida',
-            serviceType: 'Aéreo' as const,
-            statusKey: 'bodega_origen' as const,
-            statusLabel: cl.statusLabel || 'Recibido en Bodega Miami',
-            updatedAt: cl.updatedAt || cl.claimedAtIso,
-            isManualClaim: true,
-          }));
+          .map(cl => {
+            const invW = lookupInvoicedWeight(invoicedWeightsMap, cl.trackingNumber);
+            return {
+              trackingNumber: cl.trackingNumber,
+              clientName: cl.clientName,
+              description: cl.description || 'Paquete asignado manualmente',
+              weight: invW ? invW.weight : cl.weight || '0',
+              weightUnit: invW ? invW.weightUnit : cl.weightUnit || 'lbs',
+              hasInvoicedWeight: Boolean(invW),
+              originWarehouse: cl.originWarehouse || 'Miami, Florida',
+              serviceType: 'Aéreo' as const,
+              statusKey: 'bodega_origen' as const,
+              statusLabel: cl.statusLabel || 'Recibido en Bodega Miami',
+              updatedAt: cl.updatedAt || cl.claimedAtIso,
+              isManualClaim: true,
+            };
+          });
 
         const clientPackages = [
           ...matchedPkgs.map(p => ({

@@ -617,6 +617,7 @@ export async function GET(request: Request) {
       if (invW) {
         data.package.weight = invW.weight;
         data.package.weightUnit = invW.weightUnit;
+        data.package.hasInvoicedWeight = true;
         if (localItem && typeof localItem === 'object') {
           (localItem as Record<string, unknown>).weight = invW.displayWeight;
         }
