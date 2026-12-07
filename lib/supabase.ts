@@ -690,6 +690,55 @@ export function lookupInvoicedWeight(
   return null;
 }
 
+export async function getInvoicedWeightForTracking(
+  trackingNumber?: string | null
+): Promise<InvoicedWeightEntry | null> {
+  const clean = normalizeTrackingWeightKey(trackingNumber);
+  if (!clean || clean.length < 4) return null;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return null;
+
+  const stripped = stripUspsPrefixForWeight(clean);
+  const queryTerm = stripped && stripped.length >= 8 ? stripped : clean;
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/invoice_items?select=tracking_number,weight,service_name&tracking_number=ilike.*${encodeURIComponent(queryTerm)}*&order=id.desc&limit=15`,
+      { headers: getHeaders(), cache: 'no-store' }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return null;
+
+    for (const row of rows as Array<{
+      tracking_number?: string;
+      weight?: string | number;
+      service_name?: string;
+    }>) {
+      if (isWeightExcludedService(row.service_name)) continue;
+      const rowTrk = normalizeTrackingWeightKey(row.tracking_number);
+      const rowStripped = stripUspsPrefixForWeight(rowTrk);
+      const matches =
+        rowTrk === clean ||
+        (stripped.length >= 8 && (rowTrk === stripped || rowStripped === stripped || rowStripped === clean));
+      if (!matches) continue;
+
+      const num = parseFloat(String(row.weight ?? '').replace(/[^\d.]/g, ''));
+      if (Number.isNaN(num) || num <= 0) continue;
+      const cleanWeight = String(num);
+      const weightUnit = detectInvoicedWeightUnit(row.service_name);
+      return {
+        weight: cleanWeight,
+        weightUnit,
+        displayWeight: `${cleanWeight} ${weightUnit}`,
+      };
+    }
+  } catch (err) {
+    console.error('Error fetching invoiced weight for tracking:', err);
+  }
+  return null;
+}
+
 export async function getInvoicedWeightsMap(opts?: {
   forceRefresh?: boolean;
 }): Promise<Map<string, InvoicedWeightEntry>> {
@@ -703,37 +752,49 @@ export async function getInvoicedWeightsMap(opts?: {
   if (!url) return map;
 
   try {
-    const res = await fetch(
-      `${url}/rest/v1/invoice_items?select=tracking_number,weight,service_name&tracking_number=not.is.null&weight=not.is.null&limit=5000`,
-      { headers: getHeaders(), cache: 'no-store' }
-    );
-    if (res.ok) {
+    const pageSize = 1000;
+    const maxPages = 10;
+    for (let page = 0; page < maxPages; page++) {
+      const from = page * pageSize;
+      const to = from + pageSize - 1;
+      const res = await fetch(
+        `${url}/rest/v1/invoice_items?select=tracking_number,weight,service_name&tracking_number=not.is.null&weight=not.is.null&order=id.desc`,
+        {
+          headers: { ...getHeaders(), Range: `${from}-${to}` },
+          cache: 'no-store',
+        }
+      );
+      if (!res.ok) break;
       const rows = await res.json();
-      if (Array.isArray(rows)) {
-        for (const row of rows as Array<{
-          tracking_number?: string;
-          weight?: string | number;
-          service_name?: string;
-        }>) {
-          if (isWeightExcludedService(row.service_name)) continue;
-          const trk = normalizeTrackingWeightKey(row.tracking_number);
-          if (!trk || trk.length < 4) continue;
-          const num = parseFloat(String(row.weight ?? '').replace(/[^\d.]/g, ''));
-          if (Number.isNaN(num) || num <= 0) continue;
-          const cleanWeight = String(num);
-          const weightUnit = detectInvoicedWeightUnit(row.service_name);
-          const entry: InvoicedWeightEntry = {
-            weight: cleanWeight,
-            weightUnit,
-            displayWeight: `${cleanWeight} ${weightUnit}`,
-          };
-          map.set(trk, entry);
-          const stripped = stripUspsPrefixForWeight(trk);
-          if (stripped && stripped !== trk && stripped.length >= 8) {
-            map.set(stripped, entry);
-          }
+      if (!Array.isArray(rows) || rows.length === 0) break;
+
+      for (const row of rows as Array<{
+        tracking_number?: string;
+        weight?: string | number;
+        service_name?: string;
+      }>) {
+        if (isWeightExcludedService(row.service_name)) continue;
+        const trk = normalizeTrackingWeightKey(row.tracking_number);
+        if (!trk || trk.length < 4) continue;
+        // Ordered newest-first, so keep the most recent invoice weight per tracking
+        if (map.has(trk)) continue;
+        const num = parseFloat(String(row.weight ?? '').replace(/[^\d.]/g, ''));
+        if (Number.isNaN(num) || num <= 0) continue;
+        const cleanWeight = String(num);
+        const weightUnit = detectInvoicedWeightUnit(row.service_name);
+        const entry: InvoicedWeightEntry = {
+          weight: cleanWeight,
+          weightUnit,
+          displayWeight: `${cleanWeight} ${weightUnit}`,
+        };
+        map.set(trk, entry);
+        const stripped = stripUspsPrefixForWeight(trk);
+        if (stripped && stripped !== trk && stripped.length >= 8 && !map.has(stripped)) {
+          map.set(stripped, entry);
         }
       }
+
+      if (rows.length < pageSize) break;
     }
   } catch (err) {
     console.error('Error fetching invoiced weights map:', err);
