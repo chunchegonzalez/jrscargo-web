@@ -616,6 +616,170 @@ export async function getInvoiceById(id: string) {
   return invoice;
 }
 
+export interface InvoicedWeightEntry {
+  weight: string;
+  weightUnit: 'lbs' | 'kg' | 'ft³';
+  displayWeight: string;
+}
+
+let invoicedWeightsCache: { map: Map<string, InvoicedWeightEntry>; expiresAt: number } | null = null;
+
+export function invalidateInvoicedWeightsCache() {
+  invoicedWeightsCache = null;
+}
+
+export function isWeightExcludedService(serviceName?: string | null): boolean {
+  const norm = String(serviceName || '')
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+  if (!norm) return false;
+  return (
+    norm.includes('COMPRA') ||
+    norm.includes('SITIO WEB') ||
+    norm.includes('PUERTA A PUERTA')
+  );
+}
+
+export function detectInvoicedWeightUnit(serviceName?: string | null): 'lbs' | 'kg' | 'ft³' {
+  const norm = String(serviceName || '')
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (norm.includes('MARITIMO') || norm.includes('PIE CUBICO') || norm.includes('FT3')) {
+    return 'ft³';
+  }
+  if (
+    norm.includes('MAYORISTA AEREO') ||
+    norm.includes('AEREO MADRID') ||
+    norm.includes('MADRID') ||
+    norm.includes('TONY') ||
+    norm.includes('KILO') ||
+    norm.includes('KG')
+  ) {
+    return 'kg';
+  }
+  return 'lbs';
+}
+
+function normalizeTrackingWeightKey(raw?: string | null): string {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '');
+}
+
+function stripUspsPrefixForWeight(trkUpper: string): string {
+  return trkUpper.replace(/^420\d{5}/i, '');
+}
+
+export function lookupInvoicedWeight(
+  map: Map<string, InvoicedWeightEntry>,
+  trackingNumber?: string | null
+): InvoicedWeightEntry | null {
+  const clean = normalizeTrackingWeightKey(trackingNumber);
+  if (!clean) return null;
+  const exact = map.get(clean);
+  if (exact) return exact;
+  const stripped = stripUspsPrefixForWeight(clean);
+  if (stripped && stripped !== clean) {
+    const byStripped = map.get(stripped);
+    if (byStripped) return byStripped;
+  }
+  return null;
+}
+
+export async function getInvoicedWeightsMap(opts?: {
+  forceRefresh?: boolean;
+}): Promise<Map<string, InvoicedWeightEntry>> {
+  const now = Date.now();
+  if (!opts?.forceRefresh && invoicedWeightsCache && invoicedWeightsCache.expiresAt > now) {
+    return invoicedWeightsCache.map;
+  }
+
+  const map = new Map<string, InvoicedWeightEntry>();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url) return map;
+
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/invoice_items?select=tracking_number,weight,service_name&tracking_number=not.is.null&weight=not.is.null&limit=5000`,
+      { headers: getHeaders(), cache: 'no-store' }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        for (const row of rows as Array<{
+          tracking_number?: string;
+          weight?: string | number;
+          service_name?: string;
+        }>) {
+          if (isWeightExcludedService(row.service_name)) continue;
+          const trk = normalizeTrackingWeightKey(row.tracking_number);
+          if (!trk || trk.length < 4) continue;
+          const num = parseFloat(String(row.weight ?? '').replace(/[^\d.]/g, ''));
+          if (Number.isNaN(num) || num <= 0) continue;
+          const cleanWeight = String(num);
+          const weightUnit = detectInvoicedWeightUnit(row.service_name);
+          const entry: InvoicedWeightEntry = {
+            weight: cleanWeight,
+            weightUnit,
+            displayWeight: `${cleanWeight} ${weightUnit}`,
+          };
+          map.set(trk, entry);
+          const stripped = stripUspsPrefixForWeight(trk);
+          if (stripped && stripped !== trk && stripped.length >= 8) {
+            map.set(stripped, entry);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Error fetching invoiced weights map:', err);
+  }
+
+  invoicedWeightsCache = { map, expiresAt: now + 30_000 };
+  return map;
+}
+
+async function syncInvoicedWeightsToInventory(items: Record<string, unknown>[]): Promise<void> {
+  invalidateInvoicedWeightsCache();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  if (!url || !Array.isArray(items) || items.length === 0) return;
+
+  const updates: Array<{ trk: string; displayWeight: string }> = [];
+  for (const item of items) {
+    const serviceName = String(item.service_name || '');
+    if (isWeightExcludedService(serviceName)) continue;
+    const trk = String(item.tracking_number || '').trim();
+    if (!trk || trk.length < 4) continue;
+    const num = parseFloat(String(item.weight ?? '').replace(/[^\d.]/g, ''));
+    if (Number.isNaN(num) || num <= 0) continue;
+    const unit = detectInvoicedWeightUnit(serviceName);
+    updates.push({ trk, displayWeight: `${num} ${unit}` });
+  }
+
+  if (updates.length === 0) return;
+
+  await Promise.all(
+    updates.map(async ({ trk, displayWeight }) => {
+      try {
+        await fetch(
+          `${url}/rest/v1/local_inventory?id=ilike.${encodeURIComponent(trk)}`,
+          {
+            method: 'PATCH',
+            headers: getHeaders(),
+            body: JSON.stringify({ weight: displayWeight }),
+          }
+        );
+      } catch {
+        // Silent sync; do not fail invoice creation
+      }
+    })
+  );
+}
+
 export async function createInvoice(invoice: Record<string, unknown>, items: Record<string, unknown>[]) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   
@@ -644,6 +808,7 @@ export async function createInvoice(invoice: Record<string, unknown>, items: Rec
     if (!resItems.ok) {
       console.error('Error creating invoice items');
     }
+    await syncInvoicedWeightsToInventory(items);
   }
 
   return { success: true, id: newInvoiceId };
@@ -704,6 +869,7 @@ export async function updateInvoiceWithItems(id: string, updates: Record<string,
     if (!resItems.ok) {
       console.error('Error inserting new invoice items');
     }
+    await syncInvoicedWeightsToInventory(items);
   }
 
   return { success: true };

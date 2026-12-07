@@ -1,5 +1,12 @@
 import nodemailer from 'nodemailer';
-import { getClients, getHeaders, getInventory } from './supabase';
+import {
+  getClients,
+  getHeaders,
+  getInventory,
+  getInvoicedWeightsMap,
+  InvoicedWeightEntry,
+  lookupInvoicedWeight,
+} from './supabase';
 import { extractCompanyAndClient, parseClientAddress } from './billing';
 import {
   PORTAL_ACCOUNTS_ROW_ID,
@@ -808,10 +815,11 @@ export async function getClientOwnedPackages(
 }> {
   const forceRefresh = Boolean(opts?.forceRefresh);
 
-  const [wbResult, localInventory, opsState] = await Promise.all([
+  const [wbResult, localInventory, opsState, invoicedWeightsMap] = await Promise.all([
     fetchWorldboxPackagesCached(forceRefresh),
     getInventoryCached(forceRefresh),
     loadPortalOpsState().catch((): PortalOpsState => ({ retentions: [], manifests: [], claims: {} })),
+    getInvoicedWeightsMap({ forceRefresh }).catch(() => new Map<string, InvoicedWeightEntry>()),
   ]);
 
   const wbPackages = wbResult.data;
@@ -995,6 +1003,15 @@ export async function getClientOwnedPackages(
       if (Number.isNaN(ms)) return pkg.source === 'worldbox' || pkg.source === 'ambos';
       return ms >= PORTAL_MIN_DATE_MS;
     })
+    .map(pkg => {
+      const invW = lookupInvoicedWeight(invoicedWeightsMap, pkg.trackingNumber);
+      if (!invW) return pkg;
+      return {
+        ...pkg,
+        weight: invW.weight,
+        weightUnit: invW.weightUnit,
+      };
+    })
     .sort((a, b) => {
       const ta = Date.parse(a.updatedAt || '') || 0;
       const tb = Date.parse(b.updatedAt || '') || 0;
@@ -1140,12 +1157,13 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
 }> {
   const forceRefresh = Boolean(opts?.forceRefresh);
 
-  const [wbResult, localInventory, opsState] = await Promise.all([
+  const [wbResult, localInventory, opsState, invoicedWeightsMap] = await Promise.all([
     fetchWorldboxPackagesCached(forceRefresh),
     getInventoryCached(forceRefresh),
     loadPortalOpsState().catch(
       (): PortalOpsState => ({ retentions: [], manifests: [], claims: {}, serviceOverrides: {} })
     ),
+    getInvoicedWeightsMap({ forceRefresh }).catch(() => new Map<string, InvoicedWeightEntry>()),
   ]);
 
   const wbPackages = wbResult.data;
@@ -1281,6 +1299,15 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
       if (Number.isNaN(ms)) return true;
       return ms >= PORTAL_MIN_DATE_MS;
     })
+    .map(pkg => {
+      const invW = lookupInvoicedWeight(invoicedWeightsMap, pkg.trackingNumber);
+      if (!invW) return pkg;
+      return {
+        ...pkg,
+        weight: invW.weight,
+        weightUnit: invW.weightUnit,
+      };
+    })
     .sort((a, b) => {
       const ta = Date.parse(a.processedAt || a.updatedAt || '') || 0;
       const tb = Date.parse(b.processedAt || b.updatedAt || '') || 0;
@@ -1292,6 +1319,15 @@ export async function getAllPortalPackagesForAdmin(opts?: { forceRefresh?: boole
       const ms = Date.parse(pkg.updatedAt || '');
       if (Number.isNaN(ms)) return false;
       return ms >= PORTAL_MIN_DATE_MS;
+    })
+    .map(pkg => {
+      const invW = lookupInvoicedWeight(invoicedWeightsMap, pkg.trackingNumber);
+      if (!invW) return pkg;
+      return {
+        ...pkg,
+        weight: invW.weight,
+        weightUnit: invW.weightUnit,
+      };
     })
     .sort((a, b) => {
       const ta = Date.parse(a.updatedAt || '') || 0;

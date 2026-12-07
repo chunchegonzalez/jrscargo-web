@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getInvoices, createInvoice } from '@/lib/supabase';
+import { invalidatePortalDataCaches } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { items, ...invoice } = body;
     const result = await createInvoice(invoice, items || []);
+    invalidatePortalDataCaches();
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : 'Error creating invoice';

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getInvoiceById, updateInvoice, updateInvoiceWithItems, deleteInvoice } from '@/lib/supabase';
+import { invalidatePortalDataCaches } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (body.items && Array.isArray(body.items)) {
       const { items, ...updates } = body;
       await updateInvoiceWithItems(params.id, updates, items);
+      invalidatePortalDataCaches();
     } else {
       // Si no, simplemente actualizamos la factura
       await updateInvoice(params.id, body);

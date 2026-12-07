@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getInventoryItem } from '@/lib/supabase';
+import { getInventoryItem, getInvoicedWeightsMap, lookupInvoicedWeight } from '@/lib/supabase';
 import { extractCompanyAndClient, extractDeliveryAgentInfo, InventoryHistoryEvent } from '@/lib/billing';
 
 export const dynamic = 'force-dynamic';
@@ -608,6 +608,21 @@ export async function GET(request: Request) {
       } else {
         data.package.statusLabel = originInfo.status;
       }
+    }
+
+    // Si el paquete ya fue facturado (excluyendo Compra en Sitio Web y Entrega Puerta a Puerta), usar su peso facturado
+    try {
+      const invoicedWeights = await getInvoicedWeightsMap();
+      const invW = lookupInvoicedWeight(invoicedWeights, trackingNumber);
+      if (invW) {
+        data.package.weight = invW.weight;
+        data.package.weightUnit = invW.weightUnit;
+        if (localItem && typeof localItem === 'object') {
+          (localItem as Record<string, unknown>).weight = invW.displayWeight;
+        }
+      }
+    } catch {
+      // Keep Worldbox weight on fallback
     }
 
     return NextResponse.json({
