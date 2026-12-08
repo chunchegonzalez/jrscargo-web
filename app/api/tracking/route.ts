@@ -311,7 +311,8 @@ export async function GET(request: Request) {
         headers: { 
           'Authorization': `Bearer ${apiToken}`,
           'Content-Type': 'application/json'
-        }
+        },
+        cache: 'no-store'
       }),
       getWorldboxPackages(apiToken)
     ]);
@@ -343,7 +344,8 @@ export async function GET(request: Request) {
           headers: {
             'Authorization': `Bearer ${apiToken}`,
             'Content-Type': 'application/json'
-          }
+          },
+          cache: 'no-store'
         });
         if (retryRes.ok) {
           res = retryRes;
@@ -527,6 +529,28 @@ export async function GET(request: Request) {
         } else if (matched.origin) {
           data.package.origin = matched.origin;
         }
+
+        const currentDesc = String(data.package.description || '').trim();
+        const matchedDesc = String(matched.description || '').trim();
+        if (matchedDesc && (!currentDesc || /proceso de recepci/i.test(currentDesc))) {
+          data.package.description = matchedDesc;
+        }
+
+        if (Array.isArray(matched.images) && matched.images.length > 0) {
+          const existingFotos: Array<{ id?: number | string; url: string }> = Array.isArray(data.package.fotos)
+            ? data.package.fotos
+            : [];
+          const seenUrls = new Set(existingFotos.map(f => String(f?.url || '').trim()).filter(Boolean));
+          const mergedFotos = [...existingFotos];
+          for (const img of matched.images) {
+            const u = String(img?.url || '').trim();
+            if (u && !seenUrls.has(u)) {
+              seenUrls.add(u);
+              mergedFotos.push(img);
+            }
+          }
+          data.package.fotos = mergedFotos;
+        }
         
         const { company: resolvedCompany } = extractCompanyAndClient(
           data.package.consignatario || matched.consignatario || matched.clientName,
@@ -625,12 +649,15 @@ export async function GET(request: Request) {
       // Keep Worldbox weight on fallback
     }
 
-    return NextResponse.json({
-      trackingNumber,
-      status: 'SUCCESS',
-      localItem: localItem || null,
-      rawData: data
-    });
+    return NextResponse.json(
+      {
+        trackingNumber,
+        status: 'SUCCESS',
+        localItem: localItem || null,
+        rawData: data
+      },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
 
   } catch (error) {
     console.error('Error fetching tracking data:', error);
