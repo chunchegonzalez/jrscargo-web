@@ -276,9 +276,7 @@ function normalizeAndDeduplicateTimeline(
       deduped.push({
         date: agentInfo.deliveredAt || localItem.updated_at || localItem.created_at || new Date().toISOString(),
         status: 'Paquete Entregado',
-        description: agentInfo.deliveredBy
-          ? `El paquete fue entregado exitosamente al cliente por ${agentInfo.deliveredBy}.`
-          : 'El paquete ha sido entregado exitosamente al cliente.',
+        description: 'El paquete ha sido entregado exitosamente al cliente.',
         icon: 'circle'
       });
     }
@@ -287,9 +285,7 @@ function normalizeAndDeduplicateTimeline(
     deduped.push({
       date: agentInfo.receivedAt || localItem.received_date || localItem.created_at || new Date().toISOString(),
       status: 'Por Entregar — En Bodega Costa Rica',
-      description: agentInfo.receivedBy
-        ? `Registrado en el inventario de Costa Rica por ${agentInfo.receivedBy} y disponible para entrega al cliente.`
-        : 'Registrado en el inventario de Costa Rica y disponible para entrega al cliente.',
+      description: 'Disponible para entrega al cliente.',
       icon: 'warehouse'
     });
   }

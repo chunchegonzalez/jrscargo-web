@@ -47,7 +47,9 @@ function translateTrackingText(text: string | undefined, isEn: boolean): string 
     'Disponible en Bodega Central': 'At CR Central Warehouse',
     'Por Entregar — En Bodega Costa Rica': 'Ready for Delivery — At Costa Rica Warehouse',
     'Registrado en el inventario de Costa Rica y disponible para entrega al cliente.':
-      'Registered in Costa Rica inventory and ready for delivery to the client.',
+      'Ready for delivery to the client.',
+    'Disponible para entrega al cliente.':
+      'Ready for delivery to the client.',
     'Recibido en nuestra bodega central en Costa Rica, listo para entrega o despacho.':
       'Received at our central warehouse in Costa Rica, ready for pickup or delivery.',
     'Paquete en aduanas de Costa Rica': 'Package in Costa Rica Customs',

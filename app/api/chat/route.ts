@@ -270,7 +270,7 @@ function normalizeAndDeduplicateTimeline(
     deduped.push({
       date: localItem.received_date || localItem.created_at || new Date().toISOString(),
       status: 'Por Entregar — En Bodega Costa Rica',
-      description: 'Registrado en el inventario de Costa Rica y disponible para entrega al cliente.',
+      description: 'Disponible para entrega al cliente.',
       icon: 'warehouse'
     });
   }
