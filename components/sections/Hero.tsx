@@ -18,7 +18,6 @@ import {
   AnimatedSnowfall,
   ChristmasBrandLogo,
   DynamicPineBranches,
-  HolidayWreathRing,
   OrbitFestiveDecor,
   SnowCap,
   SnowDrift,
@@ -561,7 +560,6 @@ export default function Hero() {
               >
                 {/* Center Premium Hub */}
                 <div className="relative z-20 flex items-center justify-center">
-                  {showChristmas && <HolidayWreathRing />}
                   {isHalloween && (
                     <div
                       className="absolute w-64 h-64 rounded-full pointer-events-none"
