@@ -179,6 +179,8 @@ export interface PortalPrealert {
   serviceType?: 'Aéreo' | 'Marítimo';
   expectedArrivalDate?: string; // YYYY-MM-DD estimada por el cliente
   warehouseReceivedAtIso?: string; // fecha real de llegada a bodega si ya ingresó
+  worldboxSynced?: boolean; // creada automáticamente en Worldbox (prealertas aéreas)
+  worldboxSyncNote?: string;
   otherConsignee?: string;
   holdPackage?: boolean;
   invoiceFileName?: string;

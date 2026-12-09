@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getPortalClientFromRequest, isPortalAdminSession, PortalPrealert } from '@/lib/portal-auth';
 import {
+  createWorldboxAirPrealertFromPortal,
   getAllPortalPackagesForAdmin,
+  loadPortalOpsState,
   loadPortalPrealerts,
   savePortalPrealerts,
   sendPrealertAdminNotificationEmail,
+  syncPrealertsWithWorldboxTracking,
 } from '@/lib/portal-data';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +26,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const [all, pkgData] = await Promise.all([
+    const [all, pkgData, opsState] = await Promise.all([
       loadPortalPrealerts(),
       getAllPortalPackagesForAdmin().catch(() => ({ packages: [], receptions: [] })),
+      loadPortalOpsState().catch(() => ({ retentions: [], manifests: [], claims: {} })),
     ]);
 
     const arrivalByTracking = new Map<string, string>();
@@ -36,13 +40,30 @@ export async function GET(request: Request) {
       if (dt) arrivalByTracking.set(trk, dt);
     }
 
+    const isAdmin = isAdminSession(client);
+    const targetForSync = isAdmin
+      ? all.slice(0, 20)
+      : all.filter(
+          p => p.clientId === client.clientId || p.clientEmail.toLowerCase() === client.email.toLowerCase()
+        );
+    const syncRes = await syncPrealertsWithWorldboxTracking(
+      targetForSync,
+      opsState,
+      undefined,
+      undefined,
+      6
+    ).catch(() => ({ assignedCount: 0, arrivalByTracking: new Map<string, string>() }));
+
+    for (const [trk, dt] of Array.from(syncRes.arrivalByTracking.entries())) {
+      if (!arrivalByTracking.has(trk)) arrivalByTracking.set(trk, dt);
+    }
+
     const enriched = all.map(p => {
       if (p.warehouseReceivedAtIso) return p;
       const foundDate = arrivalByTracking.get((p.trackingNumber || '').trim().toUpperCase());
       return foundDate ? { ...p, warehouseReceivedAtIso: foundDate } : p;
     });
 
-    const isAdmin = isAdminSession(client);
     const list = isAdmin
       ? enriched
       : enriched.filter(
@@ -138,8 +159,24 @@ export async function POST(request: Request) {
       createdAtIso: new Date().toISOString(),
     };
 
+    // Si es prealerta Aérea, crearla automáticamente en Worldbox
+    if (newPrealert.serviceType === 'Aéreo') {
+      const wbRes = await createWorldboxAirPrealertFromPortal(newPrealert).catch(() => ({
+        synced: false,
+        note: 'Error al sincronizar con Worldbox',
+      }));
+      newPrealert.worldboxSynced = wbRes.synced;
+      if (wbRes.note && !wbRes.synced) {
+        newPrealert.worldboxSyncNote = wbRes.note;
+      }
+    }
+
     const next = [newPrealert, ...all];
     await savePortalPrealerts(next);
+
+    // Si el tracking ya aparece en Worldbox (/packages o /tracking/<trk>), asignarlo de inmediato a Mis Paquetes del cliente
+    const opsState = await loadPortalOpsState().catch(() => ({ retentions: [], manifests: [], claims: {} }));
+    void syncPrealertsWithWorldboxTracking([newPrealert], opsState, undefined, undefined, 1).catch(() => {});
 
     // Notificar por correo al administrador sobre la nueva prealerta del cliente
     await sendPrealertAdminNotificationEmail(newPrealert).catch(err =>

@@ -46,6 +46,7 @@ type Prealert = {
   serviceType?: PrealertServiceType;
   expectedArrivalDate?: string;
   warehouseReceivedAtIso?: string;
+  worldboxSynced?: boolean;
   otherConsignee?: string;
   holdPackage?: boolean;
   invoiceFileName?: string;
@@ -760,6 +761,12 @@ export default function PortalPrealertasPage() {
                           : 'Cancelada'
                         : p.status}
                     </span>
+                    {p.worldboxSynced && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 size={10} />
+                        {isEn ? 'Synced in Worldbox' : 'En Worldbox'}
+                      </span>
+                    )}
                     {p.holdPackage && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-50 text-[#EF4444] border border-red-200">
                         <PauseCircle size={10} />

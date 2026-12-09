@@ -816,15 +816,32 @@ export async function getClientOwnedPackages(
 }> {
   const forceRefresh = Boolean(opts?.forceRefresh);
 
-  const [wbResult, localInventory, opsState, invoicedWeightsMap] = await Promise.all([
+  const [wbResult, localInventory, opsState, invoicedWeightsMap, allPrealerts] = await Promise.all([
     fetchWorldboxPackagesCached(forceRefresh),
     getInventoryCached(forceRefresh),
     loadPortalOpsState().catch((): PortalOpsState => ({ retentions: [], manifests: [], claims: {} })),
     getInvoicedWeightsMap({ forceRefresh }).catch(() => new Map<string, InvoicedWeightEntry>()),
+    loadPortalPrealerts().catch(() => [] as PortalPrealert[]),
   ]);
 
   const wbPackages = wbResult.data;
   const apiWarning = wbResult.apiWarning;
+
+  // Auto-asignar prealertas activas de este cliente cuyo tracking ya existe en Worldbox o en /tracking/<trk>
+  const clientActivePrealerts = allPrealerts.filter(
+    pr =>
+      pr.status !== 'Cancelada' &&
+      ((session.clientId && pr.clientId === session.clientId) ||
+        pr.clientEmail.toLowerCase() === session.email.toLowerCase())
+  );
+  if (clientActivePrealerts.length > 0) {
+    await syncPrealertsWithWorldboxTracking(
+      clientActivePrealerts,
+      opsState,
+      wbPackages,
+      localInventory
+    ).catch(() => {});
+  }
 
   const claimsMap = opsState.claims || {};
   const serviceOverrides = opsState.serviceOverrides || {};
@@ -2156,4 +2173,364 @@ export async function runAutomaticPortalNotifications(options?: {
 
   autoNotifyInFlight = task;
   return task;
+}
+
+// =========================================================================
+// AUTO-ASIGNACIÓN DE PREALERTAS + CREACIÓN AUTOMÁTICA EN WORLDBOX (AÉREO)
+// =========================================================================
+
+type CachedIndividualTracking = {
+  found: boolean;
+  expiresAt: number;
+  snapshot?: {
+    trackingNumber: string;
+    description?: string;
+    weight?: string;
+    weightUnit?: string;
+    originWarehouse?: string;
+    statusLabel?: string;
+    updatedAt?: string;
+    images?: Array<{ id?: number | string; url: string }>;
+  };
+};
+
+const wbIndividualTrackingCache = new Map<string, CachedIndividualTracking>();
+const WB_INDIVIDUAL_TTL_MS = 2 * 60 * 1000; // 2 min
+
+async function fetchIndividualWorldboxTrackingCached(
+  trackingNumber: string
+): Promise<CachedIndividualTracking['snapshot'] | null> {
+  const trkUpper = (trackingNumber || '').trim().toUpperCase();
+  if (!trkUpper || trkUpper.length < 5) return null;
+
+  const now = Date.now();
+  const cached = wbIndividualTrackingCache.get(trkUpper);
+  if (cached && cached.expiresAt > now) {
+    return cached.found ? cached.snapshot || null : null;
+  }
+
+  const apiToken = (process.env.TRACKING_API_TOKEN || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+  if (!apiToken) return null;
+
+  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+  try {
+    const res = await fetch(`${apiBase}/tracking/${encodeURIComponent(trkUpper)}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        'Content-Type': 'application/json',
+      },
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      wbIndividualTrackingCache.set(trkUpper, { found: false, expiresAt: now + WB_INDIVIDUAL_TTL_MS });
+      return null;
+    }
+    const data = await res.json();
+    const pkg = data?.package || data?.data?.package;
+    const timeline = Array.isArray(data?.timeline) ? data.timeline : [];
+    if (!pkg && timeline.length === 0) {
+      wbIndividualTrackingCache.set(trkUpper, { found: false, expiresAt: now + WB_INDIVIDUAL_TTL_MS });
+      return null;
+    }
+
+    const latestEventDate =
+      timeline.length > 0 && timeline[0]?.date ? String(timeline[0].date) : undefined;
+    const earliestEventDate =
+      timeline.length > 0 && timeline[timeline.length - 1]?.date
+        ? String(timeline[timeline.length - 1].date)
+        : undefined;
+    const rawImages = Array.isArray(pkg?.fotos)
+      ? pkg.fotos
+      : Array.isArray(pkg?.images)
+      ? pkg.images
+      : undefined;
+
+    const snapshot: NonNullable<CachedIndividualTracking['snapshot']> = {
+      trackingNumber: String(pkg?.tracking || pkg?.trackingNumber || trkUpper).trim(),
+      description: String(pkg?.description || 'Paquete recibido en bodega').trim(),
+      weight: pkg?.weight !== undefined && pkg?.weight !== null ? String(pkg.weight) : '0',
+      weightUnit: String(pkg?.weightUnit || 'lbs'),
+      originWarehouse: String(pkg?.originWarehouse || pkg?.origin || 'Miami, Florida').trim(),
+      statusLabel: String(
+        pkg?.statusLabel || pkg?.status || (timeline[0]?.status ? timeline[0].status : 'Recibido en Bodega Miami')
+      ).trim(),
+      updatedAt: latestEventDate || earliestEventDate || new Date().toISOString(),
+      images: rawImages,
+    };
+
+    wbIndividualTrackingCache.set(trkUpper, {
+      found: true,
+      expiresAt: now + WB_INDIVIDUAL_TTL_MS,
+      snapshot,
+    });
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+export async function syncPrealertsWithWorldboxTracking(
+  prealerts: PortalPrealert[],
+  opsState: PortalOpsState,
+  wbPackages?: Array<Record<string, unknown>>,
+  localInventory?: Array<Record<string, unknown>>,
+  maxIndividualChecks = 8
+): Promise<{
+  assignedCount: number;
+  arrivalByTracking: Map<string, string>;
+}> {
+  const arrivalByTracking = new Map<string, string>();
+  if (!Array.isArray(prealerts) || prealerts.length === 0) {
+    return { assignedCount: 0, arrivalByTracking };
+  }
+
+  const wbList = wbPackages || (await fetchWorldboxPackagesCached(false)).data || [];
+  const localList = localInventory || (await getInventoryCached(false)) || [];
+
+  const wbByTrk = new Map<string, Record<string, unknown>>();
+  for (const p of wbList) {
+    const t = String(p.trackingNumber || '').trim().toUpperCase();
+    if (t) wbByTrk.set(t, p);
+  }
+
+  const localByTrk = new Map<string, Record<string, unknown>>();
+  for (const item of localList) {
+    if (String(item.status || '') === 'Eliminado') continue;
+    const t = String(item.id || '').trim().toUpperCase();
+    if (t && !t.startsWith('__JRS_')) localByTrk.set(t, item);
+  }
+
+  opsState.claims = opsState.claims || {};
+  let changed = false;
+  let assignedCount = 0;
+  let individualChecks = 0;
+
+  for (const pr of prealerts) {
+    if (pr.status === 'Cancelada') continue;
+    const trk = (pr.trackingNumber || '').trim();
+    if (!trk || trk.length < 5) continue;
+    const trkUpper = trk.toUpperCase();
+    const emailLower = (pr.clientEmail || '').trim().toLowerCase();
+    if (!emailLower) continue;
+
+    // Respetar exclusiones manuales del admin y asignaciones existentes a otro cliente
+    if (isPackageExcludedForClient(opsState, trkUpper, emailLower, pr.clientId)) continue;
+    const existingClaim = opsState.claims[trkUpper];
+    if (
+      existingClaim &&
+      existingClaim.clientEmail.toLowerCase() !== emailLower &&
+      (!pr.clientId || existingClaim.clientId !== pr.clientId)
+    ) {
+      continue;
+    }
+
+    const wbMatch = wbByTrk.get(trkUpper);
+    const localMatch = localByTrk.get(trkUpper);
+
+    if (wbMatch || localMatch) {
+      const dt = String(
+        wbMatch?.createdAt ||
+          wbMatch?.receivedAt ||
+          wbMatch?.updatedAt ||
+          localMatch?.received_date ||
+          localMatch?.created_at ||
+          ''
+      ).trim();
+      if (dt) arrivalByTracking.set(trkUpper, dt);
+
+      if (!existingClaim) {
+        opsState.claims[trkUpper] = {
+          trackingNumber: trk,
+          clientId: pr.clientId || '',
+          clientEmail: emailLower,
+          clientName: pr.clientName || 'Cliente',
+          claimedAtIso: new Date().toISOString(),
+          description: String(wbMatch?.description || pr.description || 'Paquete prealertado').trim(),
+          weight: wbMatch?.weight !== undefined && wbMatch?.weight !== null ? String(wbMatch.weight) : String(localMatch?.weight || '0'),
+          weightUnit: String(wbMatch?.weightUnit || 'lbs'),
+          originWarehouse: String(wbMatch?.originWarehouse || wbMatch?.origin || pr.warehouse || 'Miami, Florida'),
+          statusLabel: String(wbMatch?.status || localMatch?.status || 'Recibido en Bodega Miami'),
+          updatedAt: dt || new Date().toISOString(),
+          images: Array.isArray(wbMatch?.images)
+            ? (wbMatch.images as Array<{ id?: number | string; url: string }>)
+            : undefined,
+        };
+        changed = true;
+        assignedCount++;
+      }
+      continue;
+    }
+
+    // Si aún no está en /packages ni en Bodega CR, consultar /tracking/<trk> individual en Worldbox
+    if (individualChecks < maxIndividualChecks) {
+      individualChecks++;
+      const snap = await fetchIndividualWorldboxTrackingCached(trkUpper);
+      if (snap) {
+        if (snap.updatedAt) arrivalByTracking.set(trkUpper, snap.updatedAt);
+        if (!existingClaim) {
+          opsState.claims[trkUpper] = {
+            trackingNumber: snap.trackingNumber || trk,
+            clientId: pr.clientId || '',
+            clientEmail: emailLower,
+            clientName: pr.clientName || 'Cliente',
+            claimedAtIso: new Date().toISOString(),
+            description:
+              snap.description && !/proceso de recepci/i.test(snap.description)
+                ? snap.description
+                : pr.description || snap.description || 'Paquete en proceso de recepción',
+            weight: snap.weight || '0',
+            weightUnit: snap.weightUnit || 'lbs',
+            originWarehouse: snap.originWarehouse || pr.warehouse || 'Miami, Florida',
+            statusLabel: snap.statusLabel || 'Recibido en Bodega Miami',
+            updatedAt: snap.updatedAt || new Date().toISOString(),
+            images: snap.images,
+          };
+          changed = true;
+          assignedCount++;
+        }
+      }
+    }
+  }
+
+  if (changed) {
+    await savePortalOpsState(opsState).catch(err =>
+      console.error('Error saving auto-assigned prealert claims:', err)
+    );
+  }
+
+  return { assignedCount, arrivalByTracking };
+}
+
+let wbPrealertSessionCache: { token: string; expiresAt: number } | null = null;
+
+function inferCourierFromTrackingOrStore(storeName?: string, trackingNumber?: string): string {
+  const cleanStore = (storeName || '').trim();
+  if (cleanStore) return cleanStore;
+  const trk = (trackingNumber || '').trim().toUpperCase();
+  if (trk.startsWith('TBA')) return 'Amazon Logistics';
+  if (trk.startsWith('1Z')) return 'UPS';
+  if (/^(92|93|94|420)/.test(trk)) return 'USPS';
+  if (/^\d{12,15}$/.test(trk)) return 'FedEx';
+  return 'Amazon Logistics';
+}
+
+function getDefaultExpectedArrivalDateCr(): string {
+  const now = new Date();
+  const cr = new Date(now.getTime() - 6 * 60 * 60 * 1000);
+  cr.setUTCDate(cr.getUTCDate() + 1);
+  return cr.toISOString().slice(0, 10);
+}
+
+async function getWorldboxServiceToken(forceRefresh = false): Promise<string | null> {
+  const identifier = (process.env.WORLDBOX_USER || '').trim();
+  const password = (process.env.WORLDBOX_PASSWORD || '').trim();
+  if (!identifier || !password) return null;
+
+  if (!forceRefresh && wbPrealertSessionCache && wbPrealertSessionCache.expiresAt > Date.now()) {
+    return wbPrealertSessionCache.token;
+  }
+
+  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+  const res = await fetch(`${apiBase}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ identifier, password }),
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => ({}));
+  const token = String(data?.token || data?.accessToken || data?.jwt || '').trim();
+  if (!token) return null;
+
+  wbPrealertSessionCache = { token, expiresAt: Date.now() + 4 * 60 * 60 * 1000 };
+  return token;
+}
+
+export async function createWorldboxAirPrealertFromPortal(
+  prealert: PortalPrealert
+): Promise<{ synced: boolean; note?: string }> {
+  if ((prealert.serviceType || 'Aéreo') !== 'Aéreo') {
+    return { synced: false, note: 'Solo prealertas aéreas se crean automáticamente en Worldbox.' };
+  }
+
+  const identifier = (process.env.WORLDBOX_USER || '').trim();
+  const password = (process.env.WORLDBOX_PASSWORD || '').trim();
+  if (!identifier || !password) {
+    return { synced: false, note: 'WORLDBOX_USER / WORLDBOX_PASSWORD no configuradas en Vercel.' };
+  }
+
+  const apiBase = process.env.WORLDBOX_API_BASE_URL || 'https://worldboxcr.com/api/jrscargo';
+  const buildForm = () => {
+    const formData = new FormData();
+    formData.append('trackingNumber', prealert.trackingNumber.trim());
+    formData.append('countryId', '2'); // Estados Unidos (Miami)
+    formData.append('courier', inferCourierFromTrackingOrStore(prealert.storeName, prealert.trackingNumber));
+    formData.append(
+      'expectedDate',
+      prealert.expectedArrivalDate && /^\d{4}-\d{2}-\d{2}$/.test(prealert.expectedArrivalDate)
+        ? prealert.expectedArrivalDate
+        : getDefaultExpectedArrivalDateCr()
+    );
+    formData.append('consignatario', (prealert.otherConsignee || prealert.clientName || '').trim());
+    formData.append('deliveryType', '1'); // Retirar en Sucursal
+    formData.append('tipoEnvio', 'aereo');
+    formData.append('notes', '');
+    formData.append(
+      'details',
+      JSON.stringify([
+        {
+          descripcion: (prealert.description || 'PRODUCTO').trim(),
+          valor: Math.max(1, Number(prealert.declaredValueUsd) || 1),
+          cantidad: 1,
+          url: '',
+        },
+      ])
+    );
+    const hold = Boolean(prealert.holdPackage);
+    formData.append('retener', hold ? '1' : '0');
+    if (hold) {
+      formData.append('tipoRetencionId', '5');
+      formData.append('notaRetencion', 'SOLICITADO POR CLIENTE EN PORTAL');
+    }
+    return formData;
+  };
+
+  try {
+    let token = await getWorldboxServiceToken(false);
+    if (!token) return { synced: false, note: 'No se pudo iniciar sesión en Worldbox.' };
+
+    let res = await fetch(`${apiBase}/prealerts`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      body: buildForm(),
+      cache: 'no-store',
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      token = await getWorldboxServiceToken(true);
+      if (!token) return { synced: false, note: 'Sesión de Worldbox expirada.' };
+      res = await fetch(`${apiBase}/prealerts`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        body: buildForm(),
+        cache: 'no-store',
+      });
+    }
+
+    const respText = await res.text();
+    if (res.ok || /exist|duplicad|ya registrad/i.test(respText)) {
+      return { synced: true };
+    }
+    return { synced: false, note: respText.slice(0, 140) || `HTTP ${res.status}` };
+  } catch (err) {
+    return {
+      synced: false,
+      note: err instanceof Error ? err.message : 'Error de conexión con Worldbox.',
+    };
+  }
 }
