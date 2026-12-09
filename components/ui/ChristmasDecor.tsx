@@ -827,109 +827,151 @@ export function SantaSleighArt({ className = '' }: { className?: string }) {
 
 /* ───────────────────── Santa volando de fondo (cielo del Hero) ───────────────────── */
 
-function SkyReindeer({ x, y, body, lead = false }: { x: number; y: number; body: string; lead?: boolean }) {
+function GoldReindeer({ x, y }: { x: number; y: number }) {
   return (
-    <g>
-      {/* Patas (galope alternado) */}
+    <g transform={`translate(${x} ${y})`}>
+      {/* Patas delanteras (galope) */}
       <g className="jrs-sky-leg-a">
-        <path d={`M${x - 5} ${y + 3} L${x - 9} ${y + 12}`} stroke="#5B3716" strokeWidth="1.8" strokeLinecap="round" />
-        <path d={`M${x + 6} ${y + 3} L${x + 10} ${y + 12}`} stroke="#5B3716" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M18 37 C14 42 10 44 4 45" />
+        <path d="M23 38 C21 44 17 48 12 50" />
       </g>
+      {/* Patas traseras (galope) */}
       <g className="jrs-sky-leg-b">
-        <path d={`M${x - 2} ${y + 3} L${x - 4} ${y + 12}`} stroke="#6B4520" strokeWidth="1.8" strokeLinecap="round" />
-        <path d={`M${x + 9} ${y + 2} L${x + 13} ${y + 11}`} stroke="#6B4520" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M50 37 C56 41 62 44 69 44" />
+        <path d="M54 36 C60 38 66 38 72 35" />
       </g>
       {/* Cuerpo */}
-      <ellipse cx={x + 2} cy={y} rx="11" ry="5.4" fill={body} />
-      <ellipse cx={x + 2} cy={y + 1.8} rx="7" ry="2.4" fill="#F5DEB3" fillOpacity="0.55" />
+      <path d="M14 30 C22 22 44 22 56 27 C61 29 61 35 55 37 C44 40 26 40 16 37 C12 36 11 32 14 30 Z" />
       {/* Cuello y cabeza */}
-      <path d={`M${x - 7} ${y - 2} L${x - 12} ${y - 9} L${x - 8} ${y - 10} L${x - 4} ${y - 3} Z`} fill={body} />
-      <ellipse cx={x - 13} cy={y - 10} rx="4" ry="2.8" fill={body} />
-      <circle cx={x - 12} cy={y - 11} r="0.8" fill="#1F1309" />
+      <path d="M15 30 C12 24 10 18 9 14" />
+      <path d="M21 27 C18 22 16 17 14 13" />
+      <path d="M14 13 C12 9 5 8 1 11.5 C0 13.5 3 15 8 14.6 C10 14.4 12 14 14 13" />
+      <path d="M12 10 L16 7" />
       {/* Cornamenta */}
-      <path
-        d={`M${x - 11} ${y - 12} L${x - 13} ${y - 19} M${x - 12.4} ${y - 16} L${x - 16} ${y - 17} M${x - 9} ${y - 12} L${x - 7} ${y - 19} M${x - 7.6} ${y - 16} L${x - 4.5} ${y - 17.5}`}
-        stroke="#7C4A1E"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      {/* Nariz */}
-      <circle
-        cx={x - 17}
-        cy={y - 9.6}
-        r={lead ? 2 : 1.2}
-        fill={lead ? '#EF4444' : '#3F2A14'}
-        className={lead ? 'jrs-sky-nose' : undefined}
-      />
+      <path d="M10 9 C9 4 11 0 15 -4 M11.4 4 L7 1 M12.8 0 L17 -1.4 M12 9 C14 5 18 3 21 -1 M16.2 4.4 L20.4 5" />
+      {/* Arnés y collar */}
+      <path d="M17 25 C20 28 22 31 21 35" />
+      <path d="M21 30 C31 33 41 33 52 29" />
       {/* Cola */}
-      <path d={`M${x + 13} ${y - 2} l3 -2 l-1 3 Z`} fill="#F5DEB3" />
+      <path d="M57 28 L62 25" />
     </g>
   );
 }
 
+function star4(cx: number, cy: number, s: number): string {
+  const k = s * 0.24;
+  return `M${cx} ${cy - s} L${r1(cx + k)} ${r1(cy - k)} L${cx + s} ${cy} L${r1(cx + k)} ${r1(cy + k)} L${cx} ${cy + s} L${r1(cx - k)} ${r1(cy + k)} L${cx - s} ${cy} L${r1(cx - k)} ${r1(cy - k)} Z`;
+}
+
+const TRAIL_P0 = { x: 404, y: 92 };
+const TRAIL_P1 = { x: 472, y: 40 };
+const TRAIL_P2 = { x: 560, y: 58 };
+const STARDUST = Array.from({ length: 34 }, (_, i) => {
+  const t = (i + 0.5) / 34;
+  const pt = bez(TRAIL_P0, TRAIL_P1, TRAIL_P2, t);
+  const spread = 4 + t * 16;
+  const off = Math.sin(i * 2.39) * spread;
+  return {
+    cx: r1(pt.x + Math.cos(i * 1.7) * 3),
+    cy: r1(pt.y + off),
+    r: r1(Math.max(0.5, (1 - t) * 1.9 * (0.6 + ((i * 37) % 10) / 20))),
+    op: r1(Math.max(0.2, 1 - t * 0.85)),
+    cls: `jrs-sky-spark jrs-sky-spark-${(i % 4) + 1}`,
+  };
+});
+const TRAIL_STARS = [
+  { cx: 432, cy: 70, s: 5 },
+  { cx: 468, cy: 82, s: 3.6 },
+  { cx: 490, cy: 42, s: 4.4 },
+  { cx: 520, cy: 72, s: 3 },
+  { cx: 548, cy: 46, s: 3.4 },
+];
+
 function SkySleighArt() {
   return (
-    <svg viewBox="0 0 330 80" fill="none" aria-hidden="true" className="w-full h-auto overflow-visible">
+    <svg viewBox="-6 -10 572 130" fill="none" aria-hidden="true" className="w-full h-auto overflow-visible">
       <defs>
-        <linearGradient id="jrsSkySleighBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#EF4444" />
-          <stop offset="100%" stopColor="#991B1B" />
+        <linearGradient id="jrsGoldLine" x1="0" y1="0" x2="560" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E0A00E" />
+          <stop offset="45%" stopColor="#F5B82E" />
+          <stop offset="75%" stopColor="#D99A0B" />
+          <stop offset="100%" stopColor="#FCD34D" />
         </linearGradient>
-        <radialGradient id="jrsSkyGlow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#FDE68A" stopOpacity="0" />
+        <radialGradient id="jrsGoldDust" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stopColor="#FFF7D6" />
+          <stop offset="60%" stopColor="#FCD34D" />
+          <stop offset="100%" stopColor="#F5B82E" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* Riendas */}
-      <path d="M8 34 Q60 26 112 36 Q140 40 170 42" stroke="#B45309" strokeWidth="1.2" fill="none" />
-      <path d="M36 36 Q70 30 112 38" stroke="#B45309" strokeWidth="0.9" fill="none" opacity="0.8" />
+      <g stroke="url(#jrsGoldLine)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+        {/* Riendas */}
+        <path d="M22 60 C110 72 200 58 304 76" strokeWidth="1.4" />
+        <path d="M22 56 C110 66 200 52 304 70" strokeWidth="1" opacity="0.7" />
 
-      {/* 4 renos en fila */}
-      <SkyReindeer x={26} y={40} body="#8B5A2B" lead />
-      <SkyReindeer x={58} y={42} body="#9A6634" />
-      <SkyReindeer x={90} y={40} body="#8B5A2B" />
-      <SkyReindeer x={122} y={42} body="#A0703C" />
+        {/* 4 renos */}
+        <GoldReindeer x={0} y={28} />
+        <GoldReindeer x={74} y={22} />
+        <GoldReindeer x={148} y={28} />
+        <GoldReindeer x={222} y={22} />
 
-      {/* Saco de regalos */}
-      <path d="M206 34 Q200 14 216 11 Q232 14 226 34 Z" fill="#7C2D12" />
-      <rect x="208" y="17" width="9" height="8" rx="1" fill="#16A34A" />
-      <rect x="211.6" y="17" width="2" height="8" fill="#FBBF24" />
-      <rect x="218" y="20" width="7" height="7" rx="1" fill="#2563EB" />
-      <rect x="220.6" y="20" width="1.8" height="7" fill="#F8FAFC" />
+        {/* Saco de regalos */}
+        <path d="M368 62 C364 48 372 40 382 42 C392 44 394 56 388 68" />
+        <path d="M378 42 L381 35 L386 39" />
 
-      {/* Santa */}
-      <circle cx="192" cy="23" r="6" fill="#FDE1C7" />
-      <path d="M185.5 21 Q191 8 201 16 L197.5 18.5 Z" fill="#DC2626" />
-      <circle cx="201.6" cy="16.4" r="2.1" fill="#FFFFFF" />
-      <rect x="185" y="19.6" width="13" height="2.8" rx="1.4" fill="#FFFFFF" />
-      <path d="M186 25.5 Q192 35 198 25.5 Z" fill="#FFFFFF" />
-      <path d="M182 31 Q192 26 201 31 L201 41 L182 41 Z" fill="#DC2626" />
-      <path d="M182 31 L174 36" stroke="#DC2626" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="173" cy="36.4" r="1.8" fill="#1F2937" />
+        {/* Santa */}
+        <circle cx="352" cy="42" r="8" />
+        <path d="M344 39 C346 27 358 23 366 31 L370 37" />
+        <circle cx="371.5" cy="38" r="2.6" />
+        <path d="M343 39 L361 39" />
+        <path d="M345 44 C344 56 360 56 359 44" />
+        <path d="M340 75 C338 62 344 54 352 54 C362 54 368 62 366 75" />
+        <path d="M341 67 L366 67" />
+        {/* Brazo saludando */}
+        <g className="jrs-sky-wave">
+          <path d="M345 60 C337 56 333 48 331 40" />
+          <circle cx="330" cy="36.5" r="3.6" />
+        </g>
 
-      {/* Trineo */}
-      <path
-        d="M168 34 L226 34 Q233 34 231 42 L227 50 Q224 54 216 54 L178 54 Q168 54 168 46 Z"
-        fill="url(#jrsSkySleighBody)"
-      />
-      <path d="M168 38.5 L231 38.5" stroke="#FBBF24" strokeWidth="2.2" />
-      <path d="M178 44 Q188 48 198 44 Q208 48 218 44" stroke="#FBBF24" strokeWidth="1.2" fill="none" opacity="0.8" />
-      <path d="M162 61 L222 61 Q234 61 234 52" stroke="#D4A017" strokeWidth="2.8" strokeLinecap="round" fill="none" />
-      <path d="M162 61 Q156 61 157.5 55" stroke="#D4A017" strokeWidth="2.8" strokeLinecap="round" fill="none" />
-      <path d="M180 54 L180 61 M214 54 L214 61" stroke="#D4A017" strokeWidth="2.2" />
+        {/* Trineo con volutas */}
+        <path d="M300 72 C298 86 310 94 330 94 L380 94 C394 94 400 84 398 66" />
+        <path d="M300 72 C300 62 306 58 314 60 L318 76 L372 76 C378 62 384 52 396 50 C404 49 408 56 402 62 C398 66 392 64 393 59" />
+        <path d="M300 72 C292 70 290 62 296 60 C300 59 302 63 299 65" />
+        <path d="M322 86 C330 80 338 92 346 86 C354 80 362 92 370 86" strokeWidth="1.5" />
+        <circle cx="384" cy="84" r="3" strokeWidth="1.5" />
 
-      {/* Estela mágica de destellos */}
-      <g>
-        <circle cx="246" cy="48" r="9" fill="url(#jrsSkyGlow)" className="jrs-sky-spark jrs-sky-spark-1" />
-        <circle cx="246" cy="48" r="2" fill="#FBBF24" className="jrs-sky-spark jrs-sky-spark-1" />
-        <circle cx="266" cy="40" r="1.6" fill="#FDE68A" className="jrs-sky-spark jrs-sky-spark-2" />
-        <circle cx="280" cy="52" r="2.2" fill="#FBBF24" className="jrs-sky-spark jrs-sky-spark-3" />
-        <circle cx="296" cy="44" r="1.3" fill="#FFFFFF" className="jrs-sky-spark jrs-sky-spark-4" />
-        <circle cx="308" cy="56" r="1.7" fill="#FDE68A" className="jrs-sky-spark jrs-sky-spark-2" />
-        <circle cx="322" cy="47" r="1.1" fill="#FBBF24" className="jrs-sky-spark jrs-sky-spark-3" />
-        <path d="M232 50 Q270 44 326 50" stroke="#FDE68A" strokeWidth="1" strokeDasharray="2 5" opacity="0.6" />
+        {/* Patines */}
+        <path d="M288 106 L392 106 C403 106 409 99 406 93" />
+        <path d="M288 106 C280 106 277 98 284 96 C290 95 291 102 286 102" />
+        <path d="M318 94 L318 106 M374 94 L374 106" />
       </g>
+
+      {/* Estela de polvo de estrellas */}
+      <path
+        d={`M${TRAIL_P0.x} ${TRAIL_P0.y} Q${TRAIL_P1.x} ${TRAIL_P1.y} ${TRAIL_P2.x} ${TRAIL_P2.y}`}
+        stroke="url(#jrsGoldLine)"
+        strokeWidth="1.2"
+        strokeDasharray="1 6"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <path
+        d={`M${TRAIL_P0.x} ${TRAIL_P0.y + 6} Q${TRAIL_P1.x + 10} ${TRAIL_P1.y + 22} ${TRAIL_P2.x} ${TRAIL_P2.y + 18}`}
+        stroke="url(#jrsGoldLine)"
+        strokeWidth="0.9"
+        strokeDasharray="1 8"
+        strokeLinecap="round"
+        opacity="0.5"
+      />
+      {STARDUST.map((d, i) => (
+        <circle key={`d-${i}`} cx={d.cx} cy={d.cy} r={d.r} fill="#FCD34D" opacity={d.op} className={d.cls} />
+      ))}
+      {TRAIL_STARS.map((s, i) => (
+        <g key={`s-${i}`} className={`jrs-sky-spark jrs-sky-spark-${(i % 4) + 1}`}>
+          <circle cx={s.cx} cy={s.cy} r={s.s * 1.6} fill="url(#jrsGoldDust)" opacity="0.6" />
+          <path d={star4(s.cx, s.cy, s.s)} fill="#FCD34D" />
+        </g>
+      ))}
     </svg>
   );
 }
@@ -949,8 +991,8 @@ export function SantaSkyFlight() {
         /* Recorrido principal: derecha→izquierda, pausa, izquierda→derecha, pausa */
         @keyframes jrsSkyTrackMain {
           0% { transform: translate3d(0, 0, 0); }
-          29% { transform: translate3d(calc(-100% - 360px), 0, 0); }
-          50% { transform: translate3d(calc(-100% - 360px), 0, 0); }
+          29% { transform: translate3d(calc(-100% - 520px), 0, 0); }
+          50% { transform: translate3d(calc(-100% - 520px), 0, 0); }
           79% { transform: translate3d(0, 0, 0); }
           100% { transform: translate3d(0, 0, 0); }
         }
@@ -961,8 +1003,8 @@ export function SantaSkyFlight() {
         /* Recorrido lejano: izquierda→derecha, pausa, derecha→izquierda, pausa */
         @keyframes jrsSkyTrackFar {
           0% { transform: translate3d(0, 0, 0); }
-          34% { transform: translate3d(calc(100% + 260px), 0, 0); }
-          52% { transform: translate3d(calc(100% + 260px), 0, 0); }
+          34% { transform: translate3d(calc(100% + 300px), 0, 0); }
+          52% { transform: translate3d(calc(100% + 300px), 0, 0); }
           86% { transform: translate3d(0, 0, 0); }
           100% { transform: translate3d(0, 0, 0); }
         }
@@ -1039,6 +1081,18 @@ export function SantaSkyFlight() {
         .jrs-sky-spark-3 { animation-delay: 0.7s; animation-duration: 1.2s; }
         .jrs-sky-spark-4 { animation-delay: 1.05s; animation-duration: 1.9s; }
         .jrs-sky-nose { animation: jrsSkyNose 1.1s ease-in-out infinite; }
+        @keyframes jrsSkyWave {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(-16deg); }
+        }
+        .jrs-sky-wave {
+          transform-box: fill-box;
+          transform-origin: 100% 100%;
+          animation: jrsSkyWave 1.3s ease-in-out infinite;
+        }
+        .jrs-sky-gold {
+          filter: drop-shadow(0 0 2px rgba(245, 184, 46, 0.9)) drop-shadow(0 0 8px rgba(252, 211, 77, 0.55));
+        }
 
         @media (prefers-reduced-motion: reduce) {
           .jrs-sky-root { display: none; }
@@ -1047,7 +1101,7 @@ export function SantaSkyFlight() {
 
       {/* Trineo lejano (más pequeño y transparente, al fondo) */}
       <div className="jrs-sky-track jrs-sky-track-far">
-        <div className="absolute right-full top-[46%] w-[110px] sm:w-[150px] opacity-30">
+        <div className="absolute right-full top-[46%] w-[150px] sm:w-[230px] opacity-[0.45] jrs-sky-gold">
           <div className="jrs-sky-alt-far">
             <div className="jrs-sky-bob-far">
               <div className="jrs-sky-scale-far">
@@ -1062,7 +1116,7 @@ export function SantaSkyFlight() {
 
       {/* Trineo principal */}
       <div className="jrs-sky-track jrs-sky-track-main">
-        <div className="absolute left-full top-[2%] w-[190px] sm:w-[270px] opacity-70">
+        <div className="absolute left-full top-[2%] w-[270px] sm:w-[440px] opacity-[0.95] jrs-sky-gold">
           <div className="jrs-sky-alt-main">
             <div className="jrs-sky-bob-main">
               <div className="jrs-sky-scale-main">
