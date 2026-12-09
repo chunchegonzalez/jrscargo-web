@@ -296,7 +296,7 @@ export function AnimatedSnowfall({ variant = 'light' }: { variant?: 'light' | 'd
 
 /* ───────────────────── Guirnalda de luces navideñas ───────────────────── */
 
-const BULB_COLORS = ['#EF4444', '#FBBF24', '#FFFFFF', '#38BDF8', '#F97316', '#22C55E'];
+const BULB_COLORS = ['#EF4444', '#FBBF24', '#A855F7', '#38BDF8', '#F97316', '#22C55E'];
 
 export function StringLights() {
   const swags = 6;
@@ -321,11 +321,14 @@ export function StringLights() {
       const t = b / 6;
       const pt = bez(p0, p1, p2, t);
       const color = BULB_COLORS[(s * 5 + b) % BULB_COLORS.length];
-      const phase = (s * 5 + b) % 3;
+      const phase = (s * 5 + b) % 4;
       items.push(
-        <g key={`b-${s}-${b}`} className={`jrs-bulb jrs-bulb-${phase}`}>
-          <circle cx={r1(pt.x)} cy={r1(pt.y + 5)} r="9" fill={color} fillOpacity="0.28" />
-          <ellipse cx={r1(pt.x)} cy={r1(pt.y + 6)} rx="3.6" ry="5.2" fill={color} />
+        <g key={`b-${s}-${b}`}>
+          <g className={`jrs-xmas-bulb jrs-xmas-bulb-${phase}`}>
+            <circle cx={r1(pt.x)} cy={r1(pt.y + 6)} r="11" fill={color} fillOpacity="0.32" />
+            <ellipse cx={r1(pt.x)} cy={r1(pt.y + 6)} rx="3.8" ry="5.4" fill={color} />
+            <ellipse cx={r1(pt.x - 1.2)} cy={r1(pt.y + 4.2)} rx="1.1" ry="1.9" fill="#FFFFFF" fillOpacity="0.75" />
+          </g>
           <rect x={r1(pt.x - 2)} y={r1(pt.y - 1)} width="4" height="3.5" rx="1" fill="#475569" />
         </g>
       );
@@ -334,16 +337,23 @@ export function StringLights() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[60px] sm:top-[74px] z-[3] h-12 sm:h-16 overflow-hidden">
-      <style jsx>{`
-        @keyframes jrsBulbTwinkle {
-          0%, 100% { opacity: 0.45; }
-          50% { opacity: 1; }
+      <style jsx global>{`
+        @keyframes jrsXmasBulbBlink {
+          0%, 100% { opacity: 1; }
+          8% { opacity: 1; }
+          14% { opacity: 0.18; }
+          38% { opacity: 0.18; }
+          44% { opacity: 1; }
+          58% { opacity: 0.85; }
+          62% { opacity: 1; }
         }
-        .jrs-bulb-0 { animation: jrsBulbTwinkle 2.2s ease-in-out infinite; }
-        .jrs-bulb-1 { animation: jrsBulbTwinkle 2.9s ease-in-out 0.7s infinite; }
-        .jrs-bulb-2 { animation: jrsBulbTwinkle 3.5s ease-in-out 1.4s infinite; }
+        .jrs-xmas-bulb { will-change: opacity; }
+        .jrs-xmas-bulb-0 { animation: jrsXmasBulbBlink 1.6s ease-in-out 0s infinite; }
+        .jrs-xmas-bulb-1 { animation: jrsXmasBulbBlink 1.6s ease-in-out 0.4s infinite; }
+        .jrs-xmas-bulb-2 { animation: jrsXmasBulbBlink 1.6s ease-in-out 0.8s infinite; }
+        .jrs-xmas-bulb-3 { animation: jrsXmasBulbBlink 1.6s ease-in-out 1.2s infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .jrs-bulb-0, .jrs-bulb-1, .jrs-bulb-2 { animation: none; }
+          .jrs-xmas-bulb-0, .jrs-xmas-bulb-1, .jrs-xmas-bulb-2, .jrs-xmas-bulb-3 { animation: none; }
         }
       `}</style>
       <svg
@@ -812,6 +822,259 @@ export function SantaSleighArt({ className = '' }: { className?: string }) {
       <circle cx="118" cy="30" r="1" fill="#FDE68A" />
       <circle cx="114" cy="14" r="0.9" fill="#FDE68A" />
     </svg>
+  );
+}
+
+/* ───────────────────── Santa volando de fondo (cielo del Hero) ───────────────────── */
+
+function SkyReindeer({ x, y, body, lead = false }: { x: number; y: number; body: string; lead?: boolean }) {
+  return (
+    <g>
+      {/* Patas (galope alternado) */}
+      <g className="jrs-sky-leg-a">
+        <path d={`M${x - 5} ${y + 3} L${x - 9} ${y + 12}`} stroke="#5B3716" strokeWidth="1.8" strokeLinecap="round" />
+        <path d={`M${x + 6} ${y + 3} L${x + 10} ${y + 12}`} stroke="#5B3716" strokeWidth="1.8" strokeLinecap="round" />
+      </g>
+      <g className="jrs-sky-leg-b">
+        <path d={`M${x - 2} ${y + 3} L${x - 4} ${y + 12}`} stroke="#6B4520" strokeWidth="1.8" strokeLinecap="round" />
+        <path d={`M${x + 9} ${y + 2} L${x + 13} ${y + 11}`} stroke="#6B4520" strokeWidth="1.8" strokeLinecap="round" />
+      </g>
+      {/* Cuerpo */}
+      <ellipse cx={x + 2} cy={y} rx="11" ry="5.4" fill={body} />
+      <ellipse cx={x + 2} cy={y + 1.8} rx="7" ry="2.4" fill="#F5DEB3" fillOpacity="0.55" />
+      {/* Cuello y cabeza */}
+      <path d={`M${x - 7} ${y - 2} L${x - 12} ${y - 9} L${x - 8} ${y - 10} L${x - 4} ${y - 3} Z`} fill={body} />
+      <ellipse cx={x - 13} cy={y - 10} rx="4" ry="2.8" fill={body} />
+      <circle cx={x - 12} cy={y - 11} r="0.8" fill="#1F1309" />
+      {/* Cornamenta */}
+      <path
+        d={`M${x - 11} ${y - 12} L${x - 13} ${y - 19} M${x - 12.4} ${y - 16} L${x - 16} ${y - 17} M${x - 9} ${y - 12} L${x - 7} ${y - 19} M${x - 7.6} ${y - 16} L${x - 4.5} ${y - 17.5}`}
+        stroke="#7C4A1E"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      {/* Nariz */}
+      <circle
+        cx={x - 17}
+        cy={y - 9.6}
+        r={lead ? 2 : 1.2}
+        fill={lead ? '#EF4444' : '#3F2A14'}
+        className={lead ? 'jrs-sky-nose' : undefined}
+      />
+      {/* Cola */}
+      <path d={`M${x + 13} ${y - 2} l3 -2 l-1 3 Z`} fill="#F5DEB3" />
+    </g>
+  );
+}
+
+function SkySleighArt() {
+  return (
+    <svg viewBox="0 0 330 80" fill="none" aria-hidden="true" className="w-full h-auto overflow-visible">
+      <defs>
+        <linearGradient id="jrsSkySleighBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#EF4444" />
+          <stop offset="100%" stopColor="#991B1B" />
+        </linearGradient>
+        <radialGradient id="jrsSkyGlow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#FDE68A" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Riendas */}
+      <path d="M8 34 Q60 26 112 36 Q140 40 170 42" stroke="#B45309" strokeWidth="1.2" fill="none" />
+      <path d="M36 36 Q70 30 112 38" stroke="#B45309" strokeWidth="0.9" fill="none" opacity="0.8" />
+
+      {/* 4 renos en fila */}
+      <SkyReindeer x={26} y={40} body="#8B5A2B" lead />
+      <SkyReindeer x={58} y={42} body="#9A6634" />
+      <SkyReindeer x={90} y={40} body="#8B5A2B" />
+      <SkyReindeer x={122} y={42} body="#A0703C" />
+
+      {/* Saco de regalos */}
+      <path d="M206 34 Q200 14 216 11 Q232 14 226 34 Z" fill="#7C2D12" />
+      <rect x="208" y="17" width="9" height="8" rx="1" fill="#16A34A" />
+      <rect x="211.6" y="17" width="2" height="8" fill="#FBBF24" />
+      <rect x="218" y="20" width="7" height="7" rx="1" fill="#2563EB" />
+      <rect x="220.6" y="20" width="1.8" height="7" fill="#F8FAFC" />
+
+      {/* Santa */}
+      <circle cx="192" cy="23" r="6" fill="#FDE1C7" />
+      <path d="M185.5 21 Q191 8 201 16 L197.5 18.5 Z" fill="#DC2626" />
+      <circle cx="201.6" cy="16.4" r="2.1" fill="#FFFFFF" />
+      <rect x="185" y="19.6" width="13" height="2.8" rx="1.4" fill="#FFFFFF" />
+      <path d="M186 25.5 Q192 35 198 25.5 Z" fill="#FFFFFF" />
+      <path d="M182 31 Q192 26 201 31 L201 41 L182 41 Z" fill="#DC2626" />
+      <path d="M182 31 L174 36" stroke="#DC2626" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="173" cy="36.4" r="1.8" fill="#1F2937" />
+
+      {/* Trineo */}
+      <path
+        d="M168 34 L226 34 Q233 34 231 42 L227 50 Q224 54 216 54 L178 54 Q168 54 168 46 Z"
+        fill="url(#jrsSkySleighBody)"
+      />
+      <path d="M168 38.5 L231 38.5" stroke="#FBBF24" strokeWidth="2.2" />
+      <path d="M178 44 Q188 48 198 44 Q208 48 218 44" stroke="#FBBF24" strokeWidth="1.2" fill="none" opacity="0.8" />
+      <path d="M162 61 L222 61 Q234 61 234 52" stroke="#D4A017" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+      <path d="M162 61 Q156 61 157.5 55" stroke="#D4A017" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+      <path d="M180 54 L180 61 M214 54 L214 61" stroke="#D4A017" strokeWidth="2.2" />
+
+      {/* Estela mágica de destellos */}
+      <g>
+        <circle cx="246" cy="48" r="9" fill="url(#jrsSkyGlow)" className="jrs-sky-spark jrs-sky-spark-1" />
+        <circle cx="246" cy="48" r="2" fill="#FBBF24" className="jrs-sky-spark jrs-sky-spark-1" />
+        <circle cx="266" cy="40" r="1.6" fill="#FDE68A" className="jrs-sky-spark jrs-sky-spark-2" />
+        <circle cx="280" cy="52" r="2.2" fill="#FBBF24" className="jrs-sky-spark jrs-sky-spark-3" />
+        <circle cx="296" cy="44" r="1.3" fill="#FFFFFF" className="jrs-sky-spark jrs-sky-spark-4" />
+        <circle cx="308" cy="56" r="1.7" fill="#FDE68A" className="jrs-sky-spark jrs-sky-spark-2" />
+        <circle cx="322" cy="47" r="1.1" fill="#FBBF24" className="jrs-sky-spark jrs-sky-spark-3" />
+        <path d="M232 50 Q270 44 326 50" stroke="#FDE68A" strokeWidth="1" strokeDasharray="2 5" opacity="0.6" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Santa con trineo volando por el cielo del Hero como "video de fondo".
+ * Usa animaciones con duraciones que no coinciden entre sí (52s, 19s, 23s, 3.7s y 71s)
+ * para que cada pasada salga con distinta altura, tamaño y dirección y no se note la repetición.
+ */
+export function SantaSkyFlight() {
+  return (
+    <div
+      aria-hidden="true"
+      className="jrs-sky-root pointer-events-none absolute inset-x-0 top-[70px] sm:top-[88px] h-[58%] z-[2] overflow-hidden"
+    >
+      <style jsx global>{`
+        /* Recorrido principal: derecha→izquierda, pausa, izquierda→derecha, pausa */
+        @keyframes jrsSkyTrackMain {
+          0% { transform: translate3d(0, 0, 0); }
+          29% { transform: translate3d(calc(-100% - 360px), 0, 0); }
+          50% { transform: translate3d(calc(-100% - 360px), 0, 0); }
+          79% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(0, 0, 0); }
+        }
+        @keyframes jrsSkyFlipMain {
+          0%, 49.99% { transform: scaleX(1); }
+          50%, 100% { transform: scaleX(-1); }
+        }
+        /* Recorrido lejano: izquierda→derecha, pausa, derecha→izquierda, pausa */
+        @keyframes jrsSkyTrackFar {
+          0% { transform: translate3d(0, 0, 0); }
+          34% { transform: translate3d(calc(100% + 260px), 0, 0); }
+          52% { transform: translate3d(calc(100% + 260px), 0, 0); }
+          86% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(0, 0, 0); }
+        }
+        @keyframes jrsSkyFlipFar {
+          0%, 51.99% { transform: scaleX(-1); }
+          52%, 100% { transform: scaleX(1); }
+        }
+        /* Cambios de altura lentos (curva irregular) */
+        @keyframes jrsSkyAltitude {
+          0% { transform: translate3d(0, 0, 0); }
+          21% { transform: translate3d(0, 110px, 0); }
+          47% { transform: translate3d(0, 36px, 0); }
+          68% { transform: translate3d(0, 150px, 0); }
+          84% { transform: translate3d(0, 64px, 0); }
+          100% { transform: translate3d(0, 0, 0); }
+        }
+        /* Vaivén e inclinación del vuelo */
+        @keyframes jrsSkyBob {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+          30% { transform: translate3d(0, -14px, 0) rotate(2deg); }
+          62% { transform: translate3d(0, 8px, 0) rotate(-5deg); }
+        }
+        /* Cambios de tamaño (cercanía) */
+        @keyframes jrsSkyScale {
+          0%, 100% { transform: scale(0.82); }
+          33% { transform: scale(1.08); }
+          58% { transform: scale(0.7); }
+          80% { transform: scale(0.96); }
+        }
+        @keyframes jrsSkyLegA {
+          0%, 100% { transform: rotate(16deg); }
+          50% { transform: rotate(-14deg); }
+        }
+        @keyframes jrsSkyLegB {
+          0%, 100% { transform: rotate(-14deg); }
+          50% { transform: rotate(16deg); }
+        }
+        @keyframes jrsSkySpark {
+          0%, 100% { opacity: 0.15; transform: scale(0.6); }
+          50% { opacity: 1; transform: scale(1.15); }
+        }
+        @keyframes jrsSkyNose {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.45; }
+        }
+
+        .jrs-sky-track {
+          position: absolute;
+          inset: 0;
+          will-change: transform;
+        }
+        .jrs-sky-track-main { animation: jrsSkyTrackMain 52s linear -6s infinite; }
+        .jrs-sky-track-far { animation: jrsSkyTrackFar 71s linear -27s infinite; }
+        .jrs-sky-flip-main { animation: jrsSkyFlipMain 52s linear -6s infinite; }
+        .jrs-sky-flip-far { animation: jrsSkyFlipFar 71s linear -27s infinite; }
+        .jrs-sky-alt-main { animation: jrsSkyAltitude 19s ease-in-out infinite; will-change: transform; }
+        .jrs-sky-alt-far { animation: jrsSkyAltitude 29s ease-in-out -11s infinite reverse; will-change: transform; }
+        .jrs-sky-bob-main { animation: jrsSkyBob 3.7s ease-in-out infinite; will-change: transform; }
+        .jrs-sky-bob-far { animation: jrsSkyBob 4.9s ease-in-out -1.3s infinite; will-change: transform; }
+        .jrs-sky-scale-main { animation: jrsSkyScale 23s ease-in-out infinite; transform-origin: center; }
+        .jrs-sky-scale-far { animation: jrsSkyScale 37s ease-in-out -9s infinite; transform-origin: center; }
+        .jrs-sky-leg-a, .jrs-sky-leg-b {
+          transform-box: fill-box;
+          transform-origin: 50% 0%;
+        }
+        .jrs-sky-leg-a { animation: jrsSkyLegA 0.55s ease-in-out infinite; }
+        .jrs-sky-leg-b { animation: jrsSkyLegB 0.55s ease-in-out infinite; }
+        .jrs-sky-spark {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: jrsSkySpark 1.4s ease-in-out infinite;
+        }
+        .jrs-sky-spark-2 { animation-delay: 0.35s; animation-duration: 1.7s; }
+        .jrs-sky-spark-3 { animation-delay: 0.7s; animation-duration: 1.2s; }
+        .jrs-sky-spark-4 { animation-delay: 1.05s; animation-duration: 1.9s; }
+        .jrs-sky-nose { animation: jrsSkyNose 1.1s ease-in-out infinite; }
+
+        @media (prefers-reduced-motion: reduce) {
+          .jrs-sky-root { display: none; }
+        }
+      `}</style>
+
+      {/* Trineo lejano (más pequeño y transparente, al fondo) */}
+      <div className="jrs-sky-track jrs-sky-track-far">
+        <div className="absolute right-full top-[46%] w-[110px] sm:w-[150px] opacity-30">
+          <div className="jrs-sky-alt-far">
+            <div className="jrs-sky-bob-far">
+              <div className="jrs-sky-scale-far">
+                <div className="jrs-sky-flip-far">
+                  <SkySleighArt />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Trineo principal */}
+      <div className="jrs-sky-track jrs-sky-track-main">
+        <div className="absolute left-full top-[2%] w-[190px] sm:w-[270px] opacity-70">
+          <div className="jrs-sky-alt-main">
+            <div className="jrs-sky-bob-main">
+              <div className="jrs-sky-scale-main">
+                <div className="jrs-sky-flip-main">
+                  <SkySleighArt />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
