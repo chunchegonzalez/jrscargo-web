@@ -109,8 +109,19 @@ interface TrackingData {
 const RECENT_KEY = 'jrs_portal_recent_trackings';
 
 function computeActiveStep(statusLabel: string, timeline: TimelineEvent[]): number {
+  const isDeliveredText = (txt: string) => {
+    const s = (txt || '').toLowerCase();
+    return (s.includes('entregad') || s.includes('delivered')) && !s.includes('por entregar') && !s.includes('disponible');
+  };
+
+  if (
+    isDeliveredText(statusLabel) ||
+    (timeline || []).some(e => isDeliveredText(e.status || ''))
+  ) {
+    return 3;
+  }
+
   const combined = `${statusLabel || ''} ${(timeline || []).map(e => e.status).join(' ')}`.toLowerCase();
-  if (combined.includes('entregad') && !combined.includes('por entregar')) return 3;
   if (
     combined.includes('bodega central') ||
     combined.includes('por entregar') ||
