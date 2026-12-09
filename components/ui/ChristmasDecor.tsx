@@ -728,6 +728,93 @@ export function OrbitFestiveDecor() {
   );
 }
 
+/* ───────────────────── Regalo para las rutas del Hero ───────────────────── */
+
+export function RouteGiftArt({
+  body = '#DC2626',
+  ribbon = '#FBBF24',
+  className = '',
+}: {
+  body?: string;
+  ribbon?: string;
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none ${className}`}>
+      <GiftBoxArt body={body} ribbon={ribbon} />
+    </div>
+  );
+}
+
+/* ───────────────────── Trineo de Santa con renos (mira a la izquierda) ───────────────────── */
+
+export function SantaSleighArt({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 120 56"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none drop-shadow-md ${className}`}
+    >
+      {/* Riendas */}
+      <path d="M30 27 Q52 22 74 30" stroke="#B45309" strokeWidth="1.3" fill="none" />
+      <path d="M10 25 Q20 22 30 27" stroke="#B45309" strokeWidth="1.3" fill="none" />
+
+      {/* Reno delantero */}
+      <g>
+        <ellipse cx="13" cy="30" rx="8" ry="4.6" fill="#8B5A2B" />
+        <path d="M7 28 L3 22 L6 21 L9 26 Z" fill="#8B5A2B" />
+        <circle cx="3.2" cy="21.3" r="1.6" fill="#EF4444" />
+        <path d="M5.5 20 L4 15 M5.5 20 L8 16 M4.7 17.3 L2.5 16" stroke="#7C4A1E" strokeWidth="1" strokeLinecap="round" />
+        <path d="M8 34 L6 40 M12 34 L11 40 M16 34 L18 40 M19 33 L22 39" stroke="#6B3F1A" strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+
+      {/* Reno trasero */}
+      <g>
+        <ellipse cx="32" cy="31" rx="8" ry="4.6" fill="#9A6634" />
+        <path d="M26 29 L22 23 L25 22 L28 27 Z" fill="#9A6634" />
+        <circle cx="22.3" cy="22.4" r="1.2" fill="#3F2A14" />
+        <path d="M24.5 21 L23 16 M24.5 21 L27 17 M23.7 18.3 L21.5 17" stroke="#7C4A1E" strokeWidth="1" strokeLinecap="round" />
+        <path d="M27 35 L25 41 M31 35 L30 41 M35 35 L37 41 M38 34 L41 40" stroke="#6B3F1A" strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+
+      {/* Saco de regalos */}
+      <path d="M92 26 Q88 12 100 10 Q112 12 108 26 Z" fill="#7C2D12" />
+      <rect x="95" y="14" width="8" height="7" rx="1" fill="#16A34A" />
+      <rect x="98" y="14" width="2" height="7" fill="#FBBF24" />
+
+      {/* Santa */}
+      <circle cx="84" cy="17" r="5" fill="#FDE1C7" />
+      <path d="M79 15 Q84 5 92 12 L89 14 Z" fill="#DC2626" />
+      <circle cx="92.5" cy="12.5" r="1.8" fill="#FFFFFF" />
+      <rect x="78.6" y="14" width="10.6" height="2.4" rx="1.2" fill="#FFFFFF" />
+      <path d="M79.5 19 Q84 26 88.5 19 Z" fill="#FFFFFF" />
+      <path d="M77 24 Q84 20 91 24 L91 32 L77 32 Z" fill="#DC2626" />
+
+      {/* Trineo */}
+      <path
+        d="M70 26 L108 26 Q112 26 111 32 L108 38 Q106 41 100 41 L76 41 Q70 41 70 35 Z"
+        fill="#DC2626"
+      />
+      <path d="M70 29 L111 29" stroke="#FBBF24" strokeWidth="2" />
+      <path
+        d="M66 46 L106 46 Q114 46 114 40"
+        stroke="#D4A017"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path d="M66 46 Q62 46 63 42" stroke="#D4A017" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <path d="M78 41 L78 46 M100 41 L100 46" stroke="#D4A017" strokeWidth="2" />
+
+      {/* Estela de destellos */}
+      <circle cx="116" cy="22" r="1.4" fill="#FBBF24" />
+      <circle cx="118" cy="30" r="1" fill="#FDE68A" />
+      <circle cx="114" cy="14" r="0.9" fill="#FDE68A" />
+    </svg>
+  );
+}
+
 /* Compatibilidad con versión anterior */
 export function MiniGiftBadge({ className = '' }: { className?: string }) {
   return (

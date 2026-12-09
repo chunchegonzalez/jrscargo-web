@@ -19,6 +19,8 @@ import {
   ChristmasBrandLogo,
   DynamicPineBranches,
   OrbitFestiveDecor,
+  RouteGiftArt,
+  SantaSleighArt,
   SnowCap,
   SnowDrift,
   StringLights,
@@ -506,9 +508,15 @@ export default function Hero() {
                     animation: 'gpu-plane-miami 4s linear infinite',
                   }}
                 >
-                  <div className="w-6 h-6 flex items-center justify-center rotate-[181deg] -translate-x-1/2 -translate-y-1/2 origin-center">
-                    <Plane size={24} className="fill-current opacity-80" />
-                  </div>
+                  {showChristmas ? (
+                    <div className="w-16 h-8 flex items-center justify-center -rotate-[24deg] -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <SantaSleighArt className="w-16 h-auto" />
+                    </div>
+                  ) : (
+                    <div className="w-6 h-6 flex items-center justify-center rotate-[181deg] -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <Plane size={24} className="fill-current opacity-80" />
+                    </div>
+                  )}
                 </div>
 
                 {/* Spain Air Plane (Moving ↘️) */}
@@ -519,9 +527,15 @@ export default function Hero() {
                     animation: 'gpu-plane-spain 4.5s linear 0.8s infinite',
                   }}
                 >
-                  <div className="w-6 h-6 flex items-center justify-center rotate-[85deg] -translate-x-1/2 -translate-y-1/2 origin-center">
-                    <Plane size={24} className="fill-current opacity-80" />
-                  </div>
+                  {showChristmas ? (
+                    <div className="w-7 h-7 flex items-center justify-center -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <RouteGiftArt body="#DC2626" ribbon="#FBBF24" className="w-7 h-7" />
+                    </div>
+                  ) : (
+                    <div className="w-6 h-6 flex items-center justify-center rotate-[85deg] -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <Plane size={24} className="fill-current opacity-80" />
+                    </div>
+                  )}
                 </div>
 
                 {/* China Air Plane (Moving ↗️) */}
@@ -532,9 +546,15 @@ export default function Hero() {
                     animation: 'gpu-plane-china 5s linear 1.5s infinite',
                   }}
                 >
-                  <div className="w-6 h-6 flex items-center justify-center rotate-[5deg] -translate-x-1/2 -translate-y-1/2 origin-center">
-                    <Plane size={24} className="fill-current opacity-80" />
-                  </div>
+                  {showChristmas ? (
+                    <div className="w-7 h-7 flex items-center justify-center -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <RouteGiftArt body="#E8A317" ribbon="#DC2626" className="w-7 h-7" />
+                    </div>
+                  ) : (
+                    <div className="w-6 h-6 flex items-center justify-center rotate-[5deg] -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <Plane size={24} className="fill-current opacity-80" />
+                    </div>
+                  )}
                 </div>
 
                 {/* Miami Sea Container (Moving ↖️) */}
@@ -545,9 +565,15 @@ export default function Hero() {
                     animation: 'gpu-ship-miami 6s linear 2.2s infinite',
                   }}
                 >
-                  <div className="w-7 h-7 flex items-center justify-center -translate-x-1/2 -translate-y-1/2 origin-center">
-                    <Container size={26} strokeWidth={2.5} className="opacity-80" />
-                  </div>
+                  {showChristmas ? (
+                    <div className="w-8 h-8 flex items-center justify-center -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <RouteGiftArt body="#16A34A" ribbon="#DC2626" className="w-8 h-8" />
+                    </div>
+                  ) : (
+                    <div className="w-7 h-7 flex items-center justify-center -translate-x-1/2 -translate-y-1/2 origin-center">
+                      <Container size={26} strokeWidth={2.5} className="opacity-80" />
+                    </div>
+                  )}
                 </div>
               </div>
 
