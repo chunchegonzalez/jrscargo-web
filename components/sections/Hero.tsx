@@ -18,7 +18,6 @@ import {
   AnimatedSnowfall,
   ChristmasBrandLogo,
   DynamicPineBranches,
-  OrbitFestiveDecor,
   RouteGiftArt,
   SantaSleighArt,
   SnowCap,
@@ -642,9 +641,6 @@ export default function Hero() {
                     )}
                   </div>
                 </div>
-
-                {/* Regalos y esferas flotando en la órbita (Edición Navideña) */}
-                {showChristmas && <OrbitFestiveDecor />}
 
                 {/* Floating Cards (GPU-Composited) */}
 
