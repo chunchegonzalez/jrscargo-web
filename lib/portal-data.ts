@@ -1957,6 +1957,13 @@ async function checkAndNotifyRecentInTransit(
   await savePortalOpsState(opsState);
 }
 
+let autoNotifyInFlight: Promise<{
+  paused: boolean;
+  pendingFound: number;
+  sentCount: number;
+  errorCount: number;
+}> | null = null;
+
 export async function runAutomaticPortalNotifications(options?: {
   maxGroups?: number;
 }): Promise<{
@@ -1965,177 +1972,188 @@ export async function runAutomaticPortalNotifications(options?: {
   sentCount: number;
   errorCount: number;
 }> {
-  const ops = await loadPortalOpsState();
-  if (ops.notificationsPaused) {
-    return { paused: true, pendingFound: 0, sentCount: 0, errorCount: 0 };
+  if (autoNotifyInFlight) {
+    return autoNotifyInFlight;
   }
 
-  const [{ packages, receptions }, accountsState, rawClients] = await Promise.all([
-    getAllPortalPackagesForAdmin({ forceRefresh: true }),
-    loadPortalAccountsState(),
-    getClients().catch(() => []),
-  ]);
-
-  const accountsMap = accountsState.accounts || {};
-  const claimsList = Object.values(ops.claims || {});
-  const allKnownPackages = [...packages, ...receptions];
-  const notifiedStages: Record<string, string[]> = { ...(ops.notifiedStages || {}) };
-
-  const pendingGroupsMap = new Map<
-    string,
-    {
-      id: string;
-      to: string;
-      clientName: string;
-      stage: PortalNotificationStage;
-      packages: PortalNotificationLogPackage[];
-    }
-  >();
-
-  for (const c of (rawClients || []) as Array<{ id?: string; name?: string; email?: string }>) {
-    const name = String(c.name || '').trim();
-    const email = String(c.email || '').trim().toLowerCase();
-    if (!name || name.startsWith('SYSTEM_') || !email || !email.includes('@') || email.includes('pendiente@')) {
-      continue;
+  const task = (async () => {
+    const ops = await loadPortalOpsState();
+    if (ops.notificationsPaused) {
+      return { paused: true, pendingFound: 0, sentCount: 0, errorCount: 0 };
     }
 
-    const acct = accountsMap[email];
-    if (acct?.notifications?.enabled === false) continue;
+    const [{ packages, receptions }, accountsState, rawClients] = await Promise.all([
+      getAllPortalPackagesForAdmin({ forceRefresh: true }),
+      loadPortalAccountsState(),
+      getClients().catch(() => []),
+    ]);
 
-    const cid = String(c.id || '');
-    const pseudoSession: PortalClientSession = {
-      clientId: cid,
-      email,
-      name,
-      lockerCode: acct?.lockerCode || '',
-    };
+    const accountsMap = accountsState.accounts || {};
+    const claimsList = Object.values(ops.claims || {});
+    const allKnownPackages = [...packages, ...receptions];
+    const notifiedStages: Record<string, string[]> = { ...(ops.notifiedStages || {}) };
 
-    const clientClaims = claimsList.filter(
-      cl => (cid && cl.clientId === cid) || cl.clientEmail.toLowerCase() === email
-    );
-    const claimedSet = new Set(clientClaims.map(cl => cl.trackingNumber.toUpperCase()));
+    const pendingGroupsMap = new Map<
+      string,
+      {
+        id: string;
+        to: string;
+        clientName: string;
+        stage: PortalNotificationStage;
+        packages: PortalNotificationLogPackage[];
+      }
+    >();
 
-    const matchedPkgs = allKnownPackages.filter(p => {
-      const trkUp = p.trackingNumber.toUpperCase();
-      if (isPackageExcludedForClient(ops, trkUp, email, cid)) return false;
-      if (claimedSet.has(trkUp)) return true;
-      if (ops.claims && ops.claims[trkUp]) return false;
-      return matchesClientOwner(pseudoSession, p.clientName, p.clientCode);
-    });
-
-    for (const p of matchedPkgs) {
-      if (
-        p.statusKey !== 'bodega_origen' &&
-        p.statusKey !== 'en_transito' &&
-        p.statusKey !== 'disponible'
-      ) {
+    for (const c of (rawClients || []) as Array<{ id?: string; name?: string; email?: string }>) {
+      const name = String(c.name || '').trim();
+      const email = String(c.email || '').trim().toLowerCase();
+      if (!name || name.startsWith('SYSTEM_') || !email || !email.includes('@') || email.includes('pendiente@')) {
         continue;
       }
-      if (p.statusKey === 'bodega_origen' && acct?.notifications?.onMiamiReceived === false) continue;
-      if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
-      if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
 
-      const trkUp = p.trackingNumber.toUpperCase();
-      const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
-      if (sent.includes(p.statusKey)) continue;
+      const acct = accountsMap[email];
+      if (acct?.notifications?.enabled === false) continue;
 
-      const manifestKey =
-        p.statusKey === 'en_transito'
-          ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
-          : p.statusKey === 'bodega_origen'
-          ? 'BODEGA_MIAMI'
-          : 'BODEGA_CR';
-      const groupId = `${email}::${p.statusKey}::${manifestKey}`;
-      const existing = pendingGroupsMap.get(groupId);
-      const pkgEntry: PortalNotificationLogPackage = {
-        trackingNumber: p.trackingNumber,
-        description: p.description,
-        weight: p.weight ? `${p.weight} ${p.weightUnit || 'lbs'}`.trim() : undefined,
+      const cid = String(c.id || '');
+      const pseudoSession: PortalClientSession = {
+        clientId: cid,
+        email,
+        name,
+        lockerCode: acct?.lockerCode || '',
       };
-      if (existing) {
-        if (!existing.packages.some(x => x.trackingNumber.toUpperCase() === trkUp)) {
-          existing.packages.push(pkgEntry);
-        }
-      } else {
-        pendingGroupsMap.set(groupId, {
-          id: groupId,
-          to: email,
-          clientName: name,
-          stage: p.statusKey,
-          packages: [pkgEntry],
-        });
-      }
-    }
-  }
 
-  const groups = Array.from(pendingGroupsMap.values());
-  if (groups.length === 0) {
-    return { paused: false, pendingFound: 0, sentCount: 0, errorCount: 0 };
-  }
+      const clientClaims = claimsList.filter(
+        cl => (cid && cl.clientId === cid) || cl.clientEmail.toLowerCase() === email
+      );
+      const claimedSet = new Set(clientClaims.map(cl => cl.trackingNumber.toUpperCase()));
 
-  const maxGroups = options?.maxGroups ?? 60;
-  const targetGroups = groups.slice(0, maxGroups);
-  const logs: PortalNotificationLog[] = Array.isArray(ops.notificationLogs)
-    ? [...ops.notificationLogs]
-    : [];
-
-  let sentCount = 0;
-  let errorCount = 0;
-
-  for (const group of targetGroups) {
-    try {
-      const { subject } = await sendStageNotificationEmail({
-        to: group.to,
-        clientName: group.clientName,
-        packages: group.packages,
-        stage: group.stage,
-        throwIfUnconfigured: true,
+      const matchedPkgs = allKnownPackages.filter(p => {
+        const trkUp = p.trackingNumber.toUpperCase();
+        if (isPackageExcludedForClient(ops, trkUp, email, cid)) return false;
+        if (claimedSet.has(trkUp)) return true;
+        if (ops.claims && ops.claims[trkUp]) return false;
+        return matchesClientOwner(pseudoSession, p.clientName, p.clientCode);
       });
 
-      for (const pkg of group.packages) {
-        const trkUp = pkg.trackingNumber.toUpperCase();
+      for (const p of matchedPkgs) {
+        if (
+          p.statusKey !== 'bodega_origen' &&
+          p.statusKey !== 'en_transito' &&
+          p.statusKey !== 'disponible'
+        ) {
+          continue;
+        }
+        if (p.statusKey === 'bodega_origen' && acct?.notifications?.onMiamiReceived === false) continue;
+        if (p.statusKey === 'en_transito' && acct?.notifications?.onInTransit === false) continue;
+        if (p.statusKey === 'disponible' && acct?.notifications?.onReadyInCr === false) continue;
+
+        const trkUp = p.trackingNumber.toUpperCase();
         const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
-        if (!sent.includes(group.stage)) {
-          notifiedStages[trkUp] = [...sent, group.stage];
+        if (sent.includes(p.statusKey)) continue;
+
+        const manifestKey =
+          p.statusKey === 'en_transito'
+            ? (p.manifestAwb || p.manifestCode || '').trim().toUpperCase() || 'SIN_LOTE'
+            : p.statusKey === 'bodega_origen'
+            ? 'BODEGA_MIAMI'
+            : 'BODEGA_CR';
+        const groupId = `${email}::${p.statusKey}::${manifestKey}`;
+        const existing = pendingGroupsMap.get(groupId);
+        const pkgEntry: PortalNotificationLogPackage = {
+          trackingNumber: p.trackingNumber,
+          description: p.description,
+          weight: p.weight ? `${p.weight} ${p.weightUnit || 'lbs'}`.trim() : undefined,
+        };
+        if (existing) {
+          if (!existing.packages.some(x => x.trackingNumber.toUpperCase() === trkUp)) {
+            existing.packages.push(pkgEntry);
+          }
+        } else {
+          pendingGroupsMap.set(groupId, {
+            id: groupId,
+            to: email,
+            clientName: name,
+            stage: p.statusKey,
+            packages: [pkgEntry],
+          });
         }
       }
-
-      logs.unshift({
-        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        sentAtIso: new Date().toISOString(),
-        to: group.to,
-        clientName: group.clientName,
-        stage: group.stage,
-        subject,
-        packages: group.packages,
-        status: 'sent',
-        trigger: 'auto',
-      });
-      sentCount++;
-    } catch (err) {
-      logs.unshift({
-        id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        sentAtIso: new Date().toISOString(),
-        to: group.to,
-        clientName: group.clientName,
-        stage: group.stage,
-        packages: group.packages,
-        status: 'error',
-        errorMessage: err instanceof Error ? err.message : 'Error al enviar correo automático',
-        trigger: 'auto',
-      });
-      errorCount++;
     }
-  }
 
-  ops.notifiedStages = notifiedStages;
-  ops.notificationLogs = logs.slice(0, MAX_NOTIFICATION_LOGS);
-  await savePortalOpsState(ops);
+    const groups = Array.from(pendingGroupsMap.values());
+    if (groups.length === 0) {
+      return { paused: false, pendingFound: 0, sentCount: 0, errorCount: 0 };
+    }
 
-  return {
-    paused: false,
-    pendingFound: groups.length,
-    sentCount,
-    errorCount,
-  };
+    const maxGroups = options?.maxGroups ?? 60;
+    const targetGroups = groups.slice(0, maxGroups);
+    const logs: PortalNotificationLog[] = Array.isArray(ops.notificationLogs)
+      ? [...ops.notificationLogs]
+      : [];
+
+    let sentCount = 0;
+    let errorCount = 0;
+
+    for (const group of targetGroups) {
+      try {
+        const { subject } = await sendStageNotificationEmail({
+          to: group.to,
+          clientName: group.clientName,
+          packages: group.packages,
+          stage: group.stage,
+          throwIfUnconfigured: true,
+        });
+
+        for (const pkg of group.packages) {
+          const trkUp = pkg.trackingNumber.toUpperCase();
+          const sent = Array.isArray(notifiedStages[trkUp]) ? notifiedStages[trkUp] : [];
+          if (!sent.includes(group.stage)) {
+            notifiedStages[trkUp] = [...sent, group.stage];
+          }
+        }
+
+        logs.unshift({
+          id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          sentAtIso: new Date().toISOString(),
+          to: group.to,
+          clientName: group.clientName,
+          stage: group.stage,
+          subject,
+          packages: group.packages,
+          status: 'sent',
+          trigger: 'auto',
+        });
+        sentCount++;
+      } catch (err) {
+        logs.unshift({
+          id: `nlog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          sentAtIso: new Date().toISOString(),
+          to: group.to,
+          clientName: group.clientName,
+          stage: group.stage,
+          packages: group.packages,
+          status: 'error',
+          errorMessage: err instanceof Error ? err.message : 'Error al enviar correo automático',
+          trigger: 'auto',
+        });
+        errorCount++;
+      }
+    }
+
+    ops.notifiedStages = notifiedStages;
+    ops.notificationLogs = logs.slice(0, MAX_NOTIFICATION_LOGS);
+    await savePortalOpsState(ops);
+
+    return {
+      paused: false,
+      pendingFound: groups.length,
+      sentCount,
+      errorCount,
+    };
+  })().finally(() => {
+    autoNotifyInFlight = null;
+  });
+
+  autoNotifyInFlight = task;
+  return task;
 }

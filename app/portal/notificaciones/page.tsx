@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Mail,
   Send,
@@ -120,9 +120,11 @@ export default function PortalAdminNotificacionesPage() {
   const [search, setSearch] = useState('');
   const [sendingId, setSendingId] = useState('');
   const [sendingAll, setSendingAll] = useState(false);
+  const [autoDispatching, setAutoDispatching] = useState(false);
   const [selectedLog, setSelectedLog] = useState<PortalNotificationLog | null>(null);
   const [toast, setToast] = useState('');
   const [toastError, setToastError] = useState('');
+  const lastAutoDispatchedSigRef = useRef<string>('');
 
   const loadData = async (force = false) => {
     if (force) invalidatePortalClientCache('portal_admin');
@@ -168,7 +170,54 @@ export default function PortalAdminNotificacionesPage() {
 
   useEffect(() => {
     loadData();
+    const interval = setInterval(() => {
+      loadData(true);
+    }, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Enviar automáticamente apenas se detecten correos pendientes (si envíos automáticos están activos)
+  useEffect(() => {
+    if (loading || forbidden || paused || autoDispatching || sendingAll || Boolean(sendingId)) return;
+    if (pendingGroups.length === 0) {
+      lastAutoDispatchedSigRef.current = '';
+      return;
+    }
+
+    const sig = pendingGroups.map(g => g.id).sort().join('|');
+    if (sig === lastAutoDispatchedSigRef.current) return;
+    lastAutoDispatchedSigRef.current = sig;
+
+    let cancelled = false;
+    const runAuto = async () => {
+      setAutoDispatching(true);
+      try {
+        const res = await fetch('/api/cron/portal-notifications', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok && data.success) {
+          if (Number(data.sentCount || 0) > 0) {
+            setToast(
+              `Envío automático completado: ${data.sentCount} ${
+                data.sentCount === 1 ? 'correo enviado' : 'correos enviados'
+              }${Number(data.errorCount || 0) > 0 ? ` (${data.errorCount} con error)` : ''}.`
+            );
+          }
+          await loadData(true);
+        }
+      } catch {
+        // ignore network glitch
+      } finally {
+        if (!cancelled) setAutoDispatching(false);
+      }
+    };
+
+    void runAuto();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, forbidden, paused, pendingGroups, autoDispatching, sendingAll, sendingId]);
 
   const handleTogglePause = async () => {
     setTogglingPause(true);
@@ -507,6 +556,12 @@ export default function PortalAdminNotificacionesPage() {
         </div>
       </div>
 
+      {autoDispatching && (
+        <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-semibold flex items-center gap-2">
+          <Loader2 size={15} className="text-[#12435E] animate-spin shrink-0" />
+          <span>Correos pendientes detectados — enviando automáticamente...</span>
+        </div>
+      )}
       {toast && (
         <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2">
           <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />

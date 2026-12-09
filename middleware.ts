@@ -15,6 +15,7 @@ const PUBLIC_API_ROUTES = [
   '/api/estado-cuenta',
   '/api/exchange-rate',
   '/api/invoices/reminders',
+  '/api/cron/portal-notifications',
   '/api/portal/auth',
 ];
 

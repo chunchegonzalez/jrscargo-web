@@ -363,9 +363,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'auto_check' }),
       }).catch(() => {});
+      fetch('/api/cron/portal-notifications', { method: 'POST' }).catch(() => {});
     };
     const initialTimer = setTimeout(triggerAutoChecks, 3500);
-    const periodicTimer = setInterval(triggerAutoChecks, 30 * 60 * 1000);
+    const periodicTimer = setInterval(triggerAutoChecks, 10 * 60 * 1000);
     return () => {
       clearTimeout(initialTimer);
       clearInterval(periodicTimer);

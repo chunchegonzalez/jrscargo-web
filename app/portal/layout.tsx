@@ -299,6 +299,22 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     router.refresh();
   };
 
+  const isAdmin = isPortalAdminSession(client);
+
+  // Revisión automática en segundo plano para enviar alertas pendientes apenas se detecten
+  useEffect(() => {
+    if (isPublicPage || !isAdmin) return;
+    const triggerAutoNotifications = () => {
+      fetch('/api/cron/portal-notifications', { method: 'POST' }).catch(() => {});
+    };
+    const initialTimer = setTimeout(triggerAutoNotifications, 4000);
+    const periodicTimer = setInterval(triggerAutoNotifications, 10 * 60 * 1000);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(periodicTimer);
+    };
+  }, [isPublicPage, isAdmin]);
+
   if (isPublicPage) {
     return (
       <PortalSessionProvider client={client} setClient={setClient} loadingSession={loadingSession}>
@@ -306,8 +322,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       </PortalSessionProvider>
     );
   }
-
-  const isAdmin = isPortalAdminSession(client);
 
   const clientNavItems = [
     { href: '/portal', label: isEn ? 'Home' : 'Inicio', icon: Home, exact: true },

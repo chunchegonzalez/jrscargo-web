@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { runAutomaticPortalNotifications } from '@/lib/portal-data';
 import { verifySignedCookie } from '@/lib/auth';
+import { getPortalClientFromRequest, isPortalAdminSession } from '@/lib/portal-auth';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -17,6 +18,11 @@ async function isAuthorizedCronOrAdmin(request: Request): Promise<boolean> {
 
   // Vercel Cron header when CRON_SECRET is not configured in env
   if (!process.env.CRON_SECRET && request.headers.get('x-vercel-cron') === '1') {
+    return true;
+  }
+
+  const portalClient = await getPortalClientFromRequest(request);
+  if (portalClient && isPortalAdminSession(portalClient)) {
     return true;
   }
 
