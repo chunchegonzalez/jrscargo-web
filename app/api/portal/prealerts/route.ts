@@ -256,6 +256,46 @@ export async function PATCH(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const id = String(body.id || '').trim();
+    const action = String(body.action || '').trim();
+
+    if (action === 'sync_worldbox') {
+      if (!id) {
+        return NextResponse.json({ success: false, error: 'ID de prealerta requerido.' }, { status: 400 });
+      }
+      const all = await loadPortalPrealerts();
+      const idx = all.findIndex(p => p.id === id);
+      if (idx === -1) {
+        return NextResponse.json({ success: false, error: 'Prealerta no encontrada.' }, { status: 404 });
+      }
+      const target = all[idx];
+      if ((target.serviceType || 'Aéreo') !== 'Aéreo') {
+        return NextResponse.json(
+          { success: false, error: 'Solo las prealertas aéreas se envían automáticamente a Worldbox.' },
+          { status: 400 }
+        );
+      }
+
+      const wbRes = await createWorldboxAirPrealertFromPortal(target).catch(() => ({
+        synced: false,
+        note: 'Error de conexión con Worldbox.',
+      }));
+
+      all[idx] = {
+        ...target,
+        worldboxSynced: wbRes.synced,
+        worldboxSyncNote: wbRes.synced ? undefined : wbRes.note || 'No se pudo crear en Worldbox.',
+      };
+      await savePortalPrealerts(all);
+
+      return NextResponse.json({
+        success: true,
+        synced: wbRes.synced,
+        note: wbRes.note,
+        prealert: all[idx],
+        prealerts: all,
+      });
+    }
+
     const status = body.status as PortalPrealert['status'];
 
     if (!id || !['Registrada', 'Procesada', 'Recibida en Bodega', 'Cancelada'].includes(status)) {

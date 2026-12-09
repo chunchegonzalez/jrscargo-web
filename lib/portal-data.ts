@@ -2409,13 +2409,24 @@ export async function syncPrealertsWithWorldboxTracking(
 let wbPrealertSessionCache: { token: string; expiresAt: number } | null = null;
 
 function inferCourierFromTrackingOrStore(storeName?: string, trackingNumber?: string): string {
-  const cleanStore = (storeName || '').trim();
-  if (cleanStore) return cleanStore;
   const trk = (trackingNumber || '').trim().toUpperCase();
   if (trk.startsWith('TBA')) return 'Amazon Logistics';
   if (trk.startsWith('1Z')) return 'UPS';
   if (/^(92|93|94|420)/.test(trk)) return 'USPS';
+  if (trk.startsWith('SWX')) return 'SwiftX';
+  if (trk.startsWith('1LS') || trk.startsWith('LS')) return 'LaserShip';
+  if (trk.startsWith('D100')) return 'OnTrac';
   if (/^\d{12,15}$/.test(trk)) return 'FedEx';
+
+  const cleanStore = (storeName || '').trim();
+  const lower = cleanStore.toLowerCase();
+  if (lower.includes('amazon')) return 'Amazon Logistics';
+  if (lower === 'usps' || lower.includes('postal')) return 'USPS';
+  if (lower === 'ups') return 'UPS';
+  if (lower.includes('fedex')) return 'FedEx';
+  if (lower.includes('dhl')) return 'DHL';
+  if (lower.includes('swiftx')) return 'SwiftX';
+  if (cleanStore) return cleanStore;
   return 'Amazon Logistics';
 }
 

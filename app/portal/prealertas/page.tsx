@@ -47,6 +47,7 @@ type Prealert = {
   expectedArrivalDate?: string;
   warehouseReceivedAtIso?: string;
   worldboxSynced?: boolean;
+  worldboxSyncNote?: string;
   otherConsignee?: string;
   holdPackage?: boolean;
   invoiceFileName?: string;
@@ -66,6 +67,8 @@ export default function PortalPrealertasPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState('');
+  const [syncingWbId, setSyncingWbId] = useState('');
+  const [wbFeedback, setWbFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -251,6 +254,56 @@ export default function PortalPrealertasPage() {
       // ignore
     } finally {
       setUpdatingId('');
+    }
+  };
+
+  const handleSyncWorldbox = async (id: string, tracking: string) => {
+    setSyncingWbId(id);
+    setWbFeedback(null);
+    try {
+      const res = await fetch('/api/portal/prealerts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action: 'sync_worldbox' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        if (Array.isArray(data.prealerts)) {
+          setPrealerts(data.prealerts);
+        }
+        invalidatePortalClientCache('portal_prealerts');
+        if (data.synced) {
+          setWbFeedback({
+            type: 'ok',
+            text: isEn
+              ? `Pre-alert ${tracking} created in Worldbox.`
+              : `Prealerta ${tracking} enviada y creada en Worldbox.`,
+          });
+        } else {
+          setWbFeedback({
+            type: 'err',
+            text:
+              data.note ||
+              (isEn
+                ? `Could not create ${tracking} in Worldbox.`
+                : `No se pudo crear ${tracking} en Worldbox.`),
+          });
+        }
+      } else {
+        setWbFeedback({
+          type: 'err',
+          text:
+            data.error ||
+            (isEn ? 'Could not sync with Worldbox.' : 'No se pudo sincronizar con Worldbox.'),
+        });
+      }
+    } catch {
+      setWbFeedback({
+        type: 'err',
+        text: isEn ? 'Connection error with Worldbox.' : 'Error de conexión con Worldbox.',
+      });
+    } finally {
+      setSyncingWbId('');
     }
   };
 
@@ -630,6 +683,28 @@ export default function PortalPrealertasPage() {
       </form>
       )}
 
+      {isAdmin && wbFeedback && (
+        <div
+          className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+            wbFeedback.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
+          <span className="inline-flex items-center gap-2">
+            {wbFeedback.type === 'ok' ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
+            {wbFeedback.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setWbFeedback(null)}
+            className="text-[11px] opacity-70 hover:opacity-100 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Listado */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -767,6 +842,15 @@ export default function PortalPrealertasPage() {
                         {isEn ? 'Synced in Worldbox' : 'En Worldbox'}
                       </span>
                     )}
+                    {isAdmin && !p.worldboxSynced && p.worldboxSyncNote && (
+                      <span
+                        title={p.worldboxSyncNote}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-red-50 text-red-700 border border-red-200 max-w-xs truncate"
+                      >
+                        <AlertCircle size={10} className="shrink-0" />
+                        <span className="truncate">Worldbox: {p.worldboxSyncNote}</span>
+                      </span>
+                    )}
                     {p.holdPackage && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-50 text-[#EF4444] border border-red-200">
                         <PauseCircle size={10} />
@@ -866,6 +950,26 @@ export default function PortalPrealertasPage() {
                 </div>
 
                 <div className="flex items-center gap-2 self-start lg:self-center shrink-0 flex-wrap">
+                  {isAdmin && (p.serviceType || 'Aéreo') === 'Aéreo' && !p.worldboxSynced && (
+                    <button
+                      type="button"
+                      disabled={syncingWbId === p.id}
+                      onClick={() => handleSyncWorldbox(p.id, p.trackingNumber)}
+                      className="h-8 px-3 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Upload size={12} className={syncingWbId === p.id ? 'animate-pulse' : ''} />
+                      <span>
+                        {syncingWbId === p.id
+                          ? isEn
+                            ? 'Sending...'
+                            : 'Enviando...'
+                          : isEn
+                          ? 'Send to Worldbox'
+                          : 'Enviar a Worldbox'}
+                      </span>
+                    </button>
+                  )}
+
                   {isAdmin && p.status === 'Registrada' && (
                     <button
                       type="button"
