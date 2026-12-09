@@ -106,19 +106,23 @@ export default function AdminLogin() {
     };
 
     updateClock();
-    const clockTimer = setInterval(updateClock, 1000);
-    const routeTimer = setInterval(() => {
-      setRouteIndex(prev => (prev + 1) % ROUTE_TELEMETRY.length);
-    }, 4500);
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+    const clockTimer = setInterval(updateClock, isDesktop ? 1000 : 30000);
+    const routeTimer = isDesktop
+      ? setInterval(() => {
+          setRouteIndex(prev => (prev + 1) % ROUTE_TELEMETRY.length);
+        }, 4500)
+      : null;
 
     return () => {
       clearInterval(clockTimer);
-      clearInterval(routeTimer);
+      if (routeTimer) clearInterval(routeTimer);
     };
   }, []);
 
-  // Iluminación interactiva estilo Apple (actualiza variables CSS sin re-renderizar React)
+  // Iluminación interactiva estilo Apple (solo desktop con mouse, evita trabajo innecesario en táctil)
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -137,6 +141,8 @@ export default function AdminLogin() {
     setIsLoading(true);
     setError('');
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -145,6 +151,7 @@ export default function AdminLogin() {
           username: username.trim(),
           password,
         }),
+        signal: controller.signal,
       });
 
       if (res.ok) {
@@ -167,12 +174,17 @@ export default function AdminLogin() {
         router.push(targetPath);
         router.refresh();
       } else {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         setError(data.error || 'Credenciales inválidas. Verifica tu usuario y contraseña.');
       }
-    } catch {
-      setError('Error de conexión. Intenta nuevamente.');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setError('La conexión tardó demasiado. Verifica tu internet e intenta nuevamente.');
+      } else {
+        setError('Error de conexión. Intenta nuevamente.');
+      }
     } finally {
+      clearTimeout(timer);
       setIsLoading(false);
     }
   };
@@ -191,24 +203,24 @@ export default function AdminLogin() {
       }
       className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#030A11] relative overflow-hidden selection:bg-[#F59E0B] selection:text-[#0B2737]"
     >
-      {/* ==================== FONDO AMBIENTAL FUTURISTA (PALETA LOGO JRS) ==================== */}
-      {/* Spotlight interactivo sutil que sigue el cursor */}
+      {/* ==================== FONDO AMBIENTAL (ALIGERADO EN MÓVIL) ==================== */}
+      {/* Spotlight interactivo sutil que sigue el cursor (solo desktop) */}
       <div
-        className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
+        className="hidden lg:block pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
         style={{
           background:
             'radial-gradient(640px circle at var(--mx) var(--my), rgba(28, 98, 137, 0.20), transparent 65%)',
         }}
       />
 
-      {/* Orbes luminosos en los 3 tonos exactos del logo: azul JRS, dorado ámbar y coral */}
-      <div className="jrs-orb-a pointer-events-none absolute -top-44 -left-32 w-[34rem] h-[34rem] rounded-full bg-[#12435E]/45 blur-[130px]" />
-      <div className="jrs-orb-b pointer-events-none absolute -bottom-48 -right-36 w-[32rem] h-[32rem] rounded-full bg-[#F59E0B]/16 blur-[140px]" />
-      <div className="jrs-orb-a pointer-events-none absolute top-1/3 right-[12%] w-[20rem] h-[20rem] rounded-full bg-[#EF4444]/10 blur-[130px]" />
+      {/* Orbes luminosos solo en desktop para evitar bloqueos de GPU en móvil */}
+      <div className="hidden lg:block jrs-orb-a pointer-events-none absolute -top-44 -left-32 w-[34rem] h-[34rem] rounded-full bg-[#12435E]/45 blur-[130px]" />
+      <div className="hidden lg:block jrs-orb-b pointer-events-none absolute -bottom-48 -right-36 w-[32rem] h-[32rem] rounded-full bg-[#F59E0B]/16 blur-[140px]" />
+      <div className="hidden lg:block jrs-orb-a pointer-events-none absolute top-1/3 right-[12%] w-[20rem] h-[20rem] rounded-full bg-[#EF4444]/10 blur-[130px]" />
 
-      {/* Malla geométrica de precisión ultrafina */}
+      {/* Malla geométrica de precisión ultrafina (solo desktop) */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.06]"
+        className="hidden lg:block pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
             'radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1px)',
@@ -219,8 +231,8 @@ export default function AdminLogin() {
       />
 
       {/* ==================== MONOLITO GLASS ESTILO APPLE ==================== */}
-      <div className="jrs-card-enter relative z-10 w-full max-w-[440px] lg:max-w-[920px] rounded-[2rem] lg:rounded-[2.4rem] p-[1px] bg-gradient-to-b from-white/25 via-white/10 to-white/[0.04] shadow-[0_40px_110px_-20px_rgba(0,0,0,0.88)]">
-        <div className="relative w-full rounded-[calc(2rem-1px)] lg:rounded-[calc(2.4rem-1px)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-[#071824]/90 backdrop-blur-2xl">
+      <div className="jrs-card-enter relative z-10 w-full max-w-[440px] lg:max-w-[920px] rounded-[2rem] lg:rounded-[2.4rem] p-[1px] bg-gradient-to-b from-white/25 via-white/10 to-white/[0.04] shadow-2xl lg:shadow-[0_40px_110px_-20px_rgba(0,0,0,0.88)]">
+        <div className="relative w-full rounded-[calc(2rem-1px)] lg:rounded-[calc(2.4rem-1px)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-[#071824] lg:bg-[#071824]/90 lg:backdrop-blur-2xl">
           {/* Franja luminosa ultrafina tricolor del logo JRS Cargo en el borde superior */}
           <div className="absolute top-0 inset-x-0 h-[2.5px] z-30 flex">
             <div className="w-[54%] bg-gradient-to-r from-[#12435E] via-[#1C6289] to-[#0B2737]" />
@@ -449,7 +461,7 @@ export default function AdminLogin() {
                       onFocus={() => setFocusedField('user')}
                       onBlur={() => setFocusedField(null)}
                       onChange={e => setUsername(e.target.value)}
-                      className="w-full h-[52px] pl-11 pr-4 bg-slate-50/90 border border-slate-200/90 rounded-2xl focus:bg-white focus:border-[#12435E] transition-all duration-200 font-semibold text-[#0B2737] placeholder:text-slate-400 placeholder:font-normal text-[15px] outline-none"
+                      className="w-full h-[52px] pl-11 pr-4 bg-slate-50/90 border border-slate-200/90 rounded-2xl focus:bg-white focus:border-[#12435E] transition-all duration-200 font-semibold text-[#0B2737] placeholder:text-slate-400 placeholder:font-normal text-base sm:text-[15px] outline-none"
                       placeholder="Nombre de usuario"
                       autoComplete="username"
                       autoCapitalize="words"
@@ -499,7 +511,7 @@ export default function AdminLogin() {
                       onKeyUp={checkCapsLock}
                       onKeyDown={checkCapsLock}
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full h-[52px] pl-11 pr-12 bg-slate-50/90 border border-slate-200/90 rounded-2xl focus:bg-white focus:border-[#12435E] transition-all duration-200 font-semibold text-[#0B2737] placeholder:text-slate-400 placeholder:font-normal text-[15px] outline-none"
+                      className="w-full h-[52px] pl-11 pr-12 bg-slate-50/90 border border-slate-200/90 rounded-2xl focus:bg-white focus:border-[#12435E] transition-all duration-200 font-semibold text-[#0B2737] placeholder:text-slate-400 placeholder:font-normal text-base sm:text-[15px] outline-none"
                       placeholder="••••••••"
                       autoComplete="current-password"
                       enterKeyHint="go"
