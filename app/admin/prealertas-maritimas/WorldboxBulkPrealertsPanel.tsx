@@ -65,6 +65,7 @@ export default function WorldboxBulkPrealertsPanel({
   const [wbToken, setWbToken] = useState('');
   const [wbUserLabel, setWbUserLabel] = useState('');
   const [connectingWb, setConnectingWb] = useState(false);
+  const [autoConnecting, setAutoConnecting] = useState(false);
   const [wbAuthError, setWbAuthError] = useState('');
   const [existingSet, setExistingSet] = useState<Set<string>>(new Set());
   const [syncingExisting, setSyncingExisting] = useState(false);
@@ -87,13 +88,52 @@ export default function WorldboxBulkPrealertsPanel({
   const stopRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Restaurar sesión Worldbox de esta pestaña si existe
+  const tryAutoConnectWb = async () => {
+    setAutoConnecting(true);
+    setWbAuthError('');
+    try {
+      const res = await fetch('/api/admin/worldbox-prealerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'auto_login' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.token) {
+        const label = data.user?.email || data.user?.name || 'Worldbox';
+        setWbToken(data.token);
+        setWbUserLabel(label);
+        try {
+          sessionStorage.setItem(
+            WB_SESSION_STORAGE_KEY,
+            JSON.stringify({ token: data.token, label })
+          );
+        } catch {
+          // ignore
+        }
+        const nextSet = new Set<string>(
+          Array.isArray(data.existingTrackings)
+            ? (data.existingTrackings as string[]).map(t => t.toUpperCase())
+            : []
+        );
+        setExistingSet(nextSet);
+        setRows(prev => applyExistingFlags(nextSet, prev));
+      }
+    } catch {
+      // Fall back to manual form if auto_login fails
+    } finally {
+      setAutoConnecting(false);
+    }
+  };
+
+  // Restaurar sesión Worldbox de esta pestaña o conectar automáticamente con las credenciales de Vercel
   useEffect(() => {
+    let restored = false;
     try {
       const saved = sessionStorage.getItem(WB_SESSION_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { token?: string; label?: string };
         if (parsed?.token) {
+          restored = true;
           setWbToken(parsed.token);
           setWbUserLabel(parsed.label || 'Worldbox');
           syncExistingTrackings(parsed.token);
@@ -101,6 +141,9 @@ export default function WorldboxBulkPrealertsPanel({
       }
     } catch {
       // ignore
+    }
+    if (!restored) {
+      void tryAutoConnectWb();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -460,6 +503,12 @@ export default function WorldboxBulkPrealertsPanel({
         </div>
 
         {!wbToken ? (
+          autoConnecting ? (
+            <div className="flex items-center gap-2.5 py-2 text-xs font-semibold text-slate-600">
+              <Loader2 size={15} className="animate-spin text-[#0B2737]" />
+              <span>Conectando automáticamente con Worldbox...</span>
+            </div>
+          ) : (
           <form onSubmit={handleConnectWb} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
             <div className="sm:col-span-5">
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -496,6 +545,7 @@ export default function WorldboxBulkPrealertsPanel({
               </button>
             </div>
           </form>
+          )
         ) : (
           <p className="text-xs text-slate-500">
             Sesión activa en <span className="font-mono text-slate-700">worldboxcr.com/jrscargo/prealerts</span>. Prealertas ya registradas detectadas:{' '}

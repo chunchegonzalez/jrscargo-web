@@ -54,10 +54,22 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || '').trim();
 
-    if (action === 'login') {
-      const identifier = String(body.identifier || '').trim();
-      const password = String(body.password || '');
+    if (action === 'login' || action === 'auto_login') {
+      const isAuto = action === 'auto_login';
+      const identifier = isAuto
+        ? String(process.env.WORLDBOX_USER || '').trim()
+        : String(body.identifier || '').trim();
+      const password = isAuto
+        ? String(process.env.WORLDBOX_PASSWORD || '').trim()
+        : String(body.password || '');
+
       if (!identifier || !password) {
+        if (isAuto) {
+          return NextResponse.json(
+            { success: false, autoConfigured: false, error: 'Credenciales automáticas no configuradas.' },
+            { status: 200 }
+          );
+        }
         return NextResponse.json(
           { success: false, error: 'Ingresa tu usuario/correo y contraseña de Worldbox.' },
           { status: 400 }
@@ -79,12 +91,13 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             success: false,
+            autoConfigured: isAuto,
             error:
               loginData?.message ||
               loginData?.error ||
               'Credenciales incorrectas o Worldbox rechazó el inicio de sesión.',
           },
-          { status: 401 }
+          { status: isAuto ? 200 : 401 }
         );
       }
 
@@ -93,6 +106,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         success: true,
+        autoConfigured: isAuto,
         token: wbToken,
         user: {
           name: loginData.user?.name || loginData.user?.nombre || identifier,
