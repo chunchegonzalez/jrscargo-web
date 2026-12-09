@@ -19,7 +19,6 @@ import {
   ChristmasBrandLogo,
   DynamicPineBranches,
   RouteGiftArt,
-  SantaSkyFlight,
   SantaSleighArt,
   SnowCap,
   SnowDrift,
@@ -194,7 +193,6 @@ export default function Hero() {
       {showChristmas && (
         <>
           <AnimatedSnowfall variant="light" />
-          <SantaSkyFlight />
           <StringLights />
           <DynamicPineBranches />
           <SnowDrift />
