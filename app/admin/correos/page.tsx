@@ -873,28 +873,27 @@ export default function ActividadCorreosPage() {
   return (
     <div className="space-y-5">
       {/* Cabecera */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Actividad de Correos</h1>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">
               <BellRing size={11} />
-              Recordatorio Pago: +4 días del 1er correo
+              Recordatorio +4 días
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Lleva el seguimiento del primer envío de comprobantes y del correo automático de{' '}
-            <strong className="text-slate-700">recordatorio de pago 4 días después</strong> para facturas pendientes.
+            Seguimiento del 1er correo y recordatorios automáticos de pago para facturas pendientes.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
           {/* Toggle Recordatorio Automático 4 días (Persistido en BD) */}
           <button
             type="button"
             disabled={togglingReminders}
             onClick={toggleRemindersAutoEnabled}
-            className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+            className={`h-8 px-3 rounded-lg text-xs font-semibold border transition-all inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60 ${
               remindersAutoEnabled
                 ? 'bg-emerald-50 border-emerald-200/80 text-emerald-800 hover:bg-emerald-100'
                 : 'bg-white border-slate-200/90 text-slate-600 hover:bg-slate-50'
@@ -903,13 +902,13 @@ export default function ActividadCorreosPage() {
           >
             {remindersAutoEnabled ? (
               <>
-                <Play size={13} className="text-emerald-600 fill-emerald-600" />
-                <span>Recordatorios Auto (+4d): Activo</span>
+                <Play size={12} className="text-emerald-600 fill-emerald-600" />
+                <span>Auto (+4d): Activo</span>
               </>
             ) : (
               <>
-                <Pause size={13} className="text-slate-500" />
-                <span>Recordatorios Auto: Pausado</span>
+                <Pause size={12} className="text-slate-500" />
+                <span>Auto: Pausado</span>
               </>
             )}
           </button>
@@ -920,17 +919,17 @@ export default function ActividadCorreosPage() {
               type="button"
               onClick={handleSendAllReadyReminders}
               disabled={isBatchSendingReminders}
-              className="h-9 px-3.5 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold shadow-2xs transition-all inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-semibold shadow-sm transition-all inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
             >
               {isBatchSendingReminders ? (
                 <>
-                  <RefreshCw size={14} className="animate-spin" />
-                  <span>Enviando recordatorios...</span>
+                  <RefreshCw size={13} className="animate-spin" />
+                  <span>Enviando...</span>
                 </>
               ) : (
                 <>
-                  <BellRing size={14} className="text-amber-400" />
-                  <span>Enviar {classified.remindersReady4Days.length} Recordatorios (+4d)</span>
+                  <BellRing size={13} className="text-amber-400" />
+                  <span>Enviar {classified.remindersReady4Days.length} Recordatorios</span>
                 </>
               )}
             </button>
@@ -942,16 +941,16 @@ export default function ActividadCorreosPage() {
               type="button"
               onClick={handleSendAllReady}
               disabled={isBatchSending}
-              className="h-9 px-3.5 rounded-lg bg-white border border-brand-blue/30 hover:bg-brand-blue/5 text-brand-blue text-xs font-semibold shadow-2xs transition-all inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-white border border-brand-blue/30 hover:bg-brand-blue/5 text-brand-blue text-xs font-semibold shadow-sm transition-all inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 cursor-pointer"
             >
               {isBatchSending ? (
                 <>
-                  <RefreshCw size={14} className="animate-spin" />
-                  <span>Enviando 1er correo...</span>
+                  <RefreshCw size={13} className="animate-spin" />
+                  <span>Enviando...</span>
                 </>
               ) : (
                 <>
-                  <Send size={14} />
+                  <Send size={13} />
                   <span>Enviar {classified.ready4Days.length} 1er Correo</span>
                 </>
               )}
@@ -962,13 +961,13 @@ export default function ActividadCorreosPage() {
           <button
             type="button"
             onClick={() => setShowReminderHistory(prev => !prev)}
-            className={`h-9 px-3 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               showReminderHistory
                 ? 'bg-[#0B2737] text-white border-[#0B2737]'
                 : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <History size={14} />
+            <History size={13} />
             <span>Bitácora ({reminderHistory.length})</span>
           </button>
 
@@ -976,121 +975,121 @@ export default function ActividadCorreosPage() {
           <button
             type="button"
             onClick={() => setTestModalOpen(true)}
-            className="h-9 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200/90 text-amber-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-8 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200/90 text-amber-800 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
             title="Enviar un recordatorio de pago de prueba sin afectar ninguna factura"
           >
-            <Mail size={14} className="text-amber-600" />
-            <span>Correo de prueba</span>
+            <Mail size={13} className="text-amber-600" />
+            <span>Prueba</span>
           </button>
 
           <button
             type="button"
             onClick={() => loadInvoices()}
-            className="h-9 px-3.5 rounded-lg bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+            className="h-8 px-2.5 rounded-lg bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm transition-colors cursor-pointer"
             title="Actualizar lista"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
-            <span>Actualizar</span>
+            <RefreshCw size={13} className={loading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
+            <span className="hidden sm:inline">Actualizar</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Cards: Seguimiento de Recordatorios de Pago (+4 días) y Estado General */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      {/* Navegación principal unificada (KPIs clicables) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         <button
           type="button"
           onClick={() => setActiveTab('rec_listos')}
-          className={`text-left bg-white rounded-xl p-4 border transition-all flex items-center justify-between group cursor-pointer ${
+          className={`text-left bg-white rounded-xl p-3.5 border transition-all flex items-center justify-between group cursor-pointer ${
             activeTab === 'rec_listos'
-              ? 'border-amber-400 ring-2 ring-amber-400/15 shadow-xs'
+              ? 'border-amber-400 bg-amber-50/30 ring-2 ring-amber-400/20 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
           <div>
             <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Recordatorios Listos</p>
-            <p className="text-2xl font-black text-amber-600 tabular-nums mt-1">{classified.remindersReady4Days.length}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">4+ días del 1er correo</p>
+            <p className="text-2xl font-black text-amber-600 tabular-nums mt-0.5">{classified.remindersReady4Days.length}</p>
+            <p className="text-[11px] text-slate-400">4+ días del 1er correo</p>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <BellRing size={18} />
+          <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <BellRing size={16} />
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('rec_programados')}
-          className={`text-left bg-white rounded-xl p-4 border transition-all flex items-center justify-between group cursor-pointer ${
+          className={`text-left bg-white rounded-xl p-3.5 border transition-all flex items-center justify-between group cursor-pointer ${
             activeTab === 'rec_programados'
-              ? 'border-[#12435E] ring-2 ring-[#12435E]/15 shadow-xs'
+              ? 'border-[#12435E] bg-sky-50/30 ring-2 ring-[#12435E]/20 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
           <div>
-            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Recordatorios en Espera</p>
-            <p className="text-2xl font-black text-[#12435E] tabular-nums mt-1">{classified.remindersScheduled.length}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Programados (&lt; 4 días)</p>
+            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">En Espera (&lt; 4d)</p>
+            <p className="text-2xl font-black text-[#12435E] tabular-nums mt-0.5">{classified.remindersScheduled.length}</p>
+            <p className="text-[11px] text-slate-400">Programados</p>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-[#0B2737]/10 text-[#0B2737] flex items-center justify-center shrink-0">
-            <Clock size={18} />
+          <div className="w-8 h-8 rounded-lg bg-[#0B2737]/10 text-[#0B2737] flex items-center justify-center shrink-0">
+            <Clock size={16} />
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('rec_enviados')}
-          className={`text-left bg-white rounded-xl p-4 border transition-all flex items-center justify-between group cursor-pointer ${
+          className={`text-left bg-white rounded-xl p-3.5 border transition-all flex items-center justify-between group cursor-pointer ${
             activeTab === 'rec_enviados'
-              ? 'border-emerald-400 ring-2 ring-emerald-400/15 shadow-xs'
+              ? 'border-emerald-400 bg-emerald-50/30 ring-2 ring-emerald-400/20 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
           <div>
             <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Recordatorios Enviados</p>
-            <p className="text-2xl font-black text-emerald-700 tabular-nums mt-1">{classified.remindersSent.length}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Avisos de pago gestionados</p>
+            <p className="text-2xl font-black text-emerald-700 tabular-nums mt-0.5">{classified.remindersSent.length}</p>
+            <p className="text-[11px] text-slate-400">Avisos gestionados</p>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <MailCheck size={18} />
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <MailCheck size={16} />
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('cola')}
-          className={`text-left bg-white rounded-xl p-4 border transition-all flex items-center justify-between group cursor-pointer ${
+          className={`text-left bg-white rounded-xl p-3.5 border transition-all flex items-center justify-between group cursor-pointer ${
             activeTab === 'cola' || activeTab === 'listos_4d' || activeTab === 'programados'
-              ? 'border-brand-blue ring-2 ring-brand-blue/15 shadow-xs'
+              ? 'border-brand-blue bg-slate-50 ring-2 ring-brand-blue/20 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
           <div>
             <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Cola 1er Correo</p>
-            <p className="text-2xl font-black text-slate-900 tabular-nums mt-1">
+            <p className="text-2xl font-black text-slate-900 tabular-nums mt-0.5">
               {classified.ready4Days.length + classified.scheduledUnder4Days.length}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Sin envío inicial aún</p>
+            <p className="text-[11px] text-slate-400">Sin envío inicial aún</p>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-            <Sparkles size={18} />
+          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <Sparkles size={16} />
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('retenidos')}
-          className={`text-left bg-white rounded-xl p-4 border transition-all flex items-center justify-between group cursor-pointer ${
+          className={`text-left bg-white rounded-xl p-3.5 border transition-all flex items-center justify-between group cursor-pointer col-span-2 sm:col-span-1 ${
             activeTab === 'retenidos'
-              ? 'border-red-400 ring-2 ring-red-400/15 shadow-xs'
+              ? 'border-red-400 bg-red-50/30 ring-2 ring-red-400/20 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
           <div>
-            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Retenidos (pendiente@)</p>
-            <p className="text-2xl font-black text-red-600 tabular-nums mt-1">{classified.blockedPendingEmail.length}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Sin correo válido</p>
+            <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">Retenidos</p>
+            <p className="text-2xl font-black text-red-600 tabular-nums mt-0.5">{classified.blockedPendingEmail.length}</p>
+            <p className="text-[11px] text-slate-400">Sin correo válido</p>
           </div>
-          <div className="w-9 h-9 rounded-lg bg-red-50 text-red-500 flex items-center justify-center shrink-0">
-            <AlertTriangle size={18} />
+          <div className="w-8 h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center shrink-0">
+            <AlertTriangle size={16} />
           </div>
         </button>
       </div>
@@ -1188,70 +1187,63 @@ export default function ActividadCorreosPage() {
 
       {/* Main Table Card */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-        {/* Tabs & Search Bar */}
-        <div className="px-4 py-3 border-b border-slate-200/80 bg-slate-50/70 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-          <div className="inline-flex flex-wrap items-center bg-white border border-slate-200/90 rounded-lg p-0.5 gap-0.5 shadow-2xs">
-            {[
-              {
-                id: 'rec_listos' as TabFilter,
-                label: 'Recordatorios Listos (+4d)',
-                count: classified.remindersReady4Days.length
-              },
-              {
-                id: 'rec_programados' as TabFilter,
-                label: 'Recordatorios Programados',
-                count: classified.remindersScheduled.length
-              },
-              {
-                id: 'rec_enviados' as TabFilter,
-                label: 'Recordatorios Enviados',
-                count: classified.remindersSent.length
-              },
-              {
-                id: 'cola' as TabFilter,
-                label: 'Cola 1er Correo',
-                count: classified.ready4Days.length + classified.scheduledUnder4Days.length
-              },
-              {
-                id: 'retenidos' as TabFilter,
-                label: 'Retenidos',
-                count: classified.blockedPendingEmail.length
-              },
-              {
-                id: 'enviados' as TabFilter,
-                label: '1er Correo Enviado',
-                count: classified.sentHistory.length
-              },
-              {
-                id: 'todos' as TabFilter,
-                label: 'Todos',
-                count: invoices.length
-              }
-            ].map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`h-8 px-2.5 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-brand-blue text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
-                    activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+        {/* Barra de vista activa, filtros adicionales y buscador */}
+        <div className="px-4 py-3 border-b border-slate-200/80 bg-slate-50/70 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-slate-800">
+              {activeTab === 'rec_listos'
+                ? 'Recordatorios Listos (+4d)'
+                : activeTab === 'rec_programados'
+                ? 'En Espera (< 4d)'
+                : activeTab === 'rec_enviados'
+                ? 'Recordatorios Enviados'
+                : activeTab === 'cola' || activeTab === 'listos_4d' || activeTab === 'programados'
+                ? 'Cola 1er Correo'
+                : activeTab === 'retenidos'
+                ? 'Retenidos sin correo válido'
+                : activeTab === 'enviados'
+                ? 'Historial 1er Correo Enviado'
+                : 'Todas las Facturas'}
+            </span>
+            <span className="text-slate-300">|</span>
+            <div className="inline-flex items-center bg-white border border-slate-200/90 rounded-lg p-0.5 gap-0.5 shadow-sm">
+              {[
+                {
+                  id: 'enviados' as TabFilter,
+                  label: '1er Correo Enviado',
+                  count: classified.sentHistory.length,
+                },
+                {
+                  id: 'todos' as TabFilter,
+                  label: 'Todos',
+                  count: invoices.length,
+                },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === tab.id
+                      ? 'bg-brand-blue text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
+                      activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full xl:w-auto">
-            <div className="relative flex-1 xl:w-72">
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <div className="relative flex-1 md:w-72">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
