@@ -4,13 +4,15 @@ import Header from './Header';
 import Footer from './Footer';
 import ChatBotWidget from './ChatBotWidget';
 import PrimeBigDealPopup from './PrimeBigDealPopup';
+import LastFlightPopup from './LastFlightPopup';
 
 function isStandaloneRoute(pathname: string | null): boolean {
   if (!pathname) return false;
   return (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/estado-cuenta') ||
-    pathname.startsWith('/portal')
+    pathname.startsWith('/portal') ||
+    pathname.startsWith('/mobile')
   );
 }
 
@@ -35,7 +37,12 @@ export function ChatBotWrapper() {
 export function PrimeBigDealPopupWrapper() {
   const pathname = usePathname();
   if (isStandaloneRoute(pathname)) return null;
-  return <PrimeBigDealPopup />;
+  return (
+    <>
+      <PrimeBigDealPopup />
+      <LastFlightPopup />
+    </>
+  );
 }
 
 export function MainWrapper({ children }: { children: React.ReactNode }) {
