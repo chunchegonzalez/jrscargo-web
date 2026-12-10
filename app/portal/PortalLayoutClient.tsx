@@ -342,34 +342,50 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   ];
 
   return (
-    <div className="min-h-[100dvh] bg-[#F5F7FA] text-slate-900 flex overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-gradient-to-br from-slate-50 via-[#F4F8FB] to-[#EAF2FA] text-slate-900 flex overflow-x-hidden">
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 lg:hidden"
+          className="fixed inset-0 bg-[#071B27]/50 backdrop-blur-sm z-40 lg:hidden transition-opacity"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar Glass Flotante */}
       <aside
-        className={`fixed inset-y-0 left-0 w-64 max-w-[82vw] h-[100dvh] bg-[#0B2737] text-white flex flex-col z-50 transform transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 lg:top-3 lg:bottom-3 lg:left-3 w-64 max-w-[82vw] h-[100dvh] lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl bg-[#0B2737]/90 backdrop-blur-2xl text-white flex flex-col z-50 border-r lg:border border-white/15 shadow-[0_20px_50px_-12px_rgba(11,39,55,0.5)] overflow-hidden transform transition-all duration-300 ease-out lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
-          <Link href="/portal" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0">
+        {/* Destellos ambientales suaves para profundidad glass */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -left-16 w-56 h-56 rounded-full"
+          style={{
+            background: 'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -right-16 w-60 h-60 rounded-full"
+          style={{
+            background: 'radial-gradient(circle, rgba(250,204,21,0.16) 0%, rgba(250,204,21,0) 70%)',
+          }}
+        />
+
+        <div className="relative z-10 h-16 px-4 border-b border-white/10 bg-white/[0.03] flex items-center justify-between shrink-0">
+          <Link href="/portal" className="flex items-center gap-2.5 group">
+            <div className="w-9 h-9 rounded-xl bg-white/95 shadow-md ring-1 ring-white/40 p-1.5 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
               <Image src="/logo.png" alt="JRS Cargo" width={26} height={26} className="object-contain" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="font-bold text-sm leading-none tracking-tight">JRS CARGO</p>
+                <p className="font-bold text-sm leading-none tracking-tight text-white">JRS CARGO</p>
                 {client && (
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider leading-none ${
+                    className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider leading-none border ${
                       isAdmin
-                        ? 'bg-[#F59E0B] text-[#0B2737]'
-                        : 'bg-white/15 text-slate-200'
+                        ? 'bg-[#F59E0B]/90 text-[#0B2737] border-[#FACC15]/50'
+                        : 'bg-white/10 text-sky-100 border-white/15 backdrop-blur-md'
                     }`}
                   >
                     {isAdmin ? 'Admin' : isEn ? 'Client' : 'Cliente'}
@@ -390,13 +406,13 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 text-slate-300 hover:text-white cursor-pointer"
+            className="lg:hidden w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <nav className="relative z-10 flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
           {isAdmin ? (
             <>
               <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FACC15]/85">
@@ -409,13 +425,24 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
                       active
-                        ? 'bg-white/[0.12] text-white border-l-2 border-[#F59E0B]'
-                        : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                        ? 'bg-white/[0.15] text-white border border-white/20 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md'
+                        : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 hover:translate-x-1'
                     }`}
                   >
-                    <Icon size={16} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                    {active && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+                    )}
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
+                        active
+                          ? 'bg-[#FACC15]/20 text-[#FACC15] shadow-inner'
+                          : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                      }`}
+                    >
+                      <Icon size={15} />
+                    </span>
                     <span className="truncate">{item.label}</span>
                   </Link>
                 );
@@ -430,13 +457,24 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
                       active
-                        ? 'bg-white/[0.12] text-white border-l-2 border-[#F59E0B]'
-                        : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                        ? 'bg-white/[0.15] text-white border border-white/20 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md'
+                        : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 hover:translate-x-1'
                     }`}
                   >
-                    <Icon size={16} className={active ? 'text-[#FACC15]' : 'text-slate-400'} />
+                    {active && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+                    )}
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
+                        active
+                          ? 'bg-[#FACC15]/20 text-[#FACC15] shadow-inner'
+                          : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                      }`}
+                    >
+                      <Icon size={15} />
+                    </span>
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -445,16 +483,24 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               {client?.clientId && (
                 <Link
                   href="/portal/estado-cuenta"
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                  className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
                     pathname.startsWith('/portal/estado-cuenta')
-                      ? 'bg-white/[0.12] text-white border-l-2 border-[#F59E0B]'
-                      : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                      ? 'bg-white/[0.15] text-white border border-white/20 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md'
+                      : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 hover:translate-x-1'
                   }`}
                 >
-                  <FileText
-                    size={16}
-                    className={pathname.startsWith('/portal/estado-cuenta') ? 'text-[#FACC15]' : 'text-slate-400'}
-                  />
+                  {pathname.startsWith('/portal/estado-cuenta') && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+                  )}
+                  <span
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
+                      pathname.startsWith('/portal/estado-cuenta')
+                        ? 'bg-[#FACC15]/20 text-[#FACC15] shadow-inner'
+                        : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                    }`}
+                  >
+                    <FileText size={15} />
+                  </span>
                   <span>{isEn ? 'My Account Statement' : 'Mi estado de cuenta'}</span>
                 </Link>
               )}
@@ -462,32 +508,32 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           )}
         </nav>
 
-        <div className="p-3 border-t border-white/10 space-y-1.5">
+        <div className="relative z-10 p-3 border-t border-white/10 bg-white/[0.03] space-y-1.5">
           {!isAdmin && (
             <a
               href="https://wa.me/50672601238?text=Hola%20JRS%20Cargo%2C%20necesito%20ayuda%20en%20el%20portal%20de%20clientes."
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-white/[0.06] transition-colors"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/20 transition-all duration-200 active:scale-[0.98]"
             >
-              <MessageCircle size={15} />
+              <MessageCircle size={15} className="text-emerald-300" />
               <span>{isEn ? 'WhatsApp Support' : 'Soporte WhatsApp'}</span>
             </a>
           )}
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-300 hover:bg-red-500/15 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-200 bg-white/[0.04] hover:bg-red-500/20 border border-white/10 hover:border-red-400/30 transition-all duration-200 active:scale-[0.98] cursor-pointer"
           >
-            <LogOut size={15} />
+            <LogOut size={15} className="text-red-300" />
             <span>{isEn ? 'Sign Out' : 'Cerrar Sesión'}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 lg:pl-64 min-w-0 flex flex-col min-h-[100dvh]">
-        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30">
+      <div className="flex-1 lg:pl-[17.25rem] min-w-0 flex flex-col min-h-[100dvh]">
+        <header className="h-16 bg-white/75 backdrop-blur-xl border-b border-slate-200/70 px-3.5 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
