@@ -350,9 +350,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         />
       )}
 
-      {/* Sidebar Glass Flotante */}
+      {/* Sidebar Glass Flotante (Azul JRS Cargo, 60fps sin lag) */}
       <aside
-        className={`fixed inset-y-0 left-0 lg:top-3 lg:bottom-3 lg:left-3 w-64 max-w-[82vw] h-[100dvh] lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl bg-[#0B2737]/90 backdrop-blur-2xl text-white flex flex-col z-50 border-r lg:border border-white/15 shadow-[0_20px_50px_-12px_rgba(11,39,55,0.5)] overflow-hidden transform transition-all duration-300 ease-out lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 lg:top-3 lg:bottom-3 lg:left-3 w-64 max-w-[82vw] h-[100dvh] lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl bg-gradient-to-b from-[#0B2737] via-[#0E3247] to-[#081D29] text-white flex flex-col z-50 border-r lg:border border-white/15 ring-1 ring-inset ring-white/10 shadow-[0_20px_45px_-12px_rgba(11,39,55,0.55)] overflow-hidden transform transition-transform duration-200 ease-out lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -425,10 +425,10 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
+                    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
                       active
-                        ? 'bg-white/[0.15] text-white border border-white/20 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md'
-                        : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 hover:translate-x-1'
+                        ? 'bg-white/[0.14] text-white border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                        : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10'
                     }`}
                   >
                     {active && (
@@ -457,10 +457,10 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
+                    className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
                       active
-                        ? 'bg-white/[0.15] text-white border border-white/20 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md'
-                        : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 hover:translate-x-1'
+                        ? 'bg-white/[0.14] text-white border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                        : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10'
                     }`}
                   >
                     {active && (
@@ -483,10 +483,10 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               {client?.clientId && (
                 <Link
                   href="/portal/estado-cuenta"
-                  className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold transition-all duration-200 active:scale-[0.98] ${
+                  className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
                     pathname.startsWith('/portal/estado-cuenta')
-                      ? 'bg-white/[0.15] text-white border border-white/20 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] backdrop-blur-md'
-                      : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 hover:translate-x-1'
+                      ? 'bg-white/[0.14] text-white border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                      : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10'
                   }`}
                 >
                   {pathname.startsWith('/portal/estado-cuenta') && (

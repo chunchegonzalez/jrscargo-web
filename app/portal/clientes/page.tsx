@@ -26,6 +26,8 @@ import {
   Copy,
   Check,
   Sparkles,
+  MapPin,
+  FileText,
 } from 'lucide-react';
 import {
   fetchPortalCached,
@@ -80,6 +82,15 @@ type AdminClientRow = {
   name: string;
   email: string;
   phone: string;
+  secondaryEmail?: string;
+  cedula?: string;
+  idType?: string;
+  idNumber?: string;
+  address?: string;
+  province?: string;
+  canton?: string;
+  district?: string;
+  exactAddress?: string;
   lockerName: string;
   portalActive: boolean;
   notificationsEnabled?: boolean;
@@ -114,7 +125,8 @@ export default function PortalAdminClientesPage() {
 
   // Client detail modal
   const [selectedClient, setSelectedClient] = useState<AdminClientRow | null>(null);
-  const [modalTab, setModalTab] = useState<'packages' | 'claims' | 'prealerts' | 'access'>('packages');
+  const [modalTab, setModalTab] = useState<'packages' | 'claims' | 'prealerts' | 'info' | 'access'>('packages');
+  const [copiedInfoKey, setCopiedInfoKey] = useState('');
   const [removingPackage, setRemovingPackage] = useState('');
 
   // Admin password management inside modal
@@ -893,6 +905,16 @@ export default function PortalAdminClientesPage() {
               </button>
               <button
                 type="button"
+                onClick={() => setModalTab('info')}
+                className={`h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  modalTab === 'info' ? 'bg-[#0B2737] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }`}
+              >
+                <FileText size={13} className={modalTab === 'info' ? 'text-[#FACC15]' : ''} />
+                <span>Datos del Cliente</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setModalTab('access');
                   setAdminPassError('');
@@ -908,6 +930,197 @@ export default function PortalAdminClientesPage() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-3">
+              {modalTab === 'info' && (
+                <div className="space-y-4">
+                  {/* Identificación y Contacto */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B2737] flex items-center gap-1.5">
+                      <UserCheck size={14} className="text-[#12435E]" />
+                      Datos Personales y Contacto
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nombre completo</p>
+                        <p className="font-bold text-[#0B2737] mt-0.5">{selectedClient.name || '—'}</p>
+                      </div>
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            {selectedClient.idType ? `Identificación (${selectedClient.idType})` : 'Nro. Identificación'}
+                          </p>
+                          <p className="font-mono font-bold text-[#0B2737] mt-0.5 break-all">
+                            {selectedClient.idNumber || selectedClient.cedula || 'No registrada'}
+                          </p>
+                        </div>
+                        {(selectedClient.idNumber || selectedClient.cedula) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(selectedClient.idNumber || selectedClient.cedula || '');
+                              setCopiedInfoKey('id');
+                              setTimeout(() => setCopiedInfoKey(''), 1800);
+                            }}
+                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-[#0B2737] cursor-pointer shrink-0"
+                            title="Copiar identificación"
+                          >
+                            {copiedInfoKey === 'id' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                          </button>
+                        )}
+                      </div>
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Correo electrónico (usuario)</p>
+                          <p className="font-semibold text-[#12435E] mt-0.5 break-all">{selectedClient.email || '—'}</p>
+                          {selectedClient.secondaryEmail && (
+                            <p className="text-[11px] text-slate-500 mt-0.5 break-all">
+                              Secundario: {selectedClient.secondaryEmail}
+                            </p>
+                          )}
+                        </div>
+                        {selectedClient.email && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(selectedClient.email);
+                              setCopiedInfoKey('email');
+                              setTimeout(() => setCopiedInfoKey(''), 1800);
+                            }}
+                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-[#0B2737] cursor-pointer shrink-0"
+                            title="Copiar correo"
+                          >
+                            {copiedInfoKey === 'email' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                          </button>
+                        )}
+                      </div>
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Teléfono móvil</p>
+                          <p className="font-mono font-bold text-[#0B2737] mt-0.5">{selectedClient.phone || 'No registrado'}</p>
+                        </div>
+                        {selectedClient.phone && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <a
+                              href={`https://wa.me/${selectedClient.phone.replace(/\D/g, '').length === 8 ? '506' + selectedClient.phone.replace(/\D/g, '') : selectedClient.phone.replace(/\D/g, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold"
+                            >
+                              WhatsApp
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(selectedClient.phone);
+                                setCopiedInfoKey('phone');
+                                setTimeout(() => setCopiedInfoKey(''), 1800);
+                              }}
+                              className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-[#0B2737] cursor-pointer"
+                              title="Copiar teléfono"
+                            >
+                              {copiedInfoKey === 'phone' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dirección Principal y de Facturación */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B2737] flex items-center gap-1.5">
+                        <MapPin size={14} className="text-[#12435E]" />
+                        Dirección Principal y de Facturación
+                      </h3>
+                      {selectedClient.address && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(selectedClient.address || '');
+                            setCopiedInfoKey('address');
+                            setTimeout(() => setCopiedInfoKey(''), 1800);
+                          }}
+                          className="h-7 px-2.5 rounded-lg bg-white border border-slate-200 hover:border-[#12435E] text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedInfoKey === 'address' ? (
+                            <>
+                              <Check size={12} className="text-emerald-600" /> Copiada
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} /> Copiar dirección
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    {(selectedClient.province || selectedClient.canton || selectedClient.district) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                        <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Provincia</p>
+                          <p className="font-bold text-[#0B2737] mt-0.5">{selectedClient.province || '—'}</p>
+                        </div>
+                        <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cantón</p>
+                          <p className="font-bold text-[#0B2737] mt-0.5">{selectedClient.canton || '—'}</p>
+                        </div>
+                        <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Distrito</p>
+                          <p className="font-bold text-[#0B2737] mt-0.5">{selectedClient.district || '—'}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="bg-white rounded-xl border border-slate-200/80 p-3 text-xs">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dirección exacta</p>
+                      <p className="text-slate-700 mt-0.5 leading-relaxed">
+                        {selectedClient.exactAddress || selectedClient.address || 'Sin dirección registrada.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Casillero y Estado de Cuenta */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-2.5 text-xs">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B2737] flex items-center gap-1.5">
+                      <Package size={14} className="text-[#12435E]" />
+                      Casillero y Actividad
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Casillero</p>
+                        <p className="font-mono font-bold text-amber-800 mt-0.5">{selectedClient.lockerName}</p>
+                      </div>
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Registro</p>
+                        <p className="font-semibold text-slate-700 mt-0.5">
+                          {selectedClient.createdAt
+                            ? new Date(selectedClient.createdAt).toLocaleDateString('es-CR', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '—'}
+                        </p>
+                      </div>
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-3">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Último ingreso</p>
+                        <p className="font-semibold text-slate-700 mt-0.5">
+                          {selectedClient.lastLoginAtIso
+                            ? new Date(selectedClient.lastLoginAtIso).toLocaleString('es-CR', {
+                                day: '2-digit',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : 'Sin ingresos aún'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {modalTab === 'packages' && (
                 <div className="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 space-y-2">
                   <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">

@@ -27,6 +27,7 @@ import {
   sendStageNotificationEmail,
 } from '@/lib/portal-data';
 import { getClients, getInvoicedWeightsMap, InvoicedWeightEntry, lookupInvoicedWeight } from '@/lib/supabase';
+import { parseClientAddress } from '@/lib/billing';
 
 export const dynamic = 'force-dynamic';
 
@@ -414,11 +415,46 @@ export async function GET(request: Request) {
           }
         }
 
+        const parsedAddr = parseClientAddress(typeof c.address === 'string' ? c.address : '');
+        const rawCedula = (parsedAddr.cedula || '').trim();
+        let idType = '';
+        let idNumber = '';
+        if (rawCedula.includes(':')) {
+          const idx = rawCedula.indexOf(':');
+          idType = rawCedula.slice(0, idx).trim();
+          idNumber = rawCedula.slice(idx + 1).trim();
+        } else if (rawCedula) {
+          idNumber = rawCedula;
+        }
+
+        const fullAddress = (parsedAddr.address || '').trim();
+        let province = '';
+        let canton = '';
+        let district = '';
+        let exactAddress = fullAddress;
+        const dashSplit = fullAddress.split(/\s+[—–-]\s+/);
+        if (dashSplit.length >= 2) {
+          const geoParts = dashSplit[0].split(',').map(s => s.trim()).filter(Boolean);
+          if (geoParts.length >= 1) province = geoParts[0];
+          if (geoParts.length >= 2) canton = geoParts[1];
+          if (geoParts.length >= 3) district = geoParts[2];
+          exactAddress = dashSplit.slice(1).join(' — ').trim();
+        }
+
         return {
           id: cid,
           name,
           email,
           phone: String(c.phone || '').trim(),
+          secondaryEmail: (parsedAddr.secondary_email || '').trim(),
+          cedula: rawCedula,
+          idType,
+          idNumber,
+          address: fullAddress,
+          province,
+          canton,
+          district,
+          exactAddress,
           lockerName: `JRS CARGO ${name}`,
           portalActive: Boolean(acct?.passwordHash),
           notificationsEnabled: acct?.notifications?.enabled !== false,
