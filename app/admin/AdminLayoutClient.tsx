@@ -1013,11 +1013,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <main className={`flex-1 min-w-0 flex flex-col min-h-screen ${
-        isDesktopSidebarOpen ? 'lg:ml-[17.25rem]' : 'lg:ml-0'
+        isDesktopSidebarOpen ? 'lg:ml-[16.75rem]' : 'lg:ml-0'
       } print:ml-0 print:block print:h-auto print:min-h-0`}>
 
-        {/* Top Header */}
-        <header className="bg-white/80 backdrop-blur-md border-b border-slate-200/70 h-16 flex items-center px-3 sm:px-4 md:px-6 justify-between gap-2 sm:gap-3 sticky top-0 z-30 print:hidden">
+        {/* Top Header (Flotante Glass alineado con la barra lateral en escritorio) */}
+        <header className="bg-white/85 backdrop-blur-md border-b lg:border border-slate-200/80 lg:mt-3 lg:mx-4 lg:rounded-2xl lg:shadow-[0_6px_24px_-12px_rgba(11,39,55,0.18)] h-16 flex items-center px-3 sm:px-4 md:px-5 justify-between gap-2 sm:gap-3 sticky top-0 lg:top-3 z-30 print:hidden">
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Sidebar Toggle (Mobile & Desktop) */}
             <button 
@@ -1219,7 +1219,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         )}
 
-        <div className="p-3 md:p-4 lg:p-5 flex-1 flex flex-col min-w-0 min-h-0 print:p-0 print:overflow-visible">
+        <div className="p-3 md:p-4 lg:px-4 lg:py-4 flex-1 flex flex-col min-w-0 min-h-0 print:p-0 print:overflow-visible">
           {children}
         </div>
       </main>
