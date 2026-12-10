@@ -39,6 +39,16 @@ function isPublicPortalPage(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Permitir imágenes OpenGraph / Twitter para vistas previas en WhatsApp y redes
+  if (
+    pathname.startsWith('/portal/opengraph-image') ||
+    pathname.startsWith('/portal/twitter-image') ||
+    pathname.startsWith('/admin/opengraph-image') ||
+    pathname.startsWith('/admin/twitter-image')
+  ) {
+    return NextResponse.next();
+  }
+
   // 1. Protect Client Portal Pages (/portal/* except login/activar/recuperar/restablecer)
   if (pathname.startsWith('/portal') && !isPublicPortalPage(pathname)) {
     const clientCookie = request.cookies.get(CLIENT_AUTH_COOKIE_NAME);
