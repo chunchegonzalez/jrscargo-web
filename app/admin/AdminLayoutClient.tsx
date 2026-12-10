@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { ModalProvider } from '../components/ModalProvider';
 import GlobalSearch from '../components/GlobalSearch';
+import { useChristmasSeason } from '@/lib/holiday';
+import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
 import {
   canAccessAdminPath,
   getRoleDisplayName,
@@ -54,6 +56,7 @@ function getAdminPageTitle(pathname: string): string {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const isChristmas = useChristmasSeason();
   const isLoginPage = pathname === '/admin/login';
   
   const [mounted, setMounted] = useState(false);
@@ -390,64 +393,92 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <ModalProvider>
-      <div className="min-h-[100dvh] overflow-x-hidden bg-[#F8FAFC] print:bg-white print:h-auto print:min-h-0 print:block flex text-slate-900 selection:bg-brand-accent selection:text-white">
+      <div className="min-h-[100dvh] overflow-x-hidden bg-gradient-to-br from-slate-50 via-[#F4F8FB] to-[#ECF3FA] print:bg-white print:h-auto print:min-h-0 print:block flex text-slate-900 selection:bg-brand-accent selection:text-white">
         {/* Mobile overlay */}
         {isMobileMenuOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 lg:hidden print:hidden animate-fade-in"
+        <div
+          className="fixed inset-0 bg-[#071B27]/50 backdrop-blur-sm z-40 lg:hidden print:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 w-64 max-w-[85vw] h-[100dvh] bg-[#0B1D2B] border-r border-white/[0.06] flex flex-col z-50 transform transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none ${
+      {/* Sidebar Glass Flotante (Azul JRS Cargo, 60fps sin lag) */}
+      <aside className={`fixed inset-y-0 left-0 lg:top-3 lg:bottom-3 lg:left-3 w-64 max-w-[85vw] h-[100dvh] lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl bg-gradient-to-b from-[#0B2737] via-[#0E3247] to-[#081D29] border-r lg:border border-white/15 ring-1 ring-inset ring-white/10 shadow-[0_20px_45px_-12px_rgba(11,39,55,0.55)] overflow-hidden flex flex-col z-50 transform transition-transform duration-200 ease-out ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-      } ${isDesktopSidebarOpen ? 'lg:translate-x-0' : 'lg:-translate-x-full'} print:hidden`}>
-        
+      } ${isDesktopSidebarOpen ? 'lg:translate-x-0' : 'lg:-translate-x-[120%]'} print:hidden`}>
+
+        {/* Destellos ambientales suaves (GPU puro, 0 lag) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -left-16 w-56 h-56 rounded-full"
+          style={{
+            background: 'radial-gradient(circle, rgba(56,189,248,0.2) 0%, rgba(56,189,248,0) 70%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -right-16 w-56 h-56 rounded-full"
+          style={{
+            background: 'radial-gradient(circle, rgba(250,204,21,0.14) 0%, rgba(250,204,21,0) 70%)',
+          }}
+        />
+
         {/* Sidebar Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-white/[0.06] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-white/[0.08] border border-white/10 p-1.5 rounded-lg flex items-center justify-center">
-              <Image src="/logo.png" alt="JRS Cargo Logo" width={24} height={24} className="object-contain" />
+        <div className="relative z-10 h-16 flex items-center justify-between px-4 border-b border-white/10 bg-white/[0.03] shrink-0">
+          <Link href="/admin" className="flex items-center gap-2.5 group">
+            <div className="relative w-9 h-9 bg-white/95 shadow-md ring-1 ring-white/40 p-1.5 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              {isChristmas && (
+                <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg] drop-shadow-sm" />
+              )}
+              <Image src="/logo.png" alt="JRS Cargo Logo" width={26} height={26} className="object-contain" />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-white text-[13px] tracking-tight leading-none mb-1">JRS CARGO</span>
-              <span className="text-[9px] font-semibold text-brand-yellow/90 uppercase tracking-[0.18em] leading-none">Panel Admin</span>
+              <span className="font-bold text-white text-[13.5px] tracking-tight leading-none mb-1">JRS CARGO</span>
+              <span className="text-[9.5px] font-bold text-[#FACC15] uppercase tracking-[0.18em] leading-none">Panel Admin</span>
             </div>
-          </div>
+          </Link>
           <div className="flex items-center gap-1">
             {/* Desktop collapse button */}
-            <button 
+            <button
               onClick={() => setIsDesktopSidebarOpen(false)}
-              className="hidden lg:flex w-7 h-7 items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.06] rounded-md transition-all duration-150 group"
+              className="hidden lg:flex w-7 h-7 items-center justify-center text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 rounded-lg transition-colors duration-150 cursor-pointer outline-none"
               title="Ocultar menú lateral"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M11 17l-5-5 5-5" />
                 <path d="M18 17l-5-5 5-5" />
               </svg>
             </button>
             {/* Mobile close button */}
-            <button 
+            <button
               onClick={() => setIsMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/[0.06] transition-colors"
+              className="lg:hidden w-8 h-8 flex items-center justify-center text-slate-200 hover:text-white rounded-xl bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
         </div>
 
         {/* Sidebar Navigation */}
-        <nav className="flex-1 overflow-y-auto py-3.5 px-3 space-y-0.5 scrollbar-hide">
-          
+        <nav className="relative z-10 flex-1 overflow-y-auto py-3.5 px-3 space-y-1 scrollbar-hide">
+
           {/* Vista General (Master, Administrador Pro y Contabilidad) */}
           {(fullAccess || accountingOnly) && (
-            <Link href="/admin" className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-all ${
-              pathname === '/admin' 
-                ? 'bg-white/[0.08] text-white font-semibold border-l-2 border-brand-yellow' 
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] font-medium'
+            <Link href="/admin" className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
+              pathname === '/admin'
+                ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
             }`}>
-              <Home size={16} className={pathname === '/admin' ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+              {pathname === '/admin' && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+              )}
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                pathname === '/admin'
+                  ? 'bg-[#FACC15]/20 text-[#FACC15]'
+                  : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+              }`}>
+                <Home size={15} />
+              </span>
               <span>Vista General</span>
             </Link>
           )}
@@ -455,25 +486,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Separador: Operaciones (oculto para rol Contabilidad) */}
           {!accountingOnly && (
           <>
-          <div className="pt-4 pb-1 px-3">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Operaciones</p>
+          <div className="pt-3.5 pb-1 px-2.5">
+            <p className="text-[10px] font-bold text-[#FACC15]/80 uppercase tracking-[0.16em]">Operaciones</p>
           </div>
 
-          <button 
+          <button
             onClick={() => toggleSection('operaciones')}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
-              openSections.operaciones ? 'text-slate-200 bg-white/[0.03]' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+            className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+              openSections.operaciones ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <Briefcase size={16} className={openSections.operaciones ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                openSections.operaciones ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+              }`}>
+                <Briefcase size={15} />
+              </span>
               <span>Bodega</span>
             </div>
-            {openSections.operaciones ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+            <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.operaciones ? 'rotate-90 text-[#FACC15]' : ''}`} />
           </button>
-          
-          <div className={`overflow-hidden transition-all duration-200 ${openSections.operaciones ? 'max-h-72 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
-            <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+
+          <div className={`overflow-hidden transition-all duration-200 ${openSections.operaciones ? 'max-h-72 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+            <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
               {[
                 { href: '/admin/bodega/masivo', label: 'Acción masiva' },
                 { href: '/admin/bodega', label: 'Escanear individual', exact: true },
@@ -481,13 +516,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               ].map(link => {
                 const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href);
                 return (
-                  <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] transition-all ${
+                  <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
                     isActive
-                      ? 'text-brand-yellow font-semibold bg-brand-yellow/[0.12]'
-                      : 'text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] font-normal'
+                      ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                      : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
                   }`}>
                     <span>{link.label}</span>
-                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />}
+                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
                   </Link>
                 );
               })}
@@ -496,72 +531,90 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <Link
             href="/admin/prealertas-maritimas"
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium mt-0.5 ${
+            className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 ${
               pathname.startsWith('/admin/prealertas-maritimas')
-                ? 'text-brand-yellow bg-brand-yellow/[0.12] font-semibold'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
             }`}
           >
+            {pathname.startsWith('/admin/prealertas-maritimas') && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+            )}
             <div className="flex items-center gap-2.5">
-              <Ship size={16} className={pathname.startsWith('/admin/prealertas-maritimas') ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                pathname.startsWith('/admin/prealertas-maritimas')
+                  ? 'bg-[#FACC15]/20 text-[#FACC15]'
+                  : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+              }`}>
+                <Ship size={15} />
+              </span>
               <span>Prealertas marítimas</span>
             </div>
-            {pathname.startsWith('/admin/prealertas-maritimas') && (
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />
-            )}
           </Link>
 
           <Link
             href="/admin/prealertas-aereas"
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium mt-0.5 ${
+            className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 ${
               pathname.startsWith('/admin/prealertas-aereas')
-                ? 'text-brand-yellow bg-brand-yellow/[0.12] font-semibold'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
             }`}
           >
+            {pathname.startsWith('/admin/prealertas-aereas') && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+            )}
             <div className="flex items-center gap-2.5">
-              <Plane size={16} className={pathname.startsWith('/admin/prealertas-aereas') ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                pathname.startsWith('/admin/prealertas-aereas')
+                  ? 'bg-[#FACC15]/20 text-[#FACC15]'
+                  : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+              }`}>
+                <Plane size={15} />
+              </span>
               <span>Prealertas aéreas</span>
             </div>
-            {pathname.startsWith('/admin/prealertas-aereas') && (
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />
-            )}
           </Link>
 
-          {/* Separador: Tracking (sección independiente) */}
-          <div className="pt-4 pb-1 px-3">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Tracking</p>
+          {/* Separador: Tracking */}
+          <div className="pt-3.5 pb-1 px-2.5">
+            <p className="text-[10px] font-bold text-[#FACC15]/80 uppercase tracking-[0.16em]">Tracking</p>
           </div>
 
-          <button 
+          <button
             onClick={() => toggleSection('tracking')}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
+            className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
               openSections.tracking || pathname.startsWith('/admin/tracking')
-                ? 'text-slate-200 bg-white/[0.03]'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                ? 'text-white bg-white/[0.08] border border-white/10'
+                : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <MapPin size={16} className={openSections.tracking || pathname.startsWith('/admin/tracking') ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                openSections.tracking || pathname.startsWith('/admin/tracking')
+                  ? 'bg-[#FACC15]/20 text-[#FACC15]'
+                  : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+              }`}>
+                <MapPin size={15} />
+              </span>
               <span>Tracking</span>
             </div>
-            {openSections.tracking ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+            <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.tracking ? 'rotate-90 text-[#FACC15]' : ''}`} />
           </button>
 
-          <div className={`overflow-hidden transition-all duration-200 ${openSections.tracking ? 'max-h-32 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
-            <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+          <div className={`overflow-hidden transition-all duration-200 ${openSections.tracking ? 'max-h-32 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+            <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
               {[
                 { href: '/admin/tracking', label: 'Tracking de paquetes' },
               ].map(link => {
                 const isActive = pathname.startsWith(link.href);
                 return (
-                  <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] transition-all ${
+                  <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
                     isActive
-                      ? 'text-brand-yellow font-semibold bg-brand-yellow/[0.12]'
-                      : 'text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] font-normal'
+                      ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                      : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
                   }`}>
                     <span>{link.label}</span>
-                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />}
+                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
                   </Link>
                 );
               })}
@@ -573,25 +626,29 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Separador: Finanzas (Administrador, Administrador Pro, Master y Contabilidad) */}
           {canSeeAccounting && (
             <>
-              <div className="pt-4 pb-1 px-3">
-                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Finanzas</p>
+              <div className="pt-3.5 pb-1 px-2.5">
+                <p className="text-[10px] font-bold text-[#FACC15]/80 uppercase tracking-[0.16em]">Finanzas</p>
               </div>
 
-              <button 
+              <button
                 onClick={() => toggleSection('contabilidad')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
-                  openSections.contabilidad ? 'text-slate-200 bg-white/[0.03]' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                  openSections.contabilidad ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Calculator size={16} className={openSections.contabilidad ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    openSections.contabilidad ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                  }`}>
+                    <Calculator size={15} />
+                  </span>
                   <span>Contabilidad</span>
                 </div>
-                {openSections.contabilidad ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+                <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.contabilidad ? 'rotate-90 text-[#FACC15]' : ''}`} />
               </button>
-              
-              <div className={`overflow-hidden transition-all duration-200 ${openSections.contabilidad ? 'max-h-72 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
-                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+
+              <div className={`overflow-hidden transition-all duration-200 ${openSections.contabilidad ? 'max-h-72 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
                   {[
                     { href: '/admin/compra-en-sitio-web', label: 'Compra en sitio web', exact: false, proOnly: false },
                     { href: '/admin/cuentas-por-cobrar', label: 'Cuentas por cobrar', exact: false, proOnly: false },
@@ -601,13 +658,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   ].filter(link => !link.proOnly || fullAccess || accountingOnly).map(link => {
                     const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href);
                     return (
-                      <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] transition-all ${
+                      <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
                         isActive
-                          ? 'text-brand-yellow font-semibold bg-brand-yellow/[0.12]'
-                          : 'text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] font-normal'
+                          ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                          : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
                       }`}>
                         <span>{link.label}</span>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />}
+                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
                       </Link>
                     );
                   })}
@@ -619,8 +676,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Separador: Reportes y Gestión (solo Master y Administrador Pro) */}
           {fullAccess && (
             <>
-              <div className="pt-4 pb-1 px-3 flex items-center justify-between">
-                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Reportes</p>
+              <div className="pt-3.5 pb-1 px-2.5 flex items-center justify-between">
+                <p className="text-[10px] font-bold text-[#FACC15]/80 uppercase tracking-[0.16em]">Reportes</p>
                 {botUnreadCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold">
                     {botUnreadCount} nueva{botUnreadCount > 1 ? 's' : ''}
@@ -628,9 +685,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 )}
               </div>
 
-              <button 
+              <button
                 onClick={() => toggleSection('reportes')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
+                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
                   openSections.reportes ||
                   pathname.startsWith('/admin/reportes-cobros') ||
                   pathname.startsWith('/admin/reporte-maritimo') ||
@@ -638,25 +695,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   pathname.startsWith('/admin/chat-bot') ||
                   pathname.startsWith('/admin/correos') ||
                   pathname.startsWith('/admin/campanas')
-                    ? 'text-slate-200 bg-white/[0.03]'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    ? 'text-white bg-white/[0.08] border border-white/10'
+                    : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <FileSpreadsheet
-                    size={16}
-                    className={
-                      openSections.reportes ||
-                      pathname.startsWith('/admin/reportes-cobros') ||
-                      pathname.startsWith('/admin/reporte-maritimo') ||
-                      pathname.startsWith('/admin/monitor') ||
-                      pathname.startsWith('/admin/chat-bot') ||
-                      pathname.startsWith('/admin/correos') ||
-                      pathname.startsWith('/admin/campanas')
-                        ? 'text-brand-yellow shrink-0'
-                        : 'text-slate-400 shrink-0'
-                    }
-                  />
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    openSections.reportes ||
+                    pathname.startsWith('/admin/reportes-cobros') ||
+                    pathname.startsWith('/admin/reporte-maritimo') ||
+                    pathname.startsWith('/admin/monitor') ||
+                    pathname.startsWith('/admin/chat-bot') ||
+                    pathname.startsWith('/admin/correos') ||
+                    pathname.startsWith('/admin/campanas')
+                      ? 'bg-[#FACC15]/20 text-[#FACC15]'
+                      : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                  }`}>
+                    <FileSpreadsheet size={15} />
+                  </span>
                   <span>Reportes</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -665,12 +721,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       {botUnreadCount}
                     </span>
                   )}
-                  {openSections.reportes ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+                  <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.reportes ? 'rotate-90 text-[#FACC15]' : ''}`} />
                 </div>
               </button>
 
-              <div className={`overflow-hidden transition-all duration-200 ${openSections.reportes ? 'max-h-80 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
-                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+              <div className={`overflow-hidden transition-all duration-200 ${openSections.reportes ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
                   {[
                     { href: '/admin/correos', label: 'Actividad de correos', isBot: false, masterOnly: false },
                     { href: '/admin/campanas', label: 'Campañas de correo', isBot: false, masterOnly: true },
@@ -681,12 +737,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   ].filter(link => !link.masterOnly || isMaster).map(link => {
                     const isActive = pathname.startsWith(link.href);
                     return (
-                      <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] transition-all ${
+                      <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
                         isActive
-                          ? 'text-brand-yellow font-semibold bg-brand-yellow/[0.12]'
+                          ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
                           : link.isBot && botUnreadCount > 0
-                            ? 'text-white bg-red-500/15 border border-red-500/30 font-semibold'
-                            : 'text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] font-normal'
+                            ? 'text-white bg-red-500/20 border border-red-400/35 font-semibold'
+                            : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
                       }`}>
                         <span className="truncate">{link.label}</span>
                         {link.isBot && botUnreadCount > 0 ? (
@@ -694,7 +750,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             {botUnreadCount}
                           </span>
                         ) : (
-                          isActive && <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />
+                          isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />
                         )}
                       </Link>
                     );
@@ -707,49 +763,62 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Separador: Gestión (Administrador, Administrador Pro y Master) */}
           {canSeeAccounting && (
             <>
-              <div className="pt-4 pb-1 px-3 flex items-center justify-between">
-                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.14em]">Gestión</p>
+              <div className="pt-3.5 pb-1 px-2.5 flex items-center justify-between">
+                <p className="text-[10px] font-bold text-[#FACC15]/80 uppercase tracking-[0.16em]">Gestión</p>
               </div>
 
-              <Link href="/admin/clientes" className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-all ${
+              <Link href="/admin/clientes" className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
                 pathname.startsWith('/admin/clientes')
-                  ? 'bg-white/[0.08] text-white font-semibold border-l-2 border-brand-yellow'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] font-medium'
+                  ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                  : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
               }`}>
-                <Building2 size={16} className={pathname.startsWith('/admin/clientes') ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+                {pathname.startsWith('/admin/clientes') && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
+                )}
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  pathname.startsWith('/admin/clientes')
+                    ? 'bg-[#FACC15]/20 text-[#FACC15]'
+                    : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                }`}>
+                  <Building2 size={15} />
+                </span>
                 <span>Clientes</span>
               </Link>
 
               {fullAccess && (
                 <>
-                  <button 
+                  <button
                     onClick={() => toggleSection('ajustes')}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
-                      openSections.ajustes ? 'text-slate-200 bg-white/[0.03]' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                      openSections.ajustes ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Settings size={16} className={openSections.ajustes ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                        openSections.ajustes ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                      }`}>
+                        <Settings size={15} />
+                      </span>
                       <span>Configuración</span>
                     </div>
-                    {openSections.ajustes ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+                    <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.ajustes ? 'rotate-90 text-[#FACC15]' : ''}`} />
                   </button>
-                  
-                  <div className={`overflow-hidden transition-all duration-200 ${openSections.ajustes ? 'max-h-48 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
-                    <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+
+                  <div className={`overflow-hidden transition-all duration-200 ${openSections.ajustes ? 'max-h-48 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                    <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
                       {[
                         { href: '/admin/ajustes', label: 'Ajustes de Sistema' },
                         { href: '/admin/servicios', label: 'Servicios y Tarifas' },
                       ].map(link => {
                         const isActive = pathname.startsWith(link.href);
                         return (
-                          <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] transition-all ${
+                          <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
                             isActive
-                              ? 'text-brand-yellow font-semibold bg-brand-yellow/[0.12]'
-                              : 'text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] font-normal'
+                              ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                              : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
                           }`}>
                             <span>{link.label}</span>
-                            {isActive && <span className="w-1.5 h-1.5 rounded-full bg-brand-yellow shrink-0" />}
+                            {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
                           </Link>
                         );
                       })}
@@ -758,17 +827,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </>
               )}
 
-              <a 
-                href="https://jrs.gaelabscr.com/" 
-                target="_blank" 
+              <a
+                href="https://jrs.gaelabscr.com/"
+                target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-all text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] font-medium"
+                className="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-colors duration-150 text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium"
               >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" className="shrink-0 text-slate-400">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                </svg>
+                <span className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                  </svg>
+                </span>
                 <span>WhatsApp</span>
-                <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" className="ml-auto opacity-40">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" className="ml-auto opacity-45 group-hover:opacity-90 group-hover:text-[#FACC15] transition-colors">
                   <path d="M7 17L17 7M17 7H7M17 7V17"/>
                 </svg>
               </a>
@@ -776,19 +847,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => toggleSection('enlaces')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-[13px] font-medium ${
-                  openSections.enlaces ? 'text-slate-200 bg-white/[0.03]' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                  openSections.enlaces ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Link2 size={16} className={openSections.enlaces ? 'text-brand-yellow shrink-0' : 'text-slate-400 shrink-0'} />
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    openSections.enlaces ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
+                  }`}>
+                    <Link2 size={15} />
+                  </span>
                   <span>Enlaces de uso</span>
                 </div>
-                {openSections.enlaces ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+                <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.enlaces ? 'rotate-90 text-[#FACC15]' : ''}`} />
               </button>
 
-              <div className={`overflow-hidden transition-all duration-200 ${openSections.enlaces ? 'max-h-56 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
-                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/[0.08]">
+              <div className={`overflow-hidden transition-all duration-200 ${openSections.enlaces ? 'max-h-56 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
                   {[
                     { href: 'https://tracking.magaya.com/#livetrack', label: 'Magaya' },
                     { href: 'https://worldboxcr.com/jrscargo/dashboard', label: 'worldboxcr' },
@@ -800,13 +875,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-between py-1.5 px-2.5 rounded-md text-[12px] text-slate-400/90 hover:text-slate-200 hover:bg-white/[0.04] transition-all"
+                      className="flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] text-slate-300/90 hover:text-white hover:bg-white/[0.06] transition-colors duration-150"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <span className="w-1 h-1 rounded-full bg-slate-500 shrink-0" />
+                        <span className="w-1 h-1 rounded-full bg-white/40 shrink-0" />
                         <span>{item.label}</span>
                       </span>
-                      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-40 shrink-0">
+                      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-45 shrink-0">
                         <path d="M7 17L17 7M17 7H7M17 7V17"/>
                       </svg>
                     </a>
@@ -820,12 +895,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
-        isDesktopSidebarOpen ? 'lg:ml-64' : 'lg:ml-0'
+      <main className={`flex-1 min-w-0 flex flex-col min-h-screen transition-[margin] duration-200 ease-out ${
+        isDesktopSidebarOpen ? 'lg:ml-[17.25rem]' : 'lg:ml-0'
       } print:ml-0 print:block print:h-auto print:min-h-0`}>
-        
+
         {/* Top Header */}
-        <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 flex items-center px-3 sm:px-4 md:px-6 justify-between gap-2 sm:gap-3 sticky top-0 z-30 print:hidden">
+        <header className="bg-white/80 backdrop-blur-md border-b border-slate-200/70 h-16 flex items-center px-3 sm:px-4 md:px-6 justify-between gap-2 sm:gap-3 sticky top-0 z-30 print:hidden">
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Sidebar Toggle (Mobile & Desktop) */}
             <button 
