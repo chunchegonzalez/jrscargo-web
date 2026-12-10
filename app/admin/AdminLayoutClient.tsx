@@ -1019,7 +1019,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Top Header (Flotante Glass alineado con la barra lateral en escritorio) */}
         <header className="bg-white/85 backdrop-blur-md border-b lg:border border-slate-200/80 lg:mt-3 lg:mx-4 lg:rounded-2xl lg:shadow-[0_6px_24px_-12px_rgba(11,39,55,0.18)] h-16 flex items-center px-3 sm:px-4 md:px-5 justify-between gap-2 sm:gap-3 sticky top-0 lg:top-3 z-30 print:hidden">
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Sidebar Toggle (Mobile & Desktop) */}
+            {/* Sidebar Toggle (Mobile & Desktop) — se oculta dinámicamente si el menú está desplegado */}
             <button 
               type="button"
               onClick={() => {
@@ -1029,11 +1029,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   setIsMobileMenuOpen(true);
                 }
               }}
-              className="w-10 h-10 sm:w-8 sm:h-8 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center justify-center cursor-pointer"
-              title={isDesktopSidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
+              tabIndex={isDesktopSidebarOpen ? -1 : 0}
+              className={`h-10 sm:h-8 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ease-out transform-gpu ${
+                isMobileMenuOpen
+                  ? 'w-0 opacity-0 scale-75 -mr-2 pointer-events-none overflow-hidden'
+                  : 'w-10 sm:w-8 opacity-100 scale-100 hover:scale-105 active:scale-95 cursor-pointer'
+              } ${
+                isDesktopSidebarOpen
+                  ? 'lg:w-0 lg:opacity-0 lg:scale-75 lg:-mr-2.5 lg:pointer-events-none lg:overflow-hidden'
+                  : 'lg:w-8 lg:opacity-100 lg:scale-100 lg:mr-0 lg:pointer-events-auto lg:cursor-pointer'
+              }`}
+              title="Mostrar menú lateral"
               aria-label="Abrir menú lateral"
+              aria-hidden={isDesktopSidebarOpen}
             >
-              <Menu size={20} className="sm:w-[18px] sm:h-[18px]" />
+              <Menu size={20} className="sm:w-[18px] sm:h-[18px] shrink-0" />
             </button>
             <div className="hidden sm:flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-400">Sistema de Gestión</span>

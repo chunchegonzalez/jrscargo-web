@@ -81,12 +81,21 @@ export default function BodegaInventario() {
   const [deletingItem, setDeletingItem] = useState<InventoryItem | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
 
-  // Selección y eliminación masiva (exclusivo Master)
+  // Selección y acciones masivas (exclusivo Master)
+  type BulkActionType = 'deliver' | 'return_warehouse' | 'change_transport' | 'change_company';
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteReason, setBulkDeleteReason] = useState('');
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteProgress, setBulkDeleteProgress] = useState<{ done: number; total: number }>({
+    done: 0,
+    total: 0
+  });
+  const [bulkActionModal, setBulkActionModal] = useState<BulkActionType | null>(null);
+  const [bulkTargetTransport, setBulkTargetTransport] = useState<PackageTransportType>('Aéreo');
+  const [bulkTargetCompany, setBulkTargetCompany] = useState<string>('JRS CARGO');
+  const [bulkActionRunning, setBulkActionRunning] = useState(false);
+  const [bulkActionProgress, setBulkActionProgress] = useState<{ done: number; total: number }>({
     done: 0,
     total: 0
   });
@@ -130,6 +139,7 @@ export default function BodegaInventario() {
         if (editingItem) return;
         if (deletingItem) return;
         if (bulkDeleteOpen) return;
+        if (bulkActionModal) return;
         if (selectedDetailItem) setSelectedDetailItem(null);
         setShowMoreFilters(false);
         setShowColumnsMenu(false);
@@ -582,6 +592,132 @@ export default function BodegaInventario() {
     } finally {
       setBulkDeleting(false);
       setBulkDeleteProgress({ done: 0, total: 0 });
+    }
+  };
+
+  const handleExportSelectedExcel = () => {
+    const selectedItems = inventory.filter(item => selectedIdSet.has(item.id));
+    if (selectedItems.length === 0) return;
+
+    const rows = selectedItems.map((item, idx) => {
+      const inv = item.invoiceNumber || 'Sin Factura';
+      const shelf = item.shelfCode || '';
+      const statusLabel = (item.status || '').toLowerCase().includes('entregad') ? 'Entregado' : 'En Bodega';
+      return {
+        index: idx + 1,
+        tracking: item.id,
+        client: item.client,
+        company: item.company || 'JRS CARGO',
+        weight: item.weight,
+        invoice: inv,
+        shelf: shelf,
+        date: item.date,
+        status: statusLabel
+      };
+    });
+
+    generateInventoryReportXlsx(rows);
+  };
+
+  const handleBulkActionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isMaster || !bulkActionModal || selectedIds.length === 0) return;
+
+    const action = bulkActionModal;
+    const idsToUpdate = [...selectedIds];
+    setBulkActionRunning(true);
+    setBulkActionProgress({ done: 0, total: idsToUpdate.length });
+
+    let payload: Record<string, unknown> = {};
+    if (action === 'deliver') {
+      payload = { status: 'Entregado' };
+    } else if (action === 'return_warehouse') {
+      payload = { status: 'En Bodega' };
+    } else if (action === 'change_transport') {
+      payload = { transportType: bulkTargetTransport };
+    } else if (action === 'change_company') {
+      payload = { company: bulkTargetCompany };
+    }
+
+    const succeeded: string[] = [];
+    const failed: string[] = [];
+    const chunkSize = 5;
+
+    try {
+      for (let i = 0; i < idsToUpdate.length; i += chunkSize) {
+        const chunk = idsToUpdate.slice(i, i + chunkSize);
+        const results = await Promise.all(
+          chunk.map(async id => {
+            try {
+              const res = await fetch(`/api/inventory/${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              return { id, ok: res.ok };
+            } catch {
+              return { id, ok: false };
+            }
+          })
+        );
+
+        for (let r = 0; r < results.length; r++) {
+          if (results[r].ok) {
+            succeeded.push(results[r].id);
+          } else {
+            failed.push(results[r].id);
+          }
+        }
+
+        setBulkActionProgress({
+          done: Math.min(i + chunk.length, idsToUpdate.length),
+          total: idsToUpdate.length
+        });
+      }
+
+      if (succeeded.length > 0) {
+        const succeededSet = new Set(succeeded);
+        const applyLocalUpdate = (item: InventoryItem): InventoryItem => {
+          if (!succeededSet.has(item.id)) return item;
+          if (action === 'deliver') return { ...item, status: 'Entregado' };
+          if (action === 'return_warehouse') return { ...item, status: 'En Bodega' };
+          if (action === 'change_transport') return { ...item, transportType: bulkTargetTransport };
+          if (action === 'change_company') return { ...item, company: bulkTargetCompany };
+          return item;
+        };
+
+        setInventory(prev => prev.map(applyLocalUpdate));
+        if (selectedDetailItem && succeededSet.has(selectedDetailItem.id)) {
+          setSelectedDetailItem(applyLocalUpdate(selectedDetailItem));
+        }
+      }
+
+      setSelectedIds(failed);
+      setBulkActionModal(null);
+
+      const actionSuccessLabel =
+        action === 'deliver'
+          ? 'se marcaron como Entregados (salida)'
+          : action === 'return_warehouse'
+          ? 'se devolvieron a Bodega'
+          : action === 'change_transport'
+          ? `se actualizaron a vía ${bulkTargetTransport}`
+          : `se asignaron a ${bulkTargetCompany}`;
+
+      if (failed.length === 0) {
+        await showAlert(
+          'Acción masiva completada',
+          `${succeeded.length} ${succeeded.length === 1 ? 'paquete' : 'paquetes'} ${actionSuccessLabel} correctamente.`
+        );
+      } else {
+        await showAlert(
+          'Actualización parcial',
+          `${succeeded.length} paquetes ${actionSuccessLabel} y fallaron ${failed.length}. Los pendientes permanecen seleccionados para reintentar.`
+        );
+      }
+    } finally {
+      setBulkActionRunning(false);
+      setBulkActionProgress({ done: 0, total: 0 });
     }
   };
 
@@ -1175,19 +1311,19 @@ export default function BodegaInventario() {
 
         {/* Barra de acciones masivas (exclusiva Master) */}
         {isMaster && selectedIds.length > 0 && (
-          <div className="px-4 py-2.5 bg-red-50/90 border-b border-red-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+          <div className="px-4 py-2.5 bg-gradient-to-r from-[#0B2737]/[0.06] via-slate-50 to-[#0B2737]/[0.04] border-b border-brand-blue/20 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 shrink-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#0B2737] text-brand-yellow text-[10px] font-bold uppercase tracking-wider">
                 Master
               </span>
-              <span className="font-bold text-red-900 tabular-nums">
+              <span className="font-bold text-slate-900 tabular-nums">
                 {selectedIds.length} {selectedIds.length === 1 ? 'paquete seleccionado' : 'paquetes seleccionados'}
               </span>
               {filteredInventory.length > selectedIds.length && (
                 <button
                   type="button"
                   onClick={selectAllFiltered}
-                  className="px-2.5 py-1 rounded-md bg-white hover:bg-red-100/70 text-red-700 border border-red-200 font-semibold transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-md bg-white hover:bg-brand-blue/10 text-brand-blue border border-brand-blue/25 font-semibold transition-colors cursor-pointer"
                 >
                   Seleccionar todos los filtrados ({filteredInventory.length})
                 </button>
@@ -1195,20 +1331,75 @@ export default function BodegaInventario() {
               <button
                 type="button"
                 onClick={clearSelection}
-                className="px-2 py-1 rounded-md text-red-600 hover:bg-red-100/80 font-medium transition-colors cursor-pointer"
+                className="px-2 py-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 font-medium transition-colors cursor-pointer"
               >
-                Limpiar selección
+                Limpiar
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setBulkDeleteOpen(true)}
-              className="h-8 px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer shrink-0"
-            >
-              <Trash2 size={14} />
-              <span>Eliminar seleccionados ({selectedIds.length})</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setBulkActionModal('deliver')}
+                className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                title="Marcar paquetes seleccionados como Entregados"
+              >
+                <CheckCircle2 size={14} />
+                <span>Dar salida</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkActionModal('return_warehouse')}
+                className="h-8 px-2.5 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-amber-200/90 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Devolver paquetes seleccionados a En Bodega"
+              >
+                <Clock size={13} />
+                <span>A Bodega</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkActionModal('change_transport')}
+                className="h-8 px-2.5 rounded-lg bg-white hover:bg-sky-50 text-sky-700 border border-sky-200/90 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Cambiar vía (Aéreo / Marítimo) en lote"
+              >
+                <Plane size={13} />
+                <span>Vía</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkActionModal('change_company')}
+                className="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/90 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Cambiar empresa en lote"
+              >
+                <Building2 size={13} />
+                <span>Empresa</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportSelectedExcel}
+                className="h-8 px-2.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200/90 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Exportar únicamente los paquetes seleccionados a Excel"
+              >
+                <Download size={13} />
+                <span>Excel</span>
+              </button>
+
+              <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block" />
+
+              <button
+                type="button"
+                onClick={() => setBulkDeleteOpen(true)}
+                className="h-8 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                title="Eliminar paquetes seleccionados"
+              >
+                <Trash2 size={13} />
+                <span>Eliminar ({selectedIds.length})</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -1226,7 +1417,7 @@ export default function BodegaInventario() {
                       disabled={paginatedInventory.length === 0}
                       aria-label="Seleccionar todos en esta página"
                       title="Seleccionar todos en esta página"
-                      className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer accent-red-600 align-middle"
+                      className="w-4 h-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue cursor-pointer accent-[#0B2737] align-middle"
                     />
                   </th>
                 )}
@@ -1577,7 +1768,7 @@ export default function BodegaInventario() {
                       onClick={() => setSelectedDetailItem(item)}
                       className={`transition-colors group cursor-pointer ${
                         isChecked
-                          ? 'bg-red-50/70 hover:bg-red-50'
+                          ? 'bg-brand-blue/[0.07] hover:bg-brand-blue/[0.11]'
                           : isSelected
                           ? 'bg-brand-blue/[0.04]'
                           : 'hover:bg-slate-50/90'
@@ -1593,7 +1784,7 @@ export default function BodegaInventario() {
                             checked={isChecked}
                             onChange={() => toggleSelectOne(item.id)}
                             aria-label={`Seleccionar paquete ${item.id}`}
-                            className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer accent-red-600 align-middle"
+                            className="w-4 h-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue cursor-pointer accent-[#0B2737] align-middle"
                           />
                         </td>
                       )}
@@ -2481,6 +2672,216 @@ export default function BodegaInventario() {
                     : (currentUser?.role === 'admin' || currentUser?.role === 'admin_pro')
                     ? 'Eliminar Paquete'
                     : 'Solicitar Eliminación'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Acción Masiva (Dar salida / Devolver a Bodega / Cambiar Vía / Cambiar Empresa) */}
+      {isMaster && bulkActionModal && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            if (!bulkActionRunning) setBulkActionModal(null);
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div
+              className={`p-6 border-b flex justify-between items-center ${
+                bulkActionModal === 'deliver'
+                  ? 'bg-emerald-50 border-emerald-100'
+                  : bulkActionModal === 'return_warehouse'
+                  ? 'bg-amber-50 border-amber-100'
+                  : 'bg-slate-50 border-slate-200/80'
+              }`}
+            >
+              <h3
+                className={`font-bold text-lg flex items-center gap-2 ${
+                  bulkActionModal === 'deliver'
+                    ? 'text-emerald-700'
+                    : bulkActionModal === 'return_warehouse'
+                    ? 'text-amber-700'
+                    : 'text-brand-blue'
+                }`}
+              >
+                {bulkActionModal === 'deliver' && (
+                  <>
+                    <CheckCircle2 size={20} />
+                    <span>Dar Salida a {selectedIds.length} {selectedIds.length === 1 ? 'Paquete' : 'Paquetes'}</span>
+                  </>
+                )}
+                {bulkActionModal === 'return_warehouse' && (
+                  <>
+                    <Clock size={20} />
+                    <span>Devolver {selectedIds.length} {selectedIds.length === 1 ? 'Paquete' : 'Paquetes'} a Bodega</span>
+                  </>
+                )}
+                {bulkActionModal === 'change_transport' && (
+                  <>
+                    <Plane size={20} />
+                    <span>Cambiar Vía ({selectedIds.length} {selectedIds.length === 1 ? 'paquete' : 'paquetes'})</span>
+                  </>
+                )}
+                {bulkActionModal === 'change_company' && (
+                  <>
+                    <Building2 size={20} />
+                    <span>Cambiar Empresa ({selectedIds.length} {selectedIds.length === 1 ? 'paquete' : 'paquetes'})</span>
+                  </>
+                )}
+              </h3>
+              <button
+                type="button"
+                disabled={bulkActionRunning}
+                onClick={() => setBulkActionModal(null)}
+                className="text-slate-400 hover:text-slate-600 disabled:opacity-40 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleBulkActionSubmit} className="p-6 space-y-4">
+              <p className="text-sm text-gray-600">
+                {bulkActionModal === 'deliver' && (
+                  <>
+                    Se marcarán <strong className="text-gray-900">{selectedIds.length}</strong> paquetes como{' '}
+                    <strong className="text-emerald-700">Entregado</strong> y se registrará la salida en el historial de cada uno.
+                  </>
+                )}
+                {bulkActionModal === 'return_warehouse' && (
+                  <>
+                    Se revertirán <strong className="text-gray-900">{selectedIds.length}</strong> paquetes a estado{' '}
+                    <strong className="text-amber-700">En Bodega</strong> y se registrará en su historial.
+                  </>
+                )}
+                {bulkActionModal === 'change_transport' && (
+                  <>
+                    Selecciona la nueva vía de transporte que se aplicará a los{' '}
+                    <strong className="text-gray-900">{selectedIds.length}</strong> paquetes seleccionados.
+                  </>
+                )}
+                {bulkActionModal === 'change_company' && (
+                  <>
+                    Selecciona la empresa que se asignará a los{' '}
+                    <strong className="text-gray-900">{selectedIds.length}</strong> paquetes seleccionados.
+                  </>
+                )}
+              </p>
+
+              {bulkActionModal === 'change_transport' && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(['Aéreo', 'Marítimo'] as PackageTransportType[]).map(t => (
+                    <button
+                      key={t}
+                      type="button"
+                      disabled={bulkActionRunning}
+                      onClick={() => setBulkTargetTransport(t)}
+                      className={`py-3 px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        bulkTargetTransport === t
+                          ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {t === 'Aéreo' ? <Plane size={15} /> : <Anchor size={15} />}
+                      <span>{t}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {bulkActionModal === 'change_company' && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                    Empresa destino
+                  </label>
+                  <select
+                    disabled={bulkActionRunning}
+                    value={bulkTargetCompany}
+                    onChange={e => setBulkTargetCompany(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:border-brand-blue focus:outline-none text-sm font-semibold text-slate-800"
+                  >
+                    <option value="JRS CARGO">JRS CARGO</option>
+                    <option value="ATLANTIC IMPORTS">ATLANTIC IMPORTS</option>
+                    <option value="JR LOGISTICS">JR LOGISTICS</option>
+                    <option value="TRINITY BOX">TRINITY BOX</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Vista previa de trackings seleccionados */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  Trackings seleccionados
+                </p>
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                  {selectedIds.slice(0, 8).map(id => (
+                    <span
+                      key={id}
+                      className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono text-[11px] font-semibold text-slate-700"
+                    >
+                      {id}
+                    </span>
+                  ))}
+                  {selectedIds.length > 8 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-blue/10 text-brand-blue text-[11px] font-bold">
+                      +{selectedIds.length - 8} más
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {bulkActionRunning && bulkActionProgress.total > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-brand-blue">
+                    <span>Actualizando paquetes...</span>
+                    <span className="tabular-nums">
+                      {bulkActionProgress.done} / {bulkActionProgress.total}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-200 ${
+                        bulkActionModal === 'deliver' ? 'bg-emerald-600' : 'bg-brand-blue'
+                      }`}
+                      style={{
+                        width: `${Math.round((bulkActionProgress.done / bulkActionProgress.total) * 100)}%`
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-4 mt-4 border-t border-gray-100 flex gap-3">
+                <button
+                  type="button"
+                  disabled={bulkActionRunning}
+                  onClick={() => setBulkActionModal(null)}
+                  className="flex-1 py-3 font-bold text-gray-500 hover:bg-gray-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkActionRunning}
+                  className={`flex-1 py-3 font-bold text-white rounded-xl disabled:opacity-50 transition-colors cursor-pointer ${
+                    bulkActionModal === 'deliver'
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : bulkActionModal === 'return_warehouse'
+                      ? 'bg-amber-600 hover:bg-amber-700'
+                      : 'bg-brand-blue hover:bg-[#0e354b]'
+                  }`}
+                >
+                  {bulkActionRunning
+                    ? `Procesando (${bulkActionProgress.done}/${bulkActionProgress.total})...`
+                    : bulkActionModal === 'deliver'
+                    ? `Dar salida (${selectedIds.length})`
+                    : bulkActionModal === 'return_warehouse'
+                    ? `Devolver a Bodega (${selectedIds.length})`
+                    : 'Aplicar cambio'}
                 </button>
               </div>
             </form>
