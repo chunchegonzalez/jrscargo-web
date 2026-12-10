@@ -457,7 +457,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
                   <option value="SINPE">SINPE Móvil</option>
                   <option value="Transferencia">Transferencia Bancaria</option>
                   <option value="Efectivo">Efectivo</option>
-                  <option value="Tarjeta">Tarjeta / Link</option>
+                  <option value="Datáfono BAC">Datáfono BAC</option>
                 </select>
               </div>
               <div>

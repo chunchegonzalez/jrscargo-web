@@ -44,7 +44,7 @@ export default function NuevaFacturaPage() {
   const [weightUnit, setWeightUnit] = useState<WeightUnitType>('Lb');
   const [issueDate, setIssueDate] = useState(getLocalTodayDate());
   const [discountPercent, setDiscountPercent] = useState(0);
-  const [taxPercent, setTaxPercent] = useState(13);
+  const [taxPercent, setTaxPercent] = useState(0);
   const [items, setItems] = useState<InvoiceItem[]>([
     { id: 1, service_name: '', tracking_number: '', weight: '', rate: '', amount: 0 }
   ]);
@@ -823,9 +823,9 @@ export default function NuevaFacturaPage() {
                       ? 'bg-brand-blue/10 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/15'
                       : 'bg-white border-slate-200/90 text-slate-400 hover:text-slate-600'
                   }`}
-                  title={taxPercent > 0 ? 'Clic para dejar exento (0%)' : 'Clic para aplicar 13% de IVA'}
+                  title={taxPercent > 0 ? 'Clic para quitar el 13% de IVA' : 'Clic para agregar 13% de IVA'}
                 >
-                  {taxPercent > 0 ? `${taxPercent}%` : '0% (Exento)'}
+                  {taxPercent > 0 ? `${taxPercent}% ✕` : '+ Agregar 13%'}
                 </button>
               </span>
               <span className={`font-semibold tabular-nums ${taxAmount > 0 ? 'text-slate-800' : 'text-slate-400'}`}>
