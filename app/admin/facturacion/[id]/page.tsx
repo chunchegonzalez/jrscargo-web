@@ -22,6 +22,7 @@ type InvoiceDetail = {
   issue_date: string;
   notes?: string;
   subtotal: string | number;
+  tax_amount?: string | number;
   discount_percent?: string | number;
   discount_amount?: string | number;
   total: string | number;
@@ -271,6 +272,7 @@ export default function InvoiceViewPage() {
             <div className="w-64">
               {(() => {
                 const subtotalVal = Number(invoice.subtotal || invoice.total || 0);
+                const taxVal = Number(invoice.tax_amount) || 0;
                 const totalVal = Number(invoice.total || 0);
                 const rawDiscPercent = Number(invoice.discount_percent) || 0;
                 const rawDiscAmt = Number(invoice.discount_amount) || 0;
@@ -284,7 +286,7 @@ export default function InvoiceViewPage() {
                 } else if (rawDiscAmt > 0) {
                   computedDiscountAmount = rawDiscAmt;
                   computedDiscountPercent = subtotalVal > 0 ? Math.round((rawDiscAmt / subtotalVal) * 100 * 10) / 10 : 0;
-                } else if (subtotalVal > totalVal && subtotalVal > 0) {
+                } else if (taxVal === 0 && subtotalVal > totalVal && subtotalVal > 0) {
                   computedDiscountAmount = subtotalVal - totalVal;
                   computedDiscountPercent = Math.round(((subtotalVal - totalVal) / subtotalVal) * 100 * 10) / 10;
                 }
@@ -299,6 +301,12 @@ export default function InvoiceViewPage() {
                       <div className="flex justify-between py-1 text-xs text-gray-500">
                         <span>Descuento {computedDiscountPercent > 0 ? `(${computedDiscountPercent}%)` : ''}</span>
                         <span className="text-green-600 font-bold">-${computedDiscountAmount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {taxVal > 0 && (
+                      <div className="flex justify-between py-1 text-xs text-gray-500">
+                        <span>Impuesto (IVA 13%)</span>
+                        <span className="text-gray-700 font-medium">+${taxVal.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between py-2 border-t border-gray-200 text-sm mt-1">

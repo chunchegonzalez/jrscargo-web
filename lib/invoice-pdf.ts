@@ -8,6 +8,7 @@ export interface InvoiceDataForPdf {
   due_date?: string;
   status: string;
   subtotal: number;
+  tax_amount?: number;
   discount_percent?: number;
   discount_amount?: number;
   total: number;
@@ -319,6 +320,7 @@ export async function generateInvoicePdf(invoice: InvoiceDataForPdf): Promise<Bu
   const formattedColones = totalCRC.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const subtotalVal = Number(invoice.subtotal || invoice.total || 0);
+  const taxVal = Number(invoice.tax_amount) || 0;
   const rawDiscPercent = Number(invoice.discount_percent) || 0;
   const rawDiscAmt = Number(invoice.discount_amount) || 0;
 
@@ -331,7 +333,7 @@ export async function generateInvoicePdf(invoice: InvoiceDataForPdf): Promise<Bu
   } else if (rawDiscAmt > 0) {
     computedDiscAmt = rawDiscAmt;
     computedDiscPercent = subtotalVal > 0 ? Math.round((rawDiscAmt / subtotalVal) * 100 * 10) / 10 : 0;
-  } else if (subtotalVal > totalUSD && subtotalVal > 0) {
+  } else if (taxVal === 0 && subtotalVal > totalUSD && subtotalVal > 0) {
     computedDiscAmt = subtotalVal - totalUSD;
     computedDiscPercent = Math.round(((subtotalVal - totalUSD) / subtotalVal) * 100 * 10) / 10;
   }
@@ -348,6 +350,14 @@ export async function generateInvoicePdf(invoice: InvoiceDataForPdf): Promise<Bu
     page.drawText(label, { x: totalsX, y, size: 9, font: fontRegular, color: successGreen });
     const discStr = `-$${computedDiscAmt.toFixed(2)}`;
     page.drawText(discStr, { x: width - margin - fontRegular.widthOfTextAtSize(discStr, 9), y, size: 9, font: fontRegular, color: successGreen });
+    y -= 15;
+  }
+
+  // Tax IVA 13% (if any)
+  if (taxVal > 0) {
+    page.drawText('Impuesto (IVA 13%):', { x: totalsX, y, size: 9, font: fontRegular, color: textGray });
+    const taxStr = `+$${taxVal.toFixed(2)}`;
+    page.drawText(taxStr, { x: width - margin - fontRegular.widthOfTextAtSize(taxStr, 9), y, size: 9, font: fontRegular, color: textDark });
     y -= 15;
   }
 

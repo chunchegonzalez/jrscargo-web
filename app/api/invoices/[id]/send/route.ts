@@ -178,6 +178,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     const itemCount = invoiceItems.length;
 
     const subtotalVal = Number(invoice.subtotal || invoice.total || 0);
+    const taxVal = Number(invoice.tax_amount) || 0;
     const totalVal = Number(invoice.total || 0);
     const rawDiscPercent = Number(invoice.discount_percent) || 0;
     const rawDiscAmt = Number(invoice.discount_amount) || 0;
@@ -191,7 +192,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     } else if (rawDiscAmt > 0) {
       computedDiscAmt = rawDiscAmt;
       computedDiscPercent = subtotalVal > 0 ? Math.round((rawDiscAmt / subtotalVal) * 100 * 10) / 10 : 0;
-    } else if (subtotalVal > totalVal && subtotalVal > 0) {
+    } else if (taxVal === 0 && subtotalVal > totalVal && subtotalVal > 0) {
       computedDiscAmt = subtotalVal - totalVal;
       computedDiscPercent = Math.round(((subtotalVal - totalVal) / subtotalVal) * 100 * 10) / 10;
     }
@@ -204,6 +205,16 @@ export async function POST(request: Request, { params }: { params: { id: string 
           '</td>' +
           '<td style="padding:6px 0;font-size:13.5px;color:#047857;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">-' +
           formatUsd(computedDiscAmt) +
+          '</td>' +
+          '</tr>'
+        : '';
+
+    const taxHtml =
+      taxVal > 0
+        ? '<tr>' +
+          '<td style="padding:5px 0;font-size:13px;color:#475569;">Impuesto (IVA 13%)</td>' +
+          '<td style="padding:5px 0;font-size:13.5px;color:#0f172a;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;">+' +
+          formatUsd(taxVal) +
           '</td>' +
           '</tr>'
         : '';
@@ -320,6 +331,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       '          <td style="padding:5px 0;font-size:13.5px;color:#0f172a;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;">' + formatUsd(subtotalVal) + '</td>',
       '        </tr>',
       discountHtml,
+      taxHtml,
       '        <tr>',
       '          <td style="padding:12px 0 4px;border-top:2px solid #0B2737;font-size:14.5px;font-weight:700;color:#0B2737;">Total del comprobante (USD)</td>',
       '          <td style="padding:12px 0 4px;border-top:2px solid #0B2737;font-size:20px;font-weight:800;color:#0B2737;text-align:right;font-variant-numeric:tabular-nums;">' + formatUsd(totalVal) + '</td>',

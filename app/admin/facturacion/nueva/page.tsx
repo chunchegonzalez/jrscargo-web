@@ -44,6 +44,7 @@ export default function NuevaFacturaPage() {
   const [weightUnit, setWeightUnit] = useState<WeightUnitType>('Lb');
   const [issueDate, setIssueDate] = useState(getLocalTodayDate());
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [taxPercent, setTaxPercent] = useState(13);
   const [items, setItems] = useState<InvoiceItem[]>([
     { id: 1, service_name: '', tracking_number: '', weight: '', rate: '', amount: 0 }
   ]);
@@ -375,7 +376,9 @@ export default function NuevaFacturaPage() {
 
   const subtotal = Math.round((items.reduce((acc, item) => acc + (Number(item.amount) || 0), 0) + Number.EPSILON) * 100) / 100;
   const discountAmount = Math.round(((subtotal * discountPercent / 100) + Number.EPSILON) * 100) / 100;
-  const total = Math.round(((subtotal - discountAmount) + Number.EPSILON) * 100) / 100;
+  const taxableBase = Math.max(0, Math.round(((subtotal - discountAmount) + Number.EPSILON) * 100) / 100);
+  const taxAmount = Math.round(((taxableBase * taxPercent / 100) + Number.EPSILON) * 100) / 100;
+  const total = Math.round(((taxableBase + taxAmount) + Number.EPSILON) * 100) / 100;
 
   const handleSaveInvoice = async () => {
     if (!selectedClientId) {
@@ -394,7 +397,7 @@ export default function NuevaFacturaPage() {
         client_id: selectedClientId,
         issue_date: issueDate,
         subtotal,
-        tax_amount: 0,
+        tax_amount: taxAmount,
         discount_percent: discountPercent,
         discount_amount: discountAmount,
         total,
@@ -808,6 +811,26 @@ export default function NuevaFacturaPage() {
                 </div>
               </span>
               <span className="font-semibold text-emerald-600 tabular-nums">-${discountAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between items-center text-xs sm:text-sm">
+              <span className="font-medium text-slate-600 flex items-center gap-2">
+                Impuesto (IVA)
+                <button
+                  type="button"
+                  onClick={() => setTaxPercent(prev => (prev > 0 ? 0 : 13))}
+                  className={`h-6 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
+                    taxPercent > 0
+                      ? 'bg-brand-blue/10 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/15'
+                      : 'bg-white border-slate-200/90 text-slate-400 hover:text-slate-600'
+                  }`}
+                  title={taxPercent > 0 ? 'Clic para dejar exento (0%)' : 'Clic para aplicar 13% de IVA'}
+                >
+                  {taxPercent > 0 ? `${taxPercent}%` : '0% (Exento)'}
+                </button>
+              </span>
+              <span className={`font-semibold tabular-nums ${taxAmount > 0 ? 'text-slate-800' : 'text-slate-400'}`}>
+                +${taxAmount.toFixed(2)}
+              </span>
             </div>
             <div className="flex justify-between items-center pt-2.5 border-t border-slate-200/80">
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">Total (USD)</span>
