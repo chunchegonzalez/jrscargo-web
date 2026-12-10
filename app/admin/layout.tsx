@@ -28,6 +28,14 @@ export const metadata: Metadata = {
       follow: false,
     },
   },
+  icons: {
+    icon: [
+      { url: '/favicon-jrs.svg', type: 'image/svg+xml' },
+      { url: '/portal-icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    shortcut: '/favicon-jrs.svg',
+    apple: '/portal-apple-touch-icon.png',
+  },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

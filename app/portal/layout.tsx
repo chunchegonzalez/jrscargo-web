@@ -23,9 +23,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: '/favicon-jrs.svg', type: 'image/svg+xml' },
       { url: '/portal-icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/portal-icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
+    shortcut: '/favicon-jrs.svg',
     apple: [{ url: '/portal-apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
