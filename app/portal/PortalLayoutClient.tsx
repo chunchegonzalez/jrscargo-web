@@ -32,6 +32,7 @@ import {
 import { invalidatePortalClientCache } from '@/lib/portal-client-cache';
 import { useChristmasSeason } from '@/lib/holiday';
 import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
+import PortalPwaInstall from '@/components/portal/PortalPwaInstall';
 
 const SIDEBAR_FLAKES = [
   { left: 10, size: 3, dur: 9, delay: -1 },
@@ -616,6 +617,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </nav>
 
         <div className="relative z-10 p-3 border-t border-white/10 bg-white/[0.03] space-y-1.5">
+          <PortalPwaInstall variant="sidebar" />
           {!isAdmin && (
             <a
               href="https://wa.me/50672601238?text=Hola%20JRS%20Cargo%2C%20necesito%20ayuda%20en%20el%20portal%20de%20clientes."
@@ -735,11 +737,66 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 pb-24 lg:pb-6 max-w-6xl w-full mx-auto">
           <PortalSessionProvider client={client} setClient={setClient} loadingSession={loadingSession}>
             {children}
           </PortalSessionProvider>
         </main>
+
+        {/* Barra de navegación inferior estilo App nativa (solo celular / tablet) */}
+        <nav
+          aria-label="Navegación rápida móvil"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(11,39,55,0.08)]"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
+            {(isAdmin
+              ? [
+                  { href: '/portal', label: isEn ? 'Home' : 'Inicio', icon: Home, exact: true },
+                  { href: '/portal/transito', label: isEn ? 'Transit' : 'Tránsito', icon: Plane, exact: false },
+                  { href: '/portal/prealertas', label: isEn ? 'Alerts' : 'Prealertas', icon: Bell, exact: false },
+                  { href: '/portal/clientes', label: isEn ? 'Clients' : 'Clientes', icon: Users, exact: false },
+                ]
+              : [
+                  { href: '/portal', label: isEn ? 'Home' : 'Inicio', icon: Home, exact: true },
+                  { href: '/portal/paquetes', label: isEn ? 'Packages' : 'Paquetes', icon: Package, exact: false },
+                  { href: '/portal/rastreo', label: isEn ? 'Track' : 'Rastreo', icon: MapPin, exact: false },
+                  { href: '/portal/prealertas', label: isEn ? 'Pre-alert' : 'Prealertas', icon: Bell, exact: false },
+                ]
+            ).map(item => {
+              const Icon = item.icon;
+              const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
+                    active ? 'text-[#0B2737]' : 'text-slate-400 hover:text-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`w-9 h-7 rounded-xl flex items-center justify-center transition-colors ${
+                      active ? 'bg-[#0B2737] text-[#FACC15]' : 'text-current'
+                    }`}
+                  >
+                    <Icon size={17} />
+                  </span>
+                  <span className="truncate max-w-[64px]">{item.label}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-400 hover:text-[#0B2737] transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-7 rounded-xl flex items-center justify-center">
+                <Menu size={17} />
+              </span>
+              <span>{isEn ? 'More' : 'Más'}</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );

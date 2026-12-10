@@ -1,0 +1,60 @@
+{
+  "id": "/portal",
+  "name": "JRS Cargo — Portal de Clientes",
+  "short_name": "JRS Cargo",
+  "description": "Rastreá tus paquetes, creá prealertas y consultá tus casilleros en Miami, Madrid y China desde tu celular.",
+  "start_url": "/portal",
+  "scope": "/portal",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B2737",
+  "theme_color": "#0B2737",
+  "lang": "es-CR",
+  "categories": ["shopping", "business", "utilities"],
+  "icons": [
+    {
+      "src": "/portal-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/portal-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/portal-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/portal-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mis Paquetes",
+      "short_name": "Paquetes",
+      "url": "/portal/paquetes",
+      "icons": [{ "src": "/portal-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Rastreo",
+      "short_name": "Rastreo",
+      "url": "/portal/rastreo",
+      "icons": [{ "src": "/portal-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Prealertas",
+      "short_name": "Prealertas",
+      "url": "/portal/prealertas",
+      "icons": [{ "src": "/portal-icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

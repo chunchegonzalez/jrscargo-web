@@ -23,6 +23,7 @@ import {
 import { useLanguage } from '@/context/LanguageContext';
 import { useChristmasSeason } from '@/lib/holiday';
 import { AnimatedSnowfall, SantaHatSvg } from '@/components/ui/ChristmasDecor';
+import PortalPwaInstall from '@/components/portal/PortalPwaInstall';
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -467,6 +468,9 @@ export default function PortalLoginPage() {
                 )}
               </button>
             </form>
+
+            {/* Botón inteligente para instalar como App en iPhone y Android */}
+            <PortalPwaInstall variant="login" />
 
             {/* Acciones secundarias compactas y claras */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
