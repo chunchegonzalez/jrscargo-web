@@ -40,6 +40,7 @@ import {
 import Link from 'next/link';
 import { generateInventoryReportXlsx } from '@/lib/excel-export';
 import { useModal } from '@/app/components/ModalProvider';
+import { isMasterUser } from '@/lib/auth';
 import {
   formatCostaRicaDate,
   formatCostaRicaISO,
@@ -80,7 +81,18 @@ export default function BodegaInventario() {
   const [deletingItem, setDeletingItem] = useState<InventoryItem | null>(null);
   const [deleteReason, setDeleteReason] = useState('');
 
+  // Selección y eliminación masiva (exclusivo Master)
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleteReason, setBulkDeleteReason] = useState('');
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkDeleteProgress, setBulkDeleteProgress] = useState<{ done: number; total: number }>({
+    done: 0,
+    total: 0
+  });
+
   const [currentUser, setCurrentUser] = useState<{ username: string; role: string } | null>(null);
+  const isMaster = isMasterUser(currentUser?.username);
 
   // Slide-over detail drawer state
   const [selectedDetailItem, setSelectedDetailItem] = useState<InventoryItem | null>(null);
@@ -117,6 +129,7 @@ export default function BodegaInventario() {
         if (viewingPhotos) return;
         if (editingItem) return;
         if (deletingItem) return;
+        if (bulkDeleteOpen) return;
         if (selectedDetailItem) setSelectedDetailItem(null);
         setShowMoreFilters(false);
         setShowColumnsMenu(false);
@@ -461,6 +474,116 @@ export default function BodegaInventario() {
     const start = (currentPage - 1) * size;
     return filteredInventory.slice(start, start + size);
   }, [filteredInventory, currentPage, pageSize]);
+
+  // Helpers de selección masiva (exclusivo Master)
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
+  useEffect(() => {
+    if (selectedIds.length === 0) return;
+    const validIds = new Set(inventory.map(item => item.id));
+    setSelectedIds(prev => {
+      const next = prev.filter(id => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [inventory, selectedIds.length]);
+
+  const allPageSelected =
+    paginatedInventory.length > 0 && paginatedInventory.every(item => selectedIdSet.has(item.id));
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
+  };
+
+  const toggleSelectPage = () => {
+    const pageIds = paginatedInventory.map(item => item.id);
+    if (allPageSelected) {
+      const pageSet = new Set(pageIds);
+      setSelectedIds(prev => prev.filter(id => !pageSet.has(id)));
+    } else {
+      setSelectedIds(prev => Array.from(new Set([...prev, ...pageIds])));
+    }
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(filteredInventory.map(item => item.id));
+  };
+
+  const clearSelection = () => {
+    setSelectedIds([]);
+  };
+
+  const handleBulkDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isMaster || selectedIds.length === 0 || !bulkDeleteReason.trim()) return;
+
+    const idsToDelete = [...selectedIds];
+    setBulkDeleting(true);
+    setBulkDeleteProgress({ done: 0, total: idsToDelete.length });
+
+    const succeeded: string[] = [];
+    const failed: string[] = [];
+    const chunkSize = 5;
+
+    try {
+      for (let i = 0; i < idsToDelete.length; i += chunkSize) {
+        const chunk = idsToDelete.slice(i, i + chunkSize);
+        const results = await Promise.all(
+          chunk.map(async id => {
+            try {
+              const res = await fetch(`/api/inventory/${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'Eliminado' })
+              });
+              return { id, ok: res.ok };
+            } catch {
+              return { id, ok: false };
+            }
+          })
+        );
+
+        for (let r = 0; r < results.length; r++) {
+          if (results[r].ok) {
+            succeeded.push(results[r].id);
+          } else {
+            failed.push(results[r].id);
+          }
+        }
+
+        setBulkDeleteProgress({
+          done: Math.min(i + chunk.length, idsToDelete.length),
+          total: idsToDelete.length
+        });
+      }
+
+      if (succeeded.length > 0) {
+        const succeededSet = new Set(succeeded);
+        setInventory(prev => prev.filter(item => !succeededSet.has(item.id)));
+        if (selectedDetailItem && succeededSet.has(selectedDetailItem.id)) {
+          setSelectedDetailItem(null);
+        }
+      }
+
+      setSelectedIds(failed);
+      setBulkDeleteOpen(false);
+      setBulkDeleteReason('');
+
+      if (failed.length === 0) {
+        await showAlert(
+          'Eliminación masiva completada',
+          `Se eliminaron ${succeeded.length} ${succeeded.length === 1 ? 'paquete' : 'paquetes'} correctamente.`
+        );
+      } else {
+        await showAlert(
+          'Eliminación parcial',
+          `Se eliminaron ${succeeded.length} paquetes y fallaron ${failed.length}. Los pendientes permanecen seleccionados para reintentar.`
+        );
+      }
+    } finally {
+      setBulkDeleting(false);
+      setBulkDeleteProgress({ done: 0, total: 0 });
+    }
+  };
 
   const activePackages = filteredInventory.filter(p => !(p.status || '').toLowerCase().includes('entregad')).length;
   const deliveredPackages = filteredInventory.filter(p => (p.status || '').toLowerCase().includes('entregad')).length;
@@ -1050,12 +1173,64 @@ export default function BodegaInventario() {
           )}
         </div>
 
+        {/* Barra de acciones masivas (exclusiva Master) */}
+        {isMaster && selectedIds.length > 0 && (
+          <div className="px-4 py-2.5 bg-red-50/90 border-b border-red-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider">
+                Master
+              </span>
+              <span className="font-bold text-red-900 tabular-nums">
+                {selectedIds.length} {selectedIds.length === 1 ? 'paquete seleccionado' : 'paquetes seleccionados'}
+              </span>
+              {filteredInventory.length > selectedIds.length && (
+                <button
+                  type="button"
+                  onClick={selectAllFiltered}
+                  className="px-2.5 py-1 rounded-md bg-white hover:bg-red-100/70 text-red-700 border border-red-200 font-semibold transition-colors cursor-pointer"
+                >
+                  Seleccionar todos los filtrados ({filteredInventory.length})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="px-2 py-1 rounded-md text-red-600 hover:bg-red-100/80 font-medium transition-colors cursor-pointer"
+              >
+                Limpiar selección
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="h-8 px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer shrink-0"
+            >
+              <Trash2 size={14} />
+              <span>Eliminar seleccionados ({selectedIds.length})</span>
+            </button>
+          </div>
+        )}
+
         {/* 4. Tabla de inventario con encabezado sticky y scroll interno en una sola pantalla */}
         <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
               <tr className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold select-none">
-                <th className="py-2.5 px-3 pl-5 text-center w-12">#</th>
+                {isMaster && (
+                  <th className="py-2.5 px-2 pl-4 text-center w-10">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={toggleSelectPage}
+                      disabled={paginatedInventory.length === 0}
+                      aria-label="Seleccionar todos en esta página"
+                      title="Seleccionar todos en esta página"
+                      className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer accent-red-600 align-middle"
+                    />
+                  </th>
+                )}
+                <th className={`py-2.5 px-3 ${isMaster ? 'pl-2' : 'pl-5'} text-center w-12`}>#</th>
                 <th
                   className="py-2.5 px-3.5 cursor-pointer hover:bg-slate-100/80 transition-colors"
                   onClick={() => handleSort('tracking')}
@@ -1207,7 +1382,8 @@ export default function BodegaInventario() {
               {/* Fila opcional de filtros directos por columna */}
               {showColumnFiltersRow && (
                 <tr className="bg-slate-50 border-t border-slate-200/70 text-xs">
-                  <th className="py-1.5 px-2 pl-5 text-center text-slate-400">
+                  {isMaster && <th className="py-1.5 px-2 pl-4" />}
+                  <th className={`py-1.5 px-2 ${isMaster ? 'pl-2' : 'pl-5'} text-center text-slate-400`}>
                     <Filter size={11} className="mx-auto" />
                   </th>
                   <th className="py-1.5 px-2.5">
@@ -1315,7 +1491,12 @@ export default function BodegaInventario() {
                 // Skeletons de carga ultrarrápida inicial
                 [...Array(8)].map((_, i) => (
                   <tr key={`skel-${i}`} className="animate-pulse">
-                    <td className="py-3 px-3 pl-5 text-center">
+                    {isMaster && (
+                      <td className="py-3 px-2 pl-4 text-center">
+                        <div className="h-4 w-4 bg-slate-200/70 rounded mx-auto" />
+                      </td>
+                    )}
+                    <td className={`py-3 px-3 ${isMaster ? 'pl-2' : 'pl-5'} text-center`}>
                       <div className="h-4 w-6 bg-slate-200/70 rounded mx-auto" />
                     </td>
                     <td className="py-3 px-3.5">
@@ -1364,7 +1545,7 @@ export default function BodegaInventario() {
                 ))
               ) : filteredInventory.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 px-6 text-center text-slate-400">
+                  <td colSpan={isMaster ? 10 : 9} className="py-12 px-6 text-center text-slate-400">
                     <div className="flex flex-col items-center gap-2">
                       <Package size={28} className="text-slate-300" />
                       <p className="text-sm font-medium text-slate-600">No se encontraron paquetes con los filtros seleccionados</p>
@@ -1387,6 +1568,7 @@ export default function BodegaInventario() {
                   const invNumber = item.invoiceNumber;
                   const invId = item.invoiceId;
                   const isSelected = selectedDetailItem?.id === item.id;
+                  const isChecked = isMaster && selectedIdSet.has(item.id);
                   const rowNumber = pageSize === 'all' ? index + 1 : (currentPage - 1) * Number(pageSize) + index + 1;
 
                   return (
@@ -1394,10 +1576,28 @@ export default function BodegaInventario() {
                       key={item.id}
                       onClick={() => setSelectedDetailItem(item)}
                       className={`transition-colors group cursor-pointer ${
-                        isSelected ? 'bg-brand-blue/[0.04]' : 'hover:bg-slate-50/90'
+                        isChecked
+                          ? 'bg-red-50/70 hover:bg-red-50'
+                          : isSelected
+                          ? 'bg-brand-blue/[0.04]'
+                          : 'hover:bg-slate-50/90'
                       }`}
                     >
-                      <td className="py-2.5 px-3 pl-5 text-center">
+                      {isMaster && (
+                        <td
+                          className="py-2.5 px-2 pl-4 text-center"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSelectOne(item.id)}
+                            aria-label={`Seleccionar paquete ${item.id}`}
+                            className="w-4 h-4 rounded border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer accent-red-600 align-middle"
+                          />
+                        </td>
+                      )}
+                      <td className={`py-2.5 px-3 ${isMaster ? 'pl-2' : 'pl-5'} text-center`}>
                         <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
                           {rowNumber}
                         </span>
@@ -2281,6 +2481,142 @@ export default function BodegaInventario() {
                     : (currentUser?.role === 'admin' || currentUser?.role === 'admin_pro')
                     ? 'Eliminar Paquete'
                     : 'Solicitar Eliminación'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Eliminación Masiva (exclusivo Master) */}
+      {isMaster && bulkDeleteOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            if (!bulkDeleting) setBulkDeleteOpen(false);
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-xl w-full max-w-lg overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-red-100 flex justify-between items-center bg-red-50">
+              <h3 className="font-bold text-red-600 text-lg flex items-center gap-2">
+                <AlertCircle size={20} />
+                <span>Eliminar {selectedIds.length} {selectedIds.length === 1 ? 'Paquete' : 'Paquetes'}</span>
+              </h3>
+              <button
+                type="button"
+                disabled={bulkDeleting}
+                onClick={() => setBulkDeleteOpen(false)}
+                className="text-red-400 hover:text-red-600 disabled:opacity-40 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleBulkDelete} className="p-6 space-y-4">
+              <p className="text-sm text-gray-600">
+                Estás a punto de eliminar{' '}
+                <strong className="text-gray-900">
+                  {selectedIds.length} {selectedIds.length === 1 ? 'paquete' : 'paquetes'}
+                </strong>{' '}
+                del inventario local. Esta acción los marcará como eliminados y no se puede deshacer.
+              </p>
+
+              {/* Vista previa de trackings seleccionados */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  Trackings seleccionados
+                </p>
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                  {selectedIds.slice(0, 8).map(id => (
+                    <span
+                      key={id}
+                      className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono text-[11px] font-semibold text-slate-700"
+                    >
+                      {id}
+                    </span>
+                  ))}
+                  {selectedIds.length > 8 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[11px] font-bold">
+                      +{selectedIds.length - 8} más
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    Motivo / Justificación
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={bulkDeleting}
+                      onClick={() => setBulkDeleteReason('Escaneados por error')}
+                      className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-medium transition-colors cursor-pointer"
+                    >
+                      Escaneados por error
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bulkDeleting}
+                      onClick={() => setBulkDeleteReason('Datos incompletos (0 lbs)')}
+                      className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-medium transition-colors cursor-pointer"
+                    >
+                      Datos incompletos
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  required
+                  disabled={bulkDeleting}
+                  value={bulkDeleteReason}
+                  onChange={e => setBulkDeleteReason(e.target.value)}
+                  placeholder="Indica el motivo de la eliminación masiva..."
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-red-400 focus:ring-0 text-sm disabled:bg-slate-50"
+                  rows={3}
+                />
+              </div>
+
+              {bulkDeleting && bulkDeleteProgress.total > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-red-700">
+                    <span>Eliminando paquetes...</span>
+                    <span className="tabular-nums">
+                      {bulkDeleteProgress.done} / {bulkDeleteProgress.total}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-red-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-red-600 transition-all duration-200"
+                      style={{
+                        width: `${Math.round((bulkDeleteProgress.done / bulkDeleteProgress.total) * 100)}%`
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-4 mt-4 border-t border-gray-100 flex gap-3">
+                <button
+                  type="button"
+                  disabled={bulkDeleting}
+                  onClick={() => setBulkDeleteOpen(false)}
+                  className="flex-1 py-3 font-bold text-gray-500 hover:bg-gray-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkDeleting || !bulkDeleteReason.trim()}
+                  className="flex-1 py-3 font-bold bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {bulkDeleting
+                    ? `Eliminando (${bulkDeleteProgress.done}/${bulkDeleteProgress.total})...`
+                    : `Eliminar ${selectedIds.length} ${selectedIds.length === 1 ? 'paquete' : 'paquetes'}`}
                 </button>
               </div>
             </form>
