@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Flame,
   ExternalLink,
   RefreshCw,
   Plane,
@@ -158,7 +157,7 @@ export default function DailyDealsSection() {
       >
         <div>
           {/* Imagen o banner de marca */}
-          <div className="relative h-44 bg-gradient-to-br from-slate-50 via-slate-100/80 to-sky-50/60 overflow-hidden flex items-center justify-center">
+          <div className="relative h-44 bg-white border-b border-slate-100 overflow-hidden flex items-center justify-center">
             {hasImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -277,21 +276,12 @@ export default function DailyDealsSection() {
   return (
     <section
       id="ofertas-del-dia"
-      className="py-16 sm:py-20 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/70 border-y border-slate-200/70 relative overflow-hidden"
+      className="py-16 sm:py-20 bg-white relative overflow-hidden"
     >
       <div className="container-max px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Encabezado */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/90 text-amber-800 text-xs font-bold mb-3">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <Flame size={13} className="text-amber-600" />
-              <span>
-                {isEn
-                  ? 'Auto-Updated Daily · Ships to Miami Locker'
-                  : 'Ofertas del Día Automáticas · Envío a Miami'}
-              </span>
-            </div>
             <h2 className="text-3xl sm:text-4xl font-black text-[#0B2737] tracking-tight">
               {isEn ? (
                 <>
