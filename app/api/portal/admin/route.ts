@@ -31,7 +31,9 @@ import { getClients, getInvoicedWeightsMap, InvoicedWeightEntry, lookupInvoicedW
 export const dynamic = 'force-dynamic';
 
 const ADMIN_PAYLOAD_CACHE_TTL_MS = 25_000;
+const OVERVIEW_PAYLOAD_CACHE_TTL_MS = 60_000;
 let adminPayloadCache: { payload: Record<string, unknown>; expiresAt: number } | null = null;
+let overviewPayloadCache: { payload: Record<string, unknown>; expiresAt: number } | null = null;
 
 async function isAuthorizedAdminRequest(request: Request): Promise<boolean> {
   const portalClient = await getPortalClientFromRequest(request);
@@ -87,6 +89,124 @@ export async function GET(request: Request) {
     }
 
     const forceRefresh = searchParams.get('refresh') === '1';
+
+    // Modo ligero para Resumen Administrativo (/portal): evita duplicar queries y devuelve solo KPIs + últimas listas (~5 KB)
+    if (mode === 'overview') {
+      if (!forceRefresh && overviewPayloadCache && overviewPayloadCache.expiresAt > Date.now()) {
+        return NextResponse.json(overviewPayloadCache.payload);
+      }
+
+      const [{ packages, receptions, apiWarning }, prealerts, ops, accountsState, rawClients] = await Promise.all([
+        getAllPortalPackagesForAdmin({ forceRefresh }),
+        loadPortalPrealerts(),
+        loadPortalOpsState(),
+        loadPortalAccountsState(),
+        getClients().catch(() => []),
+      ]);
+
+      const parseKg = (weightRaw?: string | number, unitRaw?: string): number => {
+        const str = String(weightRaw ?? '').trim();
+        const num = parseFloat(str.replace(/[^\d.]/g, ''));
+        if (Number.isNaN(num) || num <= 0) return 0;
+        const combined = `${str} ${unitRaw || ''}`.toLowerCase();
+        if (combined.includes('kg') || combined.includes('kilo')) return num;
+        return num * 0.453592;
+      };
+      const sumKg = (items: Array<{ weight?: string; weightUnit?: string }>): number =>
+        Math.round(items.reduce((acc, p) => acc + parseKg(p.weight, p.weightUnit), 0) * 10) / 10;
+
+      const bodegaPkgs = packages.filter(p => p.statusKey === 'bodega_origen');
+      const transitoPkgs = packages.filter(p => p.statusKey === 'en_transito');
+      const disponiblePkgs = receptions.filter(p => p.statusKey === 'disponible');
+      const entregadoPkgs = receptions.filter(p => p.statusKey === 'entregado');
+
+      const accountsMap = accountsState.accounts || {};
+      const clientList = Array.isArray(rawClients) ? rawClients : [];
+      let activeClientsCount = 0;
+      const seenEmails = new Set<string>();
+      for (const c of clientList) {
+        const email = String(c?.email || '').trim().toLowerCase();
+        if (email) seenEmails.add(email);
+        if (email && accountsMap[email]?.passwordHash) {
+          activeClientsCount++;
+        }
+      }
+      for (const [emailKey, acct] of Object.entries(accountsMap)) {
+        const em = emailKey.toLowerCase();
+        if (!seenEmails.has(em) && acct?.passwordHash) {
+          activeClientsCount++;
+        }
+      }
+      const totalClientsCount = Math.max(clientList.length, seenEmails.size + Object.keys(accountsMap).filter(k => !seenEmails.has(k.toLowerCase())).length);
+
+      const claimsList = Object.values(ops.claims || {}).sort((a, b) => {
+        const ta = Date.parse(a.claimedAtIso || '') || 0;
+        const tb = Date.parse(b.claimedAtIso || '') || 0;
+        return tb - ta;
+      });
+
+      const overviewPayload = {
+        success: true,
+        generatedAtIso: new Date().toISOString(),
+        apiWarning: apiWarning || null,
+        summary: {
+          total: packages.length,
+          bodega_origen: bodegaPkgs.length,
+          en_transito: transitoPkgs.length,
+          disponible: disponiblePkgs.length,
+          entregado: entregadoPkgs.length,
+          aereo: packages.filter(p => p.serviceType === 'Aéreo').length,
+          maritimo: packages.filter(p => p.serviceType === 'Marítimo').length,
+          weightsKg: {
+            bodega_origen: sumKg(bodegaPkgs),
+            en_transito: sumKg(transitoPkgs),
+            disponible: sumKg(disponiblePkgs),
+            entregado: sumKg(entregadoPkgs),
+            total_activo: Math.round((sumKg(bodegaPkgs) + sumKg(transitoPkgs)) * 10) / 10,
+          },
+        },
+        clientStats: {
+          total: totalClientsCount,
+          active: activeClientsCount,
+          activationPct: totalClientsCount > 0 ? Math.round((activeClientsCount / totalClientsCount) * 100) : 0,
+          recentRegistrations: (ops.recentRegistrations || []).length,
+        },
+        prealertStats: {
+          total: prealerts.length,
+          pending: prealerts.filter(p => p.status === 'Registrada').length,
+          hold: prealerts.filter(p => p.holdPackage).length,
+          miami: prealerts.filter(p => p.warehouse === 'Miami').length,
+          madrid: prealerts.filter(p => p.warehouse === 'Madrid').length,
+          china: prealerts.filter(p => p.warehouse === 'China').length,
+        },
+        recentPrealerts: prealerts.slice(0, 6).map(p => ({
+          id: p.id,
+          trackingNumber: p.trackingNumber,
+          clientName: p.clientName,
+          warehouse: p.warehouse,
+          serviceType: p.serviceType || 'Aéreo',
+          holdPackage: Boolean(p.holdPackage),
+          status: p.status,
+          declaredValueUsd: p.declaredValueUsd,
+          createdAtIso: p.createdAtIso,
+        })),
+        totalClaims: claimsList.length,
+        recentClaims: claimsList.slice(0, 6).map(cl => ({
+          trackingNumber: cl.trackingNumber,
+          clientName: cl.clientName,
+          clientEmail: cl.clientEmail,
+          description: cl.description || '',
+          claimedAtIso: cl.claimedAtIso,
+        })),
+      };
+
+      overviewPayloadCache = {
+        payload: overviewPayload,
+        expiresAt: Date.now() + OVERVIEW_PAYLOAD_CACHE_TTL_MS,
+      };
+      return NextResponse.json(overviewPayload);
+    }
+
     if (!forceRefresh && adminPayloadCache && adminPayloadCache.expiresAt > Date.now()) {
       return NextResponse.json(adminPayloadCache.payload);
     }
