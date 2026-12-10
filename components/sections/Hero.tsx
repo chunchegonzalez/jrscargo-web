@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, Calculator, Plane, Container, Ship } from 'lucide-react';
 import { FaStar, FaWhatsapp } from 'react-icons/fa';
-import Image from 'next/image';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '@/context/LanguageContext';
@@ -14,9 +13,9 @@ if (typeof window !== 'undefined') {
 import { useHalloween } from '@/components/ui/HalloweenProvider';
 import { HalloweenHeroBackground } from '@/components/ui/HalloweenHeroDecorations';
 import { useChristmasSeason } from '@/lib/holiday';
+import InteractiveBrandLogo from '@/components/ui/InteractiveBrandLogo';
 import {
   AnimatedSnowfall,
-  ChristmasBrandLogo,
   DynamicPineBranches,
   RouteGiftArt,
   SantaSleighArt,
@@ -628,17 +627,10 @@ export default function Hero() {
                         </div>
                       </>
                     )}
-                    {showChristmas ? (
-                      <ChristmasBrandLogo className="w-[78%] h-auto transition-transform duration-700 hover:scale-110" />
-                    ) : (
-                      <Image
-                        src="/logo.png"
-                        alt="JRS CARGO"
-                        width={110}
-                        height={110}
-                        className="w-[85%] h-auto object-contain transition-transform duration-700 hover:scale-110"
-                      />
-                    )}
+                    <InteractiveBrandLogo
+                      showSantaHat={showChristmas}
+                      className="w-[80%] h-auto cursor-pointer transition-transform duration-500 hover:scale-105"
+                    />
                   </div>
                 </div>
 

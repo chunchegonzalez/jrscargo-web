@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Menu, X, UserCircle, PackageOpen, ChevronRight, MessageCircle, Globe } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useHalloween } from '@/components/ui/HalloweenProvider';
 import { HalloweenMiniPumpkin } from '@/components/ui/HalloweenIcons';
 import { useChristmasSeason } from '@/lib/holiday';
-import { ChristmasBrandLogo } from '@/components/ui/ChristmasDecor';
+import InteractiveBrandLogo from '@/components/ui/InteractiveBrandLogo';
 
 export default function Header() {
   const pathname = usePathname();
@@ -208,35 +207,21 @@ export default function Header() {
               : 'bg-transparent border-transparent shadow-none py-3 px-4 sm:px-6 lg:px-8'
           }`}
         >
-          {/* Logo (en temporada navideña: logo original recortado + gorro integrado) */}
+          {/* Logo interactivo con impulso de flecha, estela y radar */}
           <Link
             href="/"
             className="relative flex-shrink-0 flex items-center outline-none focus:outline-none"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             onClick={(e) => handleNavClick(e, '/')}
           >
-            {isChristmas && !isHalloween ? (
-              <ChristmasBrandLogo
-                className={`w-auto transition-all duration-500 ease-out ${
-                  isScrolled && !isMobileMenuOpen
-                    ? 'h-[20px] sm:h-[22px] lg:h-[23px]'
-                    : 'h-[24px] sm:h-[27px] lg:h-[28px]'
-                }`}
-              />
-            ) : (
-              <Image
-                src="/logo.png"
-                alt="JRS CARGO"
-                width={819}
-                height={1024}
-                className={`w-auto object-contain transition-all duration-500 ease-out ${
-                  isScrolled && !isMobileMenuOpen
-                    ? 'h-11 sm:h-12 lg:h-[50px]'
-                    : 'h-14 sm:h-16 lg:h-[64px]'
-                }`}
-                priority
-              />
-            )}
+            <InteractiveBrandLogo
+              showSantaHat={isChristmas && !isHalloween}
+              className={`w-auto transition-all duration-500 ease-out ${
+                isScrolled && !isMobileMenuOpen
+                  ? 'h-[22px] sm:h-[24px] lg:h-[25px]'
+                  : 'h-[26px] sm:h-[29px] lg:h-[31px]'
+              }`}
+            />
           </Link>
 
           {/* Center: Desktop Navigation */}

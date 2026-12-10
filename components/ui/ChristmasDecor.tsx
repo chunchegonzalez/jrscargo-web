@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import InteractiveBrandLogo from '@/components/ui/InteractiveBrandLogo';
 
 /* ───────────────────────────── Utilidades ───────────────────────────── */
 
@@ -67,72 +68,12 @@ function needlesAlong(p0: Pt, p1: Pt, p2: Pt, count: number, baseLen: number, ke
  */
 export function ChristmasBrandLogo({
   className = 'h-7 w-auto',
+  priority,
 }: {
   className?: string;
   priority?: boolean;
 }) {
-  const uid = React.useId().replace(/:/g, '');
-  return (
-    <svg
-      viewBox="30 270 760 415"
-      width={760}
-      height={415}
-      role="img"
-      aria-label="JRS CARGO"
-      className={`block shrink-0 select-none ${className}`}
-      fill="none"
-    >
-      <defs>
-        <linearGradient id={`jrsLogoHatRed-${uid}`} x1="-42" y1="-74" x2="52" y2="-10" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#EF2B39" />
-          <stop offset="65%" stopColor="#DC202E" />
-          <stop offset="100%" stopColor="#B91824" />
-        </linearGradient>
-      </defs>
-
-      {/* Logo original intacto (sin deformar ni alterar letras/colores) */}
-      <image
-        href="/logo.png"
-        x="0"
-        y="0"
-        width="819"
-        height="1024"
-        preserveAspectRatio="xMidYMid meet"
-      />
-
-      {/* Gorro de Santa discreto e integrado sobre el ala azul (-23.1°) */}
-      <g transform="translate(208 419.2) rotate(-23.1)">
-        {/* Cuerpo rojo del gorro */}
-        <path
-          d="M -39 -15 C -35 -50, -8 -74, 21 -70 C 40 -67, 54 -53, 58 -35 C 48 -41, 37 -37, 34 -24 C 33 -20, 34 -17, 36 -15 Z"
-          fill={`url(#jrsLogoHatRed-${uid})`}
-        />
-        {/* Pliegue sutil interior */}
-        <path
-          d="M 10 -69 C 28 -65, 39 -52, 42 -36 C 35 -36, 31 -28, 33 -16 L 20 -16 C 19 -34, 16 -52, 10 -69 Z"
-          fill="#991B1B"
-          fillOpacity="0.18"
-        />
-        {/* Pompón blanco */}
-        <circle
-          cx="59"
-          cy="-30"
-          r="11"
-          fill="#FFFFFF"
-          stroke="#CBD5E1"
-          strokeWidth="2.2"
-        />
-        {/* Borde blanco acolchado apoyado sobre el ala */}
-        <path
-          d="M -44 -9 C -44 -16, -38 -20, -28 -20 L 28 -20 C 38 -20, 44 -16, 44 -9 L 44 -4 C 44 1, 39 3, 30 3 L -30 3 C -39 3 -44 1 -44 -4 Z"
-          fill="#FFFFFF"
-          stroke="#CBD5E1"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      </g>
-    </svg>
-  );
+  return <InteractiveBrandLogo className={className} showSantaHat priority={priority} />;
 }
 
 /* ───────────────────────── Gorro de Santa Claus ───────────────────────── */
