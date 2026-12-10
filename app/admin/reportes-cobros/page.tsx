@@ -217,7 +217,7 @@ export default function ReportesCobrosControlPage() {
     snapshot?.reportDateCr && config.lastAutoSentDateCr === snapshot.reportDateCr;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 animate-fade-in">
+    <div className="w-full space-y-5 animate-fade-in">
       {/* Encabezado */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>

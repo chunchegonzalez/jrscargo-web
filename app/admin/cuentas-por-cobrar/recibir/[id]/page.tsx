@@ -362,7 +362,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
   const clientEmail = (client?.email as string) || '-';
 
   return (
-    <div className="w-full max-w-7xl space-y-5 print:space-y-0 print:m-0 print:p-0 print:max-w-none relative font-sans">
+    <div className="w-full space-y-5 print:space-y-0 print:m-0 print:p-0 print:max-w-none relative font-sans">
       
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">

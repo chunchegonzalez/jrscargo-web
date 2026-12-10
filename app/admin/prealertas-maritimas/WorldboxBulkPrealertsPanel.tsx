@@ -436,7 +436,7 @@ export default function WorldboxBulkPrealertsPanel({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-5 animate-fade-in">
+    <div className="w-full space-y-5 animate-fade-in">
       {/* Encabezado */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
