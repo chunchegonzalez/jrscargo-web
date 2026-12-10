@@ -30,6 +30,31 @@ import {
   PortalSessionProvider,
 } from '@/context/PortalSessionContext';
 import { invalidatePortalClientCache } from '@/lib/portal-client-cache';
+import { useChristmasSeason } from '@/lib/holiday';
+import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
+
+const SIDEBAR_FLAKES = [
+  { left: 10, size: 3, dur: 9, delay: -1 },
+  { left: 24, size: 4, dur: 11, delay: -4 },
+  { left: 38, size: 2.5, dur: 8.5, delay: -2.5 },
+  { left: 52, size: 3.5, dur: 12, delay: -6 },
+  { left: 66, size: 2.5, dur: 9.5, delay: -3.2 },
+  { left: 80, size: 4, dur: 10.5, delay: -5.5 },
+  { left: 90, size: 3, dur: 8.8, delay: -1.8 },
+  { left: 16, size: 2.5, dur: 13, delay: -7.5 },
+  { left: 45, size: 3, dur: 10, delay: -8.2 },
+  { left: 74, size: 3.5, dur: 11.5, delay: -0.7 },
+];
+
+const SIDEBAR_BULBS = [
+  { x: 24, y: 11, color: '#EF4444', phase: 0 },
+  { x: 60, y: 15, color: '#FBBF24', phase: 1 },
+  { x: 96, y: 13, color: '#22C55E', phase: 2 },
+  { x: 132, y: 10, color: '#38BDF8', phase: 3 },
+  { x: 168, y: 14, color: '#A855F7', phase: 0 },
+  { x: 204, y: 15, color: '#F97316', phase: 1 },
+  { x: 236, y: 11, color: '#EF4444', phase: 2 },
+];
 
 type PortalClient = {
   clientId: string;
@@ -46,6 +71,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const router = useRouter();
   const { language, setLanguage } = useLanguage();
   const isEn = language === 'en';
+  const isChristmas = useChristmasSeason();
   const isPublicPage = PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
 
   const [client, setClient] = useState<PortalClient | null>(null);
@@ -372,9 +398,90 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           }}
         />
 
+        {/* Efecto navideño sutil en la barra lateral (solo temporada navideña) */}
+        {isChristmas && (
+          <>
+            <style jsx global>{`
+              @keyframes jrsSideSnow {
+                0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+                12% { opacity: 0.45; }
+                88% { opacity: 0.35; }
+                100% { transform: translate3d(8px, 100vh, 0); opacity: 0; }
+              }
+              @keyframes jrsSideBulb {
+                0%, 100% { opacity: 1; }
+                35% { opacity: 0.25; }
+                60% { opacity: 1; }
+              }
+              .jrs-side-flake {
+                position: absolute;
+                top: 0;
+                border-radius: 9999px;
+                background: rgba(255, 255, 255, 0.85);
+                pointer-events: none;
+                will-change: transform;
+                animation: jrsSideSnow 10s linear infinite;
+              }
+              .jrs-side-bulb-0 { animation: jrsSideBulb 1.8s ease-in-out 0s infinite; }
+              .jrs-side-bulb-1 { animation: jrsSideBulb 1.8s ease-in-out 0.45s infinite; }
+              .jrs-side-bulb-2 { animation: jrsSideBulb 1.8s ease-in-out 0.9s infinite; }
+              .jrs-side-bulb-3 { animation: jrsSideBulb 1.8s ease-in-out 1.35s infinite; }
+              @media (prefers-reduced-motion: reduce) {
+                .jrs-side-flake, .jrs-side-bulb-0, .jrs-side-bulb-1, .jrs-side-bulb-2, .jrs-side-bulb-3 {
+                  animation: none;
+                }
+              }
+            `}</style>
+            {/* Mini guirnalda de luces en el borde superior */}
+            <svg
+              viewBox="0 0 256 26"
+              fill="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 inset-x-0 w-full h-6 z-20"
+            >
+              <path
+                d="M0 3 Q64 18 128 7 Q192 18 256 3"
+                stroke="rgba(255,255,255,0.22)"
+                strokeWidth="1.2"
+                fill="none"
+              />
+              {SIDEBAR_BULBS.map((b, idx) => (
+                <g key={idx}>
+                  <g className={`jrs-side-bulb-${b.phase}`}>
+                    <circle cx={b.x} cy={b.y + 3} r="6.5" fill={b.color} fillOpacity="0.28" />
+                    <ellipse cx={b.x} cy={b.y + 3} rx="2.4" ry="3.4" fill={b.color} />
+                  </g>
+                  <rect x={b.x - 1.2} y={b.y - 1.4} width="2.4" height="2.2" rx="0.6" fill="#94A3B8" />
+                </g>
+              ))}
+            </svg>
+            {/* Copos sutiles cayendo */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[5]">
+              {SIDEBAR_FLAKES.map((f, idx) => (
+                <span
+                  key={idx}
+                  className="jrs-side-flake"
+                  style={{
+                    left: `${f.left}%`,
+                    width: `${f.size}px`,
+                    height: `${f.size}px`,
+                    animationDuration: `${f.dur}s`,
+                    animationDelay: `${f.delay}s`,
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
         <div className="relative z-10 h-16 px-4 border-b border-white/10 bg-white/[0.03] flex items-center justify-between shrink-0">
           <Link href="/portal" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-white/95 shadow-md ring-1 ring-white/40 p-1.5 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
+            <div className="relative w-9 h-9 rounded-xl bg-white/95 shadow-md ring-1 ring-white/40 p-1.5 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              {isChristmas && (
+                <SantaHatSvg
+                  className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg] drop-shadow-sm"
+                />
+              )}
               <Image src="/logo.png" alt="JRS Cargo" width={26} height={26} className="object-contain" />
             </div>
             <div>

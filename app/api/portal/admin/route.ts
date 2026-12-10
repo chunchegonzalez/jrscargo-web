@@ -427,7 +427,7 @@ export async function GET(request: Request) {
           idNumber = rawCedula;
         }
 
-        const fullAddress = (parsedAddr.address || '').trim();
+        const fullAddress = (parsedAddr.raw_address || '').trim();
         let province = '';
         let canton = '';
         let district = '';
