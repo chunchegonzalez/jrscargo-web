@@ -995,7 +995,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   {currentUser?.username || 'Conectando...'}
                 </p>
                 <p className="text-[10px] font-medium text-slate-300/80 truncate">
-                  {currentUser ? getRoleDisplayName(currentUser.role) : 'Sesión activa'}
+                  {currentUser ? getRoleDisplayName(currentUser) : 'Sesión activa'}
                 </p>
               </div>
             </div>
