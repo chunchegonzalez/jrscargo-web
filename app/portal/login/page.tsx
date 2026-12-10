@@ -15,10 +15,14 @@ import {
   ArrowUpRight,
   UserCheck,
   KeyRound,
+  Loader2,
+  Package,
+  Bell,
+  Globe,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useChristmasSeason } from '@/lib/holiday';
-import { AnimatedSnowfall } from '@/components/ui/ChristmasDecor';
+import { AnimatedSnowfall, SantaHatSvg } from '@/components/ui/ChristmasDecor';
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -62,20 +66,23 @@ export default function PortalLoginPage() {
     setLoading(true);
     setError('');
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+
     try {
       const cleanEmail = email.trim();
       const res = await fetch('/api/portal/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, password, remember: rememberCredentials }),
+        signal: controller.signal,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         try {
           localStorage.setItem('jrs_portal_last_activity', String(Date.now()));
           if (rememberCredentials) {
             localStorage.setItem('jrs_portal_saved_email', cleanEmail);
-            // Guardar de forma cifrada en el gestor de contraseñas del navegador (Chrome / Edge / Safari)
             const w = window as unknown as {
               PasswordCredential?: new (data: { id: string; password: string; name?: string }) => Credential;
             };
@@ -101,96 +108,209 @@ export default function PortalLoginPage() {
             (isEn ? 'Could not sign in. Please check your credentials.' : 'No se pudo iniciar sesión. Verifica tus datos.')
         );
       }
-    } catch {
-      setError(isEn ? 'Connection error. Please try again.' : 'Error de conexión. Intenta nuevamente.');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setError(
+          isEn
+            ? 'Connection is taking too long. Check your signal and try again.'
+            : 'La conexión está tardando demasiado. Verifica tu señal e intenta nuevamente.'
+        );
+      } else {
+        setError(isEn ? 'Connection error. Please try again.' : 'Error de conexión. Intenta nuevamente.');
+      }
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-br from-[#040E17] via-[#092132] to-[#0E3349] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
-      {/* Animaciones CSS puras para el fondo dinámico */}
-      <style jsx>{`
-        @keyframes jrsFloatSlow {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-          50% { transform: translate3d(28px, -22px, 0) scale(1.08); }
-        }
-        @keyframes jrsFloatReverse {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-          50% { transform: translate3d(-26px, 20px, 0) scale(1.06); }
-        }
-        @keyframes jrsRouteFlow {
+    <div className="min-h-[100dvh] bg-gradient-to-b sm:bg-gradient-to-br from-[#061521] via-[#0B2737] to-[#10384F] flex flex-col sm:items-center sm:justify-center sm:p-6 relative overflow-hidden">
+      {/* Animaciones livianas GPU (60fps en móvil y escritorio) */}
+      <style jsx global>{`
+        @keyframes jrsLoginRouteFlow {
           from { stroke-dashoffset: 64; }
           to { stroke-dashoffset: 0; }
         }
-        .jrs-orb-1 { animation: jrsFloatSlow 14s ease-in-out infinite; }
-        .jrs-orb-2 { animation: jrsFloatReverse 17s ease-in-out infinite; }
-        .jrs-orb-3 { animation: jrsFloatSlow 20s ease-in-out infinite; }
-        .jrs-route { stroke-dasharray: 6 10; animation: jrsRouteFlow 3.5s linear infinite; }
+        @keyframes jrsSheetRise {
+          from { opacity: 0; transform: translate3d(0, 18px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        @keyframes jrsHeroFade {
+          from { opacity: 0; transform: translate3d(0, -10px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .jrs-login-route {
+          stroke-dasharray: 6 10;
+          animation: jrsLoginRouteFlow 3.5s linear infinite;
+        }
+        .jrs-sheet-in {
+          animation: jrsSheetRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .jrs-hero-in {
+          animation: jrsHeroFade 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .jrs-login-route, .jrs-sheet-in, .jrs-hero-in { animation: none; }
+        }
       `}</style>
 
-      {/* Cuadrícula sutil de fondo */}
-      {isChristmas && <AnimatedSnowfall variant="dark" />}
+      {/* Nieve en temporada navideña (solo escritorio o liviana) */}
+      {isChristmas && (
+        <div className="hidden sm:block">
+          <AnimatedSnowfall variant="dark" />
+        </div>
+      )}
+
+      {/* Cuadrícula sutil */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
+          backgroundSize: '44px 44px',
         }}
       />
 
-      {/* Orbes luminosos corporativos animados */}
-      <div className="jrs-orb-1 pointer-events-none absolute -top-36 -left-28 w-[30rem] h-[30rem] rounded-full bg-[#12435E]/55 blur-[120px]" />
-      <div className="jrs-orb-2 pointer-events-none absolute -bottom-40 -right-28 w-[28rem] h-[28rem] rounded-full bg-[#F59E0B]/20 blur-[130px]" />
-      <div className="jrs-orb-3 pointer-events-none absolute top-1/3 right-[12%] w-[18rem] h-[18rem] rounded-full bg-[#EF4444]/15 blur-[110px]" />
+      {/* Destellos ambientales sin blur pesado en móvil (radial-gradient puro = 0 lag) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 sm:w-[32rem] sm:h-[32rem] rounded-full"
+        style={{
+          background: 'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 sm:w-[28rem] sm:h-[28rem] rounded-full"
+        style={{
+          background: 'radial-gradient(circle, rgba(245,158,11,0.18) 0%, rgba(245,158,11,0) 70%)',
+        }}
+      />
 
-      {/* Rutas logísticas internacionales animadas (Miami · Madrid · China -> Costa Rica) */}
+      {/* Rutas logísticas animadas */}
       <svg
         aria-hidden="true"
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
+        className="pointer-events-none absolute inset-0 w-full h-full opacity-30"
       >
         <path
           d="M -60 220 Q 340 80 720 460 T 1500 280"
           fill="none"
           stroke="#F59E0B"
           strokeWidth="1.5"
-          className="jrs-route"
+          className="jrs-login-route"
         />
         <path
           d="M -40 720 Q 420 520 760 460 T 1490 660"
           fill="none"
           stroke="#38BDF8"
           strokeWidth="1.3"
-          className="jrs-route"
+          className="jrs-login-route"
         />
         <path
           d="M 180 -40 Q 480 280 720 460 T 1240 940"
           fill="none"
           stroke="#EF4444"
           strokeWidth="1.2"
-          opacity="0.7"
-          className="jrs-route"
+          opacity="0.65"
+          className="jrs-login-route"
         />
-        <circle cx="240" cy="185" r="4" fill="#FACC15" opacity="0.85" />
-        <circle cx="1180" cy="310" r="4" fill="#38BDF8" opacity="0.85" />
-        <circle cx="1120" cy="650" r="3.5" fill="#EF4444" opacity="0.8" />
       </svg>
 
-      <div className="relative z-10 w-full max-w-[440px] rounded-[2rem] bg-white shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] border border-white/20 overflow-hidden">
-        <div className="flex h-1 w-full">
+      {/* Cabecera tipo App en Móvil (fuera de la tarjeta blanca para dar sensación nativa) */}
+      <div className="sm:hidden relative z-10 px-5 pt-5 pb-6 text-white space-y-4 jrs-hero-in">
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="relative w-10 h-10 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0">
+              {isChristmas && (
+                <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg]" />
+              )}
+              <Image src="/logo.png" alt="JRS Cargo" width={28} height={28} className="object-contain" priority />
+            </div>
+            <div className="min-w-0">
+              <p className="font-extrabold text-sm tracking-tight leading-none truncate">JRS CARGO</p>
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-[#FACC15] mt-1">
+                {isEn ? 'Client Portal' : 'Portal de Clientes'}
+              </p>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              className="flex items-center rounded-full bg-white/10 p-0.5 border border-white/15"
+              role="group"
+              aria-label="Language"
+            >
+              <button
+                type="button"
+                onClick={() => setLanguage('es')}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                  language === 'es' ? 'bg-white text-[#0B2737]' : 'text-slate-200'
+                }`}
+              >
+                ES
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
+                  language === 'en' ? 'bg-white text-[#0B2737]' : 'text-slate-200'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+            <Link
+              href="/"
+              className="h-7 px-2.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-white inline-flex items-center gap-1"
+            >
+              <span>{isEn ? 'Home' : 'Inicio'}</span>
+              <ArrowUpRight size={12} />
+            </Link>
+          </div>
+        </div>
+
+        {/* Píldoras dinámicas de beneficios en móvil */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-sky-100 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <Package size={11} className="text-[#FACC15]" />
+            {isEn ? 'Live Tracking' : 'Rastreo en vivo'}
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-sky-100 whitespace-nowrap">
+            <Bell size={11} className="text-[#FACC15]" />
+            {isEn ? 'Pre-alerts' : 'Prealertas'}
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-sky-100 whitespace-nowrap">
+            <Globe size={11} className="text-sky-300" />
+            USA · ES · CN
+          </span>
+        </div>
+      </div>
+
+      {/* Tarjeta principal (Bottom Sheet en móvil / Tarjeta flotante en escritorio) */}
+      <div className="jrs-sheet-in relative z-10 w-full sm:max-w-[440px] flex-1 sm:flex-none rounded-t-[2rem] sm:rounded-[2rem] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] border-t sm:border border-white/20 overflow-hidden flex flex-col">
+        {/* Indicador táctil sutil solo móvil */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+          <span className="w-10 h-1 rounded-full bg-slate-200" />
+        </div>
+
+        {/* Barra tricolor corporativa + Header de escritorio */}
+        <div className="hidden sm:flex h-1 w-full">
           <div className="w-[55%] bg-[#0B2737]" />
           <div className="w-[27%] bg-[#F59E0B]" />
           <div className="w-[18%] bg-[#EF4444]" />
         </div>
 
-        <div className="bg-gradient-to-br from-[#071824] via-[#0B2737] to-[#12435E] px-6 py-5 text-white flex items-center justify-between gap-2">
+        <div className="hidden sm:flex bg-gradient-to-br from-[#071824] via-[#0B2737] to-[#12435E] px-6 py-5 text-white items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm shrink-0">
+            <div className="relative w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm shrink-0">
+              {isChristmas && (
+                <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg]" />
+              )}
               <Image src="/logo.png" alt="JRS Cargo" width={32} height={32} className="object-contain" priority />
             </div>
             <div className="min-w-0">
@@ -237,146 +357,152 @@ export default function PortalLoginPage() {
           </div>
         </div>
 
-        <div className="p-6 sm:p-7 space-y-5">
-          <div>
-            <h2 className="text-2xl font-bold text-[#0B2737] tracking-tight">
-              {isEn ? 'Sign In' : 'Iniciar Sesión'}
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              {isEn
-                ? 'Track your packages, submit pre-alerts, and view your locker addresses.'
-                : 'Consulta tus paquetes, crea prealertas y revisa tus direcciones de casillero.'}
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
-            <div className="space-y-1">
-              <label htmlFor="portal-email" className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-                {isEn ? 'Email address' : 'Correo electrónico'}
-              </label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="portal-email"
-                  name="username"
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder={isEn ? 'you@example.com' : 'tucorreo@ejemplo.com'}
-                  className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-all"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="portal-pass" className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  {isEn ? 'Password' : 'Contraseña'}
-                </label>
-                <Link
-                  href="/portal/recuperar"
-                  className="text-[11px] font-semibold text-[#12435E] hover:underline inline-flex items-center gap-1"
-                >
-                  <KeyRound size={11} />
-                  <span>{isEn ? 'Forgot or change password' : 'Cambiar u olvidé mi contraseña'}</span>
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="portal-pass"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-12 pl-10 pr-11 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(p => !p)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B2737] cursor-pointer"
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Recordar usuario y contraseña (gestor cifrado del navegador) */}
-            <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberCredentials}
-                onChange={e => setRememberCredentials(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E]"
-              />
-              <span className="font-medium">
-                {isEn ? 'Remember email & password in this browser' : 'Recordar usuario y contraseña en este navegador'}
-              </span>
-            </label>
-
-            {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800 font-medium">
-                <AlertCircle size={15} className="text-[#EF4444] shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full h-12 rounded-xl bg-gradient-to-r from-[#0B2737] via-[#12435E] to-[#0B2737] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <span>
-                {loading
-                  ? isEn
-                    ? 'Signing in...'
-                    : 'Ingresando...'
-                  : isEn
-                  ? 'Sign in to my Portal'
-                  : 'Ingresar a mi Portal'}
-              </span>
-              {!loading && <ArrowRight size={16} className="text-[#FACC15]" />}
-            </button>
-          </form>
-
-          {/* Crear cuenta nueva + Activación para clientes existentes */}
-          <div className="space-y-3">
-            <Link
-              href="/portal/registro"
-              className="w-full h-11 rounded-xl bg-white hover:bg-slate-50 border-2 border-[#0B2737]/15 hover:border-[#0B2737]/40 text-[#0B2737] font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2"
-            >
-              <span>{isEn ? 'New to JRS Cargo? Create an account' : '¿Nuevo en JRS Cargo? Crear una cuenta'}</span>
-              <ArrowRight size={15} className="text-[#F59E0B]" />
-            </Link>
-
-            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1.5">
-              <p className="text-xs font-bold text-[#0B2737] flex items-center gap-1.5">
-                <UserCheck size={15} className="text-amber-600" />
-                {isEn ? 'Already a JRS Cargo client?' : '¿Ya eres cliente de JRS Cargo?'}
-              </p>
-              <p className="text-[11.5px] text-slate-600 leading-relaxed">
+        {/* Contenido del Formulario */}
+        <div className="p-5 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B2737] tracking-tight">
+                {isEn ? 'Sign In' : 'Iniciar Sesión'}
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
                 {isEn
-                  ? 'If you already have a locker and this is your first time on this portal, activate your access with your registered email.'
-                  : 'Si ya tienes casillero y es tu primera vez en este portal, activa tu acceso con tu correo registrado.'}
+                  ? 'Track your packages, submit pre-alerts, and view your locker addresses.'
+                  : 'Consulta tus paquetes, crea prealertas y revisa tus direcciones de casillero.'}
               </p>
+            </div>
+
+            <form onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="portal-email" className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                  {isEn ? 'Email address' : 'Correo electrónico'}
+                </label>
+                <div className="relative group">
+                  <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#12435E] transition-colors" />
+                  <input
+                    id="portal-email"
+                    name="username"
+                    type="email"
+                    required
+                    autoComplete="username"
+                    inputMode="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder={isEn ? 'you@example.com' : 'tucorreo@ejemplo.com'}
+                    className="w-full h-12 pl-10 pr-4 bg-slate-50 border border-slate-200 rounded-2xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="portal-pass" className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {isEn ? 'Password' : 'Contraseña'}
+                  </label>
+                  <Link
+                    href="/portal/recuperar"
+                    className="text-[11px] font-semibold text-[#12435E] hover:underline inline-flex items-center gap-1"
+                  >
+                    <KeyRound size={11} />
+                    <span>{isEn ? 'Forgot password?' : 'Olvidé mi contraseña'}</span>
+                  </Link>
+                </div>
+                <div className="relative group">
+                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#12435E] transition-colors" />
+                  <input
+                    id="portal-pass"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-12 pl-10 pr-12 bg-slate-50 border border-slate-200 rounded-2xl text-base sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-[#12435E] focus:ring-4 focus:ring-[#12435E]/10 outline-none transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(p => !p)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#0B2737] hover:bg-slate-100 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer select-none py-0.5">
+                <input
+                  type="checkbox"
+                  checked={rememberCredentials}
+                  onChange={e => setRememberCredentials(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-[#0B2737] focus:ring-[#12435E]"
+                />
+                <span className="font-medium">
+                  {isEn ? 'Remember email & password' : 'Recordar usuario y contraseña'}
+                </span>
+              </label>
+
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-xs text-red-800 font-medium">
+                  <AlertCircle size={15} className="text-[#EF4444] shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="group w-full h-12 rounded-2xl bg-gradient-to-r from-[#0B2737] via-[#12435E] to-[#0B2737] text-white font-bold text-sm shadow-lg shadow-[#0B2737]/20 hover:shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin text-[#FACC15]" />
+                    <span>{isEn ? 'Signing in...' : 'Ingresando...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{isEn ? 'Sign in to my Portal' : 'Ingresar a mi Portal'}</span>
+                    <ArrowRight size={16} className="text-[#FACC15] transition-transform duration-200 group-hover:translate-x-1" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Acciones secundarias compactas y claras */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <Link
+                href="/portal/registro"
+                className="group p-3 rounded-2xl bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 transition-all active:scale-[0.98] flex flex-col justify-between gap-1"
+              >
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {isEn ? 'New here?' : '¿Nuevo en JRS?'}
+                </span>
+                <span className="text-xs font-extrabold text-[#0B2737] inline-flex items-center justify-between gap-1">
+                  <span>{isEn ? 'Create account' : 'Crear cuenta'}</span>
+                  <ArrowRight size={13} className="text-[#F59E0B] transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+
               <Link
                 href="/portal/activar"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#0B2737] hover:text-[#12435E] underline"
+                className="group p-3 rounded-2xl bg-amber-50/75 hover:bg-amber-50 border border-amber-200/80 transition-all active:scale-[0.98] flex flex-col justify-between gap-1"
               >
-                {isEn ? 'Activate my account now →' : 'Activar mi cuenta ahora →'}
+                <span className="text-[11px] font-semibold text-amber-800/80 inline-flex items-center gap-1">
+                  <UserCheck size={12} className="text-amber-600" />
+                  {isEn ? 'Have a locker?' : '¿Ya tienes casillero?'}
+                </span>
+                <span className="text-xs font-extrabold text-[#0B2737] inline-flex items-center justify-between gap-1">
+                  <span>{isEn ? 'Activate access' : 'Activar acceso'}</span>
+                  <ArrowRight size={13} className="text-amber-600 transition-transform group-hover:translate-x-0.5" />
+                </span>
               </Link>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1 font-medium text-slate-500">
               <ShieldCheck size={13} className="text-emerald-500" />
-              {isEn ? 'SSL Secure Connection' : 'Conexión segura SSL'}
+              {isEn ? 'SSL Secure' : 'Conexión segura SSL'}
             </span>
             <span>&copy; {new Date().getFullYear()} JRS Cargo</span>
           </div>
