@@ -64,7 +64,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const pathnameRef = useRef(pathname);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
+
+  const activePath = pendingPath || pathname;
+  const isNavigating = Boolean(pendingPath && pendingPath !== pathname);
 
   // Live Bot Consultation Alerts across Admin Panel
   const [botUnreadCount, setBotUnreadCount] = useState(0);
@@ -121,13 +126,43 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [isLoginPage]);
 
-  // Close mobile menu on route change and set dynamic tab title based on active menu section
+  // Close mobile menu on route change, clear optimistic pendingPath, auto-open active section, and set tab title
   useEffect(() => {
+    pathnameRef.current = pathname;
+    setPendingPath(null);
     setIsMobileMenuOpen(false);
     setIsProfileDropdownOpen(false);
     if (typeof document !== 'undefined') {
       document.title = getAdminPageTitle(pathname);
     }
+    if (!pathname || pathname === '/admin/login') return;
+    setOpenSections(prev => ({
+      ...prev,
+      operaciones:
+        prev.operaciones ||
+        pathname.startsWith('/admin/bodega') ||
+        pathname.startsWith('/admin/inventario'),
+      tracking: prev.tracking || pathname.startsWith('/admin/tracking'),
+      contabilidad:
+        prev.contabilidad ||
+        pathname.startsWith('/admin/compra-en-sitio-web') ||
+        pathname.startsWith('/admin/cuentas-por-cobrar') ||
+        pathname.startsWith('/admin/facturacion') ||
+        pathname.startsWith('/admin/gastos') ||
+        pathname.startsWith('/admin/contabilidad'),
+      reportes:
+        prev.reportes ||
+        pathname.startsWith('/admin/reportes-cobros') ||
+        pathname.startsWith('/admin/reporte-maritimo') ||
+        pathname.startsWith('/admin/monitor') ||
+        pathname.startsWith('/admin/chat-bot') ||
+        pathname.startsWith('/admin/correos') ||
+        pathname.startsWith('/admin/campanas'),
+      ajustes:
+        prev.ajustes ||
+        pathname.startsWith('/admin/ajustes') ||
+        pathname.startsWith('/admin/servicios'),
+    }));
   }, [pathname]);
 
   // Lock background scroll while mobile sidebar drawer is open
@@ -316,11 +351,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [isLoginPage, currentUser, pathname, router, accountingOnly]);
 
-  // Poll /api/bot-sessions for live alerts (solo usuarios con acceso total)
+  // Poll /api/bot-sessions for live alerts sin disparar peticiones extra en cada clic del menú
   useEffect(() => {
     if (isLoginPage || !fullAccess) return;
 
     const checkBotAlerts = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const res = await fetch('/api/bot-sessions', { cache: 'no-store' });
         if (!res.ok) return;
@@ -330,7 +366,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         if (unread > prevBotUnreadRef.current && Array.isArray(data.sessions)) {
           const newestUnread = data.sessions.find((s: { unreadForAdmin?: number }) => (s.unreadForAdmin || 0) > 0);
-          if (newestUnread && !pathname.startsWith('/admin/chat-bot')) {
+          if (newestUnread && !pathnameRef.current.startsWith('/admin/chat-bot')) {
             const msgs = Array.isArray(newestUnread.messages) ? newestUnread.messages : [];
             const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1].content : 'Inició una consulta en el bot';
             setLatestBotAlert({
@@ -347,10 +383,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     };
 
-    checkBotAlerts();
-    const interval = setInterval(checkBotAlerts, 6000);
-    return () => clearInterval(interval);
-  }, [isLoginPage, pathname, fullAccess]);
+    const initTimer = setTimeout(checkBotAlerts, 1500);
+    const interval = setInterval(checkBotAlerts, 18000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+    };
+  }, [isLoginPage, fullAccess]);
 
   // Verificación silenciosa del Reporte Diario Automático y Recordatorios de Pago (4 días)
   useEffect(() => {
@@ -425,8 +464,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Sidebar Header */}
         <div className="relative z-10 h-16 flex items-center justify-between px-4 border-b border-white/10 bg-white/[0.03] shrink-0">
-          <Link href="/admin" className="flex items-center gap-2.5 group">
-            <div className="relative w-9 h-9 bg-white/95 shadow-md ring-1 ring-white/40 p-1.5 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+          {isNavigating && (
+            <div className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#FACC15] to-transparent animate-pulse" />
+          )}
+          <Link href="/admin" onClick={() => setPendingPath('/admin')} className="flex items-center gap-2.5 group outline-none">
+            <div className="relative w-9 h-9 bg-white/95 shadow-md ring-1 ring-white/40 p-1.5 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
               {isChristmas && (
                 <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg] drop-shadow-sm" />
               )}
@@ -441,7 +483,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {/* Desktop collapse button */}
             <button
               onClick={() => setIsDesktopSidebarOpen(false)}
-              className="hidden lg:flex w-7 h-7 items-center justify-center text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 rounded-lg transition-colors duration-150 cursor-pointer outline-none"
+              className="hidden lg:flex w-7 h-7 items-center justify-center text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 rounded-lg transition-colors duration-150 active:scale-95 cursor-pointer outline-none"
               title="Ocultar menú lateral"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -464,22 +506,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {/* Vista General (Master, Administrador Pro y Contabilidad) */}
           {(fullAccess || accountingOnly) && (
-            <Link href="/admin" className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
-              pathname === '/admin'
-                ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
-                : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
-            }`}>
-              {pathname === '/admin' && (
+            <Link
+              href="/admin"
+              onClick={() => setPendingPath('/admin')}
+              className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] ${
+                activePath === '/admin'
+                  ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                  : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
+              }`}
+            >
+              {activePath === '/admin' && (
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
               )}
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                pathname === '/admin'
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
+                activePath === '/admin'
                   ? 'bg-[#FACC15]/20 text-[#FACC15]'
                   : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
               }`}>
                 <Home size={15} />
               </span>
-              <span>Vista General</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">Vista General</span>
             </Link>
           )}
 
@@ -492,86 +538,95 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <button
             onClick={() => toggleSection('operaciones')}
-            className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+            className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] font-medium outline-none cursor-pointer ${
               openSections.operaciones ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
                 openSections.operaciones ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
               }`}>
                 <Briefcase size={15} />
               </span>
-              <span>Bodega</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">Bodega</span>
             </div>
-            <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.operaciones ? 'rotate-90 text-[#FACC15]' : ''}`} />
+            <ChevronRight size={14} className={`text-slate-400 transition-transform duration-150 ${openSections.operaciones ? 'rotate-90 text-[#FACC15]' : ''}`} />
           </button>
 
-          <div className={`overflow-hidden transition-all duration-200 ${openSections.operaciones ? 'max-h-72 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-            <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
-              {[
-                { href: '/admin/bodega/masivo', label: 'Acción masiva' },
-                { href: '/admin/bodega', label: 'Escanear individual', exact: true },
-                { href: '/admin/inventario', label: 'Inventario CR' },
-              ].map(link => {
-                const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href);
-                return (
-                  <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
-                    isActive
-                      ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
-                      : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
-                  }`}>
-                    <span>{link.label}</span>
-                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
-                  </Link>
-                );
-              })}
+          <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${openSections.operaciones ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}>
+            <div className="overflow-hidden">
+              <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
+                {[
+                  { href: '/admin/bodega/masivo', label: 'Acción masiva' },
+                  { href: '/admin/bodega', label: 'Escanear individual', exact: true },
+                  { href: '/admin/inventario', label: 'Inventario CR' },
+                ].map(link => {
+                  const isActive = link.exact ? activePath === link.href : activePath.startsWith(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setPendingPath(link.href)}
+                      className={`group/sub flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
+                        isActive
+                          ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                          : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
+                      }`}
+                    >
+                      <span className="transition-transform duration-150 group-hover/sub:translate-x-1">{link.label}</span>
+                      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           <Link
             href="/admin/prealertas-maritimas"
-            className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 ${
-              pathname.startsWith('/admin/prealertas-maritimas')
+            onClick={() => setPendingPath('/admin/prealertas-maritimas')}
+            className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 ${
+              activePath.startsWith('/admin/prealertas-maritimas')
                 ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
                 : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
             }`}
           >
-            {pathname.startsWith('/admin/prealertas-maritimas') && (
+            {activePath.startsWith('/admin/prealertas-maritimas') && (
               <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
             )}
             <div className="flex items-center gap-2.5">
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                pathname.startsWith('/admin/prealertas-maritimas')
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
+                activePath.startsWith('/admin/prealertas-maritimas')
                   ? 'bg-[#FACC15]/20 text-[#FACC15]'
                   : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
               }`}>
                 <Ship size={15} />
               </span>
-              <span>Prealertas marítimas</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">Prealertas marítimas</span>
             </div>
           </Link>
 
           <Link
             href="/admin/prealertas-aereas"
-            className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 ${
-              pathname.startsWith('/admin/prealertas-aereas')
+            onClick={() => setPendingPath('/admin/prealertas-aereas')}
+            className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 ${
+              activePath.startsWith('/admin/prealertas-aereas')
                 ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
                 : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
             }`}
           >
-            {pathname.startsWith('/admin/prealertas-aereas') && (
+            {activePath.startsWith('/admin/prealertas-aereas') && (
               <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
             )}
             <div className="flex items-center gap-2.5">
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                pathname.startsWith('/admin/prealertas-aereas')
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
+                activePath.startsWith('/admin/prealertas-aereas')
                   ? 'bg-[#FACC15]/20 text-[#FACC15]'
                   : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
               }`}>
                 <Plane size={15} />
               </span>
-              <span>Prealertas aéreas</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">Prealertas aéreas</span>
             </div>
           </Link>
 
@@ -582,42 +637,49 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <button
             onClick={() => toggleSection('tracking')}
-            className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
-              openSections.tracking || pathname.startsWith('/admin/tracking')
+            className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] font-medium outline-none cursor-pointer ${
+              openSections.tracking || activePath.startsWith('/admin/tracking')
                 ? 'text-white bg-white/[0.08] border border-white/10'
                 : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                openSections.tracking || pathname.startsWith('/admin/tracking')
+              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
+                openSections.tracking || activePath.startsWith('/admin/tracking')
                   ? 'bg-[#FACC15]/20 text-[#FACC15]'
                   : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
               }`}>
                 <MapPin size={15} />
               </span>
-              <span>Tracking</span>
+              <span className="transition-transform duration-150 group-hover:translate-x-0.5">Tracking</span>
             </div>
-            <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.tracking ? 'rotate-90 text-[#FACC15]' : ''}`} />
+            <ChevronRight size={14} className={`text-slate-400 transition-transform duration-150 ${openSections.tracking ? 'rotate-90 text-[#FACC15]' : ''}`} />
           </button>
 
-          <div className={`overflow-hidden transition-all duration-200 ${openSections.tracking ? 'max-h-32 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-            <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
-              {[
-                { href: '/admin/tracking', label: 'Tracking de paquetes' },
-              ].map(link => {
-                const isActive = pathname.startsWith(link.href);
-                return (
-                  <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
-                    isActive
-                      ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
-                      : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
-                  }`}>
-                    <span>{link.label}</span>
-                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
-                  </Link>
-                );
-              })}
+          <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${openSections.tracking ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}>
+            <div className="overflow-hidden">
+              <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
+                {[
+                  { href: '/admin/tracking', label: 'Tracking de paquetes' },
+                ].map(link => {
+                  const isActive = activePath.startsWith(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setPendingPath(link.href)}
+                      className={`group/sub flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
+                        isActive
+                          ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                          : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
+                      }`}
+                    >
+                      <span className="transition-transform duration-150 group-hover/sub:translate-x-1">{link.label}</span>
+                      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </div>
           </>
@@ -632,42 +694,49 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
               <button
                 onClick={() => toggleSection('contabilidad')}
-                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] font-medium outline-none cursor-pointer ${
                   openSections.contabilidad ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
                     openSections.contabilidad ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
                   }`}>
                     <Calculator size={15} />
                   </span>
-                  <span>Contabilidad</span>
+                  <span className="transition-transform duration-150 group-hover:translate-x-0.5">Contabilidad</span>
                 </div>
-                <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.contabilidad ? 'rotate-90 text-[#FACC15]' : ''}`} />
+                <ChevronRight size={14} className={`text-slate-400 transition-transform duration-150 ${openSections.contabilidad ? 'rotate-90 text-[#FACC15]' : ''}`} />
               </button>
 
-              <div className={`overflow-hidden transition-all duration-200 ${openSections.contabilidad ? 'max-h-72 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
-                  {[
-                    { href: '/admin/compra-en-sitio-web', label: 'Compra en sitio web', exact: false, proOnly: false },
-                    { href: '/admin/cuentas-por-cobrar', label: 'Cuentas por cobrar', exact: false, proOnly: false },
-                    { href: '/admin/facturacion', label: 'Facturas a Clientes', exact: true, proOnly: false },
-                    { href: '/admin/gastos', label: 'Gastos y Compras', exact: false, proOnly: true },
-                    { href: '/admin/contabilidad/pagos', label: 'Historial de Pagos', exact: false, proOnly: true },
-                  ].filter(link => !link.proOnly || fullAccess || accountingOnly).map(link => {
-                    const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href);
-                    return (
-                      <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
-                        isActive
-                          ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
-                          : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
-                      }`}>
-                        <span>{link.label}</span>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
-                      </Link>
-                    );
-                  })}
+              <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${openSections.contabilidad ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}>
+                <div className="overflow-hidden">
+                  <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
+                    {[
+                      { href: '/admin/compra-en-sitio-web', label: 'Compra en sitio web', exact: false, proOnly: false },
+                      { href: '/admin/cuentas-por-cobrar', label: 'Cuentas por cobrar', exact: false, proOnly: false },
+                      { href: '/admin/facturacion', label: 'Facturas a Clientes', exact: true, proOnly: false },
+                      { href: '/admin/gastos', label: 'Gastos y Compras', exact: false, proOnly: true },
+                      { href: '/admin/contabilidad/pagos', label: 'Historial de Pagos', exact: false, proOnly: true },
+                    ].filter(link => !link.proOnly || fullAccess || accountingOnly).map(link => {
+                      const isActive = link.exact ? activePath === link.href : activePath.startsWith(link.href);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={() => setPendingPath(link.href)}
+                          className={`group/sub flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
+                            isActive
+                              ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                              : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
+                          }`}
+                        >
+                          <span className="transition-transform duration-150 group-hover/sub:translate-x-1">{link.label}</span>
+                          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </>
@@ -687,33 +756,33 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
               <button
                 onClick={() => toggleSection('reportes')}
-                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] font-medium outline-none cursor-pointer ${
                   openSections.reportes ||
-                  pathname.startsWith('/admin/reportes-cobros') ||
-                  pathname.startsWith('/admin/reporte-maritimo') ||
-                  pathname.startsWith('/admin/monitor') ||
-                  pathname.startsWith('/admin/chat-bot') ||
-                  pathname.startsWith('/admin/correos') ||
-                  pathname.startsWith('/admin/campanas')
+                  activePath.startsWith('/admin/reportes-cobros') ||
+                  activePath.startsWith('/admin/reporte-maritimo') ||
+                  activePath.startsWith('/admin/monitor') ||
+                  activePath.startsWith('/admin/chat-bot') ||
+                  activePath.startsWith('/admin/correos') ||
+                  activePath.startsWith('/admin/campanas')
                     ? 'text-white bg-white/[0.08] border border-white/10'
                     : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
                     openSections.reportes ||
-                    pathname.startsWith('/admin/reportes-cobros') ||
-                    pathname.startsWith('/admin/reporte-maritimo') ||
-                    pathname.startsWith('/admin/monitor') ||
-                    pathname.startsWith('/admin/chat-bot') ||
-                    pathname.startsWith('/admin/correos') ||
-                    pathname.startsWith('/admin/campanas')
+                    activePath.startsWith('/admin/reportes-cobros') ||
+                    activePath.startsWith('/admin/reporte-maritimo') ||
+                    activePath.startsWith('/admin/monitor') ||
+                    activePath.startsWith('/admin/chat-bot') ||
+                    activePath.startsWith('/admin/correos') ||
+                    activePath.startsWith('/admin/campanas')
                       ? 'bg-[#FACC15]/20 text-[#FACC15]'
                       : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
                   }`}>
                     <FileSpreadsheet size={15} />
                   </span>
-                  <span>Reportes</span>
+                  <span className="transition-transform duration-150 group-hover:translate-x-0.5">Reportes</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {botUnreadCount > 0 && !openSections.reportes && (
@@ -721,40 +790,47 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       {botUnreadCount}
                     </span>
                   )}
-                  <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.reportes ? 'rotate-90 text-[#FACC15]' : ''}`} />
+                  <ChevronRight size={14} className={`text-slate-400 transition-transform duration-150 ${openSections.reportes ? 'rotate-90 text-[#FACC15]' : ''}`} />
                 </div>
               </button>
 
-              <div className={`overflow-hidden transition-all duration-200 ${openSections.reportes ? 'max-h-80 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
-                  {[
-                    { href: '/admin/correos', label: 'Actividad de correos', isBot: false, masterOnly: false },
-                    { href: '/admin/campanas', label: 'Campañas de correo', isBot: false, masterOnly: true },
-                    { href: '/admin/chat-bot', label: 'Chat Bot (Clari)', isBot: true, masterOnly: false },
-                    { href: '/admin/monitor', label: 'Monitoreo web', isBot: false, masterOnly: false },
-                    { href: '/admin/reportes-cobros', label: 'Reporte diario de cobros', isBot: false, masterOnly: false },
-                    { href: '/admin/reporte-maritimo', label: 'Reporte marítimo', isBot: false, masterOnly: false },
-                  ].filter(link => !link.masterOnly || isMaster).map(link => {
-                    const isActive = pathname.startsWith(link.href);
-                    return (
-                      <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
-                        isActive
-                          ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
-                          : link.isBot && botUnreadCount > 0
-                            ? 'text-white bg-red-500/20 border border-red-400/35 font-semibold'
-                            : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
-                      }`}>
-                        <span className="truncate">{link.label}</span>
-                        {link.isBot && botUnreadCount > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold shrink-0">
-                            {botUnreadCount}
-                          </span>
-                        ) : (
-                          isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />
-                        )}
-                      </Link>
-                    );
-                  })}
+              <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${openSections.reportes ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}>
+                <div className="overflow-hidden">
+                  <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
+                    {[
+                      { href: '/admin/correos', label: 'Actividad de correos', isBot: false, masterOnly: false },
+                      { href: '/admin/campanas', label: 'Campañas de correo', isBot: false, masterOnly: true },
+                      { href: '/admin/chat-bot', label: 'Chat Bot (Clari)', isBot: true, masterOnly: false },
+                      { href: '/admin/monitor', label: 'Monitoreo web', isBot: false, masterOnly: false },
+                      { href: '/admin/reportes-cobros', label: 'Reporte diario de cobros', isBot: false, masterOnly: false },
+                      { href: '/admin/reporte-maritimo', label: 'Reporte marítimo', isBot: false, masterOnly: false },
+                    ].filter(link => !link.masterOnly || isMaster).map(link => {
+                      const isActive = activePath.startsWith(link.href);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={() => setPendingPath(link.href)}
+                          className={`group/sub flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
+                            isActive
+                              ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                              : link.isBot && botUnreadCount > 0
+                                ? 'text-white bg-red-500/20 border border-red-400/35 font-semibold'
+                                : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
+                          }`}
+                        >
+                          <span className="truncate transition-transform duration-150 group-hover/sub:translate-x-1">{link.label}</span>
+                          {link.isBot && botUnreadCount > 0 ? (
+                            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold shrink-0">
+                              {botUnreadCount}
+                            </span>
+                          ) : (
+                            isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </>
@@ -767,61 +843,72 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <p className="text-[10px] font-bold text-[#FACC15]/80 uppercase tracking-[0.16em]">Gestión</p>
               </div>
 
-              <Link href="/admin/clientes" className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-colors duration-150 ${
-                pathname.startsWith('/admin/clientes')
-                  ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
-                  : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
-              }`}>
-                {pathname.startsWith('/admin/clientes') && (
+              <Link
+                href="/admin/clientes"
+                onClick={() => setPendingPath('/admin/clientes')}
+                className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/50 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] ${
+                  activePath.startsWith('/admin/clientes')
+                    ? 'bg-white/[0.14] text-white font-semibold border border-white/20 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)]'
+                    : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium'
+                }`}
+              >
+                {activePath.startsWith('/admin/clientes') && (
                   <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_0_10px_rgba(250,204,21,0.8)]" />
                 )}
-                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                  pathname.startsWith('/admin/clientes')
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
+                  activePath.startsWith('/admin/clientes')
                     ? 'bg-[#FACC15]/20 text-[#FACC15]'
                     : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
                 }`}>
                   <Building2 size={15} />
                 </span>
-                <span>Clientes</span>
+                <span className="transition-transform duration-150 group-hover:translate-x-0.5">Clientes</span>
               </Link>
 
               {fullAccess && (
                 <>
                   <button
                     onClick={() => toggleSection('ajustes')}
-                    className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                    className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] font-medium outline-none cursor-pointer ${
                       openSections.ajustes ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
                         openSections.ajustes ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
                       }`}>
                         <Settings size={15} />
                       </span>
-                      <span>Configuración</span>
+                      <span className="transition-transform duration-150 group-hover:translate-x-0.5">Configuración</span>
                     </div>
-                    <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.ajustes ? 'rotate-90 text-[#FACC15]' : ''}`} />
+                    <ChevronRight size={14} className={`text-slate-400 transition-transform duration-150 ${openSections.ajustes ? 'rotate-90 text-[#FACC15]' : ''}`} />
                   </button>
 
-                  <div className={`overflow-hidden transition-all duration-200 ${openSections.ajustes ? 'max-h-48 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-                    <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
-                      {[
-                        { href: '/admin/ajustes', label: 'Ajustes de Sistema' },
-                        { href: '/admin/servicios', label: 'Servicios y Tarifas' },
-                      ].map(link => {
-                        const isActive = pathname.startsWith(link.href);
-                        return (
-                          <Link key={link.href} href={link.href} className={`flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
-                            isActive
-                              ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
-                              : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
-                          }`}>
-                            <span>{link.label}</span>
-                            {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
-                          </Link>
-                        );
-                      })}
+                  <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${openSections.ajustes ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}>
+                    <div className="overflow-hidden">
+                      <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
+                        {[
+                          { href: '/admin/ajustes', label: 'Ajustes de Sistema' },
+                          { href: '/admin/servicios', label: 'Servicios y Tarifas' },
+                        ].map(link => {
+                          const isActive = activePath.startsWith(link.href);
+                          return (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              onClick={() => setPendingPath(link.href)}
+                              className={`group/sub flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] outline-none transition-colors duration-150 ${
+                                isActive
+                                  ? 'text-[#FDE047] font-semibold bg-white/[0.12] border border-white/15'
+                                  : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06] font-normal'
+                              }`}
+                            >
+                              <span className="transition-transform duration-150 group-hover/sub:translate-x-1">{link.label}</span>
+                              {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0" />}
+                            </Link>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </>
@@ -831,14 +918,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 href="https://jrs.gaelabscr.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-colors duration-150 text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium"
+                className="group flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.08] hover:border-white/10 font-medium"
               >
-                <span className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                   </svg>
                 </span>
-                <span>WhatsApp</span>
+                <span className="transition-transform duration-150 group-hover:translate-x-0.5">WhatsApp</span>
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" className="ml-auto opacity-45 group-hover:opacity-90 group-hover:text-[#FACC15] transition-colors">
                   <path d="M7 17L17 7M17 7H7M17 7V17"/>
                 </svg>
@@ -847,55 +934,85 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => toggleSection('enlaces')}
-                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-colors duration-150 text-[13px] font-medium outline-none cursor-pointer ${
+                className={`group w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] text-[13px] font-medium outline-none cursor-pointer ${
                   openSections.enlaces ? 'text-white bg-white/[0.08] border border-white/10' : 'text-slate-300 border border-transparent hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-[background-color,color,transform] duration-150 group-hover:scale-105 ${
                     openSections.enlaces ? 'bg-[#FACC15]/20 text-[#FACC15]' : 'bg-white/[0.06] text-slate-300 group-hover:bg-white/[0.12] group-hover:text-white'
                   }`}>
                     <Link2 size={15} />
                   </span>
-                  <span>Enlaces de uso</span>
+                  <span className="transition-transform duration-150 group-hover:translate-x-0.5">Enlaces de uso</span>
                 </div>
-                <ChevronRight size={14} className={`text-slate-400 transition-transform duration-200 ${openSections.enlaces ? 'rotate-90 text-[#FACC15]' : ''}`} />
+                <ChevronRight size={14} className={`text-slate-400 transition-transform duration-150 ${openSections.enlaces ? 'rotate-90 text-[#FACC15]' : ''}`} />
               </button>
 
-              <div className={`overflow-hidden transition-all duration-200 ${openSections.enlaces ? 'max-h-56 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-                <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
-                  {[
-                    { href: 'https://tracking.magaya.com/#livetrack', label: 'Magaya' },
-                    { href: 'https://worldboxcr.com/jrscargo/dashboard', label: 'worldboxcr' },
-                    { href: 'https://www.jrscargocr.com/portal/login', label: 'Portal' },
-                    { href: 'https://www.track-trace.com/aircargo', label: 'Manifiesto tracking' },
-                  ].map(item => (
-                    <a
-                      key={item.href}
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] text-slate-300/90 hover:text-white hover:bg-white/[0.06] transition-colors duration-150"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <span className="w-1 h-1 rounded-full bg-white/40 shrink-0" />
-                        <span>{item.label}</span>
-                      </span>
-                      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-45 shrink-0">
-                        <path d="M7 17L17 7M17 7H7M17 7V17"/>
-                      </svg>
-                    </a>
-                  ))}
+              <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${openSections.enlaces ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'}`}>
+                <div className="overflow-hidden">
+                  <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
+                    {[
+                      { href: 'https://tracking.magaya.com/#livetrack', label: 'Magaya' },
+                      { href: 'https://worldboxcr.com/jrscargo/dashboard', label: 'worldboxcr' },
+                      { href: 'https://www.jrscargocr.com/portal/login', label: 'Portal' },
+                      { href: 'https://www.track-trace.com/aircargo', label: 'Manifiesto tracking' },
+                    ].map(item => (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group/sub flex items-center justify-between py-1.5 px-2.5 rounded-lg text-[12px] text-slate-300/90 hover:text-white hover:bg-white/[0.06] transition-colors duration-150"
+                      >
+                        <span className="inline-flex items-center gap-2 transition-transform duration-150 group-hover/sub:translate-x-1">
+                          <span className="w-1 h-1 rounded-full bg-white/40 shrink-0" />
+                          <span>{item.label}</span>
+                        </span>
+                        <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-45 shrink-0">
+                          <path d="M7 17L17 7M17 7H7M17 7V17"/>
+                        </svg>
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
             </>
           )}
 
         </nav>
+
+        {/* Pie dinámico Glass con usuario conectado y cierre de sesión rápido */}
+        <div className="relative z-10 p-3 border-t border-white/10 bg-white/[0.03] shrink-0">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl bg-white/[0.06] border border-white/10">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="relative w-8 h-8 rounded-xl bg-[#FACC15]/20 border border-[#FACC15]/30 text-[#FDE047] font-extrabold text-xs flex items-center justify-center shrink-0 uppercase">
+                {(currentUser?.username || 'A').charAt(0)}
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0A2535]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate leading-tight">
+                  {currentUser?.username || 'Conectando...'}
+                </p>
+                <p className="text-[10px] font-medium text-slate-300/80 truncate">
+                  {currentUser ? getRoleDisplayName(currentUser.role) : 'Sesión activa'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Cerrar sesión"
+              className="w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-red-500/25 border border-white/10 hover:border-red-400/30 text-slate-300 hover:text-red-200 flex items-center justify-center shrink-0 transition-colors duration-150 active:scale-95 cursor-pointer outline-none"
+            >
+              <LogOut size={14} />
+            </button>
+          </div>
+        </div>
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 min-w-0 flex flex-col min-h-screen transition-[margin] duration-200 ease-out ${
+      <main className={`flex-1 min-w-0 flex flex-col min-h-screen ${
         isDesktopSidebarOpen ? 'lg:ml-[17.25rem]' : 'lg:ml-0'
       } print:ml-0 print:block print:h-auto print:min-h-0`}>
 
