@@ -291,10 +291,13 @@ export default function Rates() {
 
                       {/* Bloque de precio y unidad */}
                       <div>
-                        <div className="flex items-baseline gap-1.5">
+                        <div className="flex items-baseline gap-1.5 flex-wrap">
                           <span className="text-base sm:text-lg font-bold text-[#0B2737]">US$</span>
                           <span className="text-4xl sm:text-[44px] font-black text-[#0B2737] tracking-tight leading-none">
                             {rate.price}
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
+                            {language === 'en' ? '+ VAT' : 'más IVA'}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 font-medium mt-1">
