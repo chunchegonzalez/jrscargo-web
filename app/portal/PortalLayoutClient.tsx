@@ -737,7 +737,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 pb-24 lg:pb-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 w-full px-4 sm:px-6 py-4 sm:py-5 pb-24 lg:pb-6">
           <PortalSessionProvider client={client} setClient={setClient} loadingSession={loadingSession}>
             {children}
           </PortalSessionProvider>
