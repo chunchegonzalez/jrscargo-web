@@ -136,6 +136,42 @@ function getStatusBadgeClasses(statusKey: PackageStatusKey): string {
   return 'bg-[#0B2737]/[0.08] text-[#0B2737] border-[#0B2737]/20';
 }
 
+function JrsTransitPlaneBadge() {
+  return (
+    <div
+      className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0B2737] border-2 border-[#FACC15] shadow-md ring-4 ring-amber-100/90 flex items-center justify-center shrink-0"
+      title="En tránsito · JRS Cargo"
+    >
+      <svg
+        viewBox="0 0 64 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-7 h-7 sm:w-8 sm:h-8"
+        style={{ animation: 'jrsTransitFloat 2.6s ease-in-out infinite' }}
+        aria-hidden="true"
+      >
+        {/* Sol coral corporativo de JRS Cargo */}
+        <circle cx="35" cy="31" r="15.5" fill="#FF4F64" />
+        {/* Avión / flecha oficial JRS Cargo en vuelo */}
+        <path d="M9 39.5L54 15.5L34.5 35.5L9 39.5Z" fill="#FFFFFF" />
+        <path d="M54 15.5L39 48.5L34.5 35.5L54 15.5Z" fill="#FBC547" />
+        {/* Micro-etiqueta JRS */}
+        <text
+          x="13"
+          y="55"
+          fill="#FFFFFF"
+          fontSize="10.5"
+          fontWeight="900"
+          fontFamily="system-ui, -apple-system, sans-serif"
+          letterSpacing="0.8"
+        >
+          JRS
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 function PackageProgressTrack({
   statusKey,
   isEn,
@@ -197,24 +233,30 @@ function PackageProgressTrack({
               : 'bg-[#0B2737] text-[#FACC15] ring-4 ring-[#0B2737]/15'
             : 'bg-white border-2 border-slate-300 text-slate-300';
 
+          const isTransitPlane = isCurrent && idx === 1;
+
           return (
             <React.Fragment key={step.label}>
               <div className="flex flex-col items-center">
-                <div
-                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all ${nodeClasses}`}
-                >
-                  {isCompleted ? (
-                    <Check size={13} strokeWidth={3} />
-                  ) : isCurrent ? (
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        idx === 1 ? 'bg-[#0B2737]' : 'bg-white'
-                      }`}
-                    />
-                  ) : (
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                  )}
-                </div>
+                {isTransitPlane ? (
+                  <JrsTransitPlaneBadge />
+                ) : (
+                  <div
+                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all ${nodeClasses}`}
+                  >
+                    {isCompleted ? (
+                      <Check size={13} strokeWidth={3} />
+                    ) : isCurrent ? (
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          idx === 1 ? 'bg-[#0B2737]' : 'bg-white'
+                        }`}
+                      />
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                    )}
+                  </div>
+                )}
               </div>
               {idx < steps.length - 1 && (
                 <div className={`mx-1.5 sm:mx-2.5 h-0 ${getSegmentStyle(idx)}`} />
@@ -547,6 +589,7 @@ export default function PortalPaquetesPage() {
 
   return (
     <div className="space-y-5">
+      <style>{`@keyframes jrsTransitFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(1.5px,-2px,0)}}`}</style>
       {/* Encabezado */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
