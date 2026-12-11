@@ -139,15 +139,14 @@ function getStatusBadgeClasses(statusKey: PackageStatusKey): string {
 function JrsTransitPlaneBadge() {
   return (
     <div
-      className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0B2737] border-2 border-[#FACC15] shadow-md ring-4 ring-amber-100/90 flex items-center justify-center shrink-0"
+      className="jrs-transit-badge relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0B2737] border-2 border-[#FACC15] shadow-md ring-4 ring-amber-100/90 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 hover:scale-110"
       title="En tránsito · JRS Cargo"
     >
       <svg
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-7 h-7 sm:w-8 sm:h-8"
-        style={{ animation: 'jrsTransitFloat 2.6s ease-in-out infinite' }}
+        className="jrs-transit-plane w-7 h-7 sm:w-8 sm:h-8 transition-transform duration-200"
         aria-hidden="true"
       >
         {/* Sol coral corporativo de JRS Cargo */}
@@ -589,7 +588,7 @@ export default function PortalPaquetesPage() {
 
   return (
     <div className="space-y-5">
-      <style>{`@keyframes jrsTransitFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(1.5px,-2px,0)}}`}</style>
+      <style>{`@keyframes jrsTransitFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(2px,-2.5px,0)}}.jrs-transit-badge:hover .jrs-transit-plane,.group:hover .jrs-transit-plane{animation:jrsTransitFloat 1.2s ease-in-out infinite}`}</style>
       {/* Encabezado */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
