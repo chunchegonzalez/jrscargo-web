@@ -1141,6 +1141,34 @@ export default function PortalDashboardPage() {
               </div>
 
               <div className="p-3.5 space-y-2">
+                {wh.id === 'china' && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-950 space-y-2">
+                    <div className="flex items-start gap-2 text-[11.5px] leading-snug">
+                      <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                      <p>
+                        <strong className="font-bold">
+                          {isEn ? 'Important before shipping from China: ' : 'Importante antes de enviar desde China: '}
+                        </strong>
+                        {isEn
+                          ? 'Please contact a JRS Cargo agent first to verify whether your product can be shipped and confirm transport requirements.'
+                          : 'Contacta primero a un agente de JRS Cargo para validar si tu producto puede transportarse y confirmar los requisitos de envío.'}
+                      </p>
+                    </div>
+                    <a
+                      href={`https://wa.me/50672601238?text=${encodeURIComponent(
+                        isEn
+                          ? 'Hello JRS Cargo, I want to verify if a product can be shipped from China.'
+                          : 'Hola JRS Cargo, quiero validar con un agente si un producto se puede enviar desde China.'
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-[11px] font-bold transition-colors"
+                    >
+                      <MessageCircle size={12} className="text-[#FACC15]" />
+                      <span>{isEn ? 'Verify with an agent' : 'Validar con un agente'}</span>
+                    </a>
+                  </div>
+                )}
                 {wh.fields.map(field => (
                   <button
                     key={field.key}
