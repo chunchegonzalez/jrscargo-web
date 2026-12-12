@@ -180,6 +180,35 @@ export default function PortalLoginPage() {
           0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
           50% { transform: translate3d(-26px, -20px, 0) scale(1.08); }
         }
+        @keyframes jrsRadarWave {
+          0% { transform: scale(0.85); opacity: 0.75; }
+          100% { transform: scale(2.1); opacity: 0; }
+        }
+        @keyframes jrsCrFloat {
+          0%, 100% { transform: translate3d(0, 0, 0); }
+          50% { transform: translate3d(0, -2.5px, 0); }
+        }
+        @keyframes jrsCrShimmer {
+          0%, 62% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+          74% { opacity: 0.65; }
+          100% { transform: translateX(180%) skewX(-22deg); opacity: 0; }
+        }
+        .jrs-radar-wave {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: jrsRadarWave 2.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+        }
+        .jrs-radar-wave-delay {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: jrsRadarWave 2.8s cubic-bezier(0.2, 0.8, 0.2, 1) 1.4s infinite;
+        }
+        .jrs-cr-float {
+          animation: jrsCrFloat 3.4s ease-in-out infinite;
+        }
+        .jrs-cr-shimmer {
+          animation: jrsCrShimmer 4.2s ease-in-out infinite;
+        }
         .jrs-login-route {
           stroke-dasharray: 6 10;
           animation: jrsLoginRouteFlow 3.2s linear infinite;
@@ -220,7 +249,11 @@ export default function PortalLoginPage() {
           .jrs-hub-pulse,
           .jrs-paper-plane,
           .jrs-orb-a,
-          .jrs-orb-b {
+          .jrs-orb-b,
+          .jrs-radar-wave,
+          .jrs-radar-wave-delay,
+          .jrs-cr-float,
+          .jrs-cr-shimmer {
             animation: none;
           }
         }
@@ -449,7 +482,7 @@ export default function PortalLoginPage() {
               </div>
 
               {/* Tarjeta visual de rutas logísticas animadas */}
-              <div className="rounded-2xl bg-white/[0.06] border border-white/12 p-4 backdrop-blur-sm relative overflow-hidden">
+              <div className="group/routes rounded-2xl bg-white/[0.06] hover:bg-white/[0.08] border border-white/12 hover:border-white/20 p-4 backdrop-blur-sm relative overflow-hidden transition-colors duration-300">
                 <div className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-slate-300 mb-2">
                   <span className="inline-flex items-center gap-1.5">
                     <Plane size={12} className="text-[#FACC15]" />
@@ -458,71 +491,88 @@ export default function PortalLoginPage() {
                   <span className="text-[#FACC15]">USA · ES · CN → CR</span>
                 </div>
 
-                <svg
-                  viewBox="0 0 460 132"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-full h-auto"
-                  aria-hidden="true"
-                >
-                  {/* Arcos animados desde Miami, Madrid y China hacia Costa Rica */}
-                  <path
-                    d="M 52 34 Q 145 12 248 86"
-                    stroke="#FACC15"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className="jrs-login-route"
-                  />
-                  <path
-                    d="M 278 24 Q 272 52 248 86"
-                    stroke="#38BDF8"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    className="jrs-login-route-slow"
-                  />
-                  <path
-                    d="M 408 42 Q 340 28 248 86"
-                    stroke="#FF4F64"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    className="jrs-login-route"
-                  />
+                <div className="relative">
+                  <svg
+                    viewBox="0 0 460 144"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="w-full h-auto"
+                    aria-hidden="true"
+                  >
+                    {/* Arcos animados desde Miami, Madrid y China hacia Costa Rica */}
+                    <path
+                      d="M 52 34 Q 145 12 248 86"
+                      stroke="#FACC15"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      className="jrs-login-route"
+                    />
+                    <path
+                      d="M 278 24 Q 272 52 248 86"
+                      stroke="#38BDF8"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      className="jrs-login-route-slow"
+                    />
+                    <path
+                      d="M 408 42 Q 340 28 248 86"
+                      stroke="#FF4F64"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      className="jrs-login-route"
+                    />
 
-                  {/* Hub Miami */}
-                  <circle cx="52" cy="34" r="7" fill="#FACC15" opacity="0.25" className="jrs-hub-pulse" />
-                  <circle cx="52" cy="34" r="4.5" fill="#FACC15" stroke="#071824" strokeWidth="1.5" />
-                  <text x="52" y="54" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700" fontFamily="system-ui, sans-serif">
-                    Miami, USA
-                  </text>
+                    {/* Hub Miami */}
+                    <circle cx="52" cy="34" r="7" fill="#FACC15" opacity="0.25" className="jrs-hub-pulse" />
+                    <circle cx="52" cy="34" r="4.5" fill="#FACC15" stroke="#071824" strokeWidth="1.5" />
+                    <text x="52" y="54" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700" fontFamily="system-ui, sans-serif">
+                      Miami, USA
+                    </text>
 
-                  {/* Hub Madrid */}
-                  <circle cx="278" cy="24" r="6.5" fill="#38BDF8" opacity="0.25" className="jrs-hub-pulse" />
-                  <circle cx="278" cy="24" r="4" fill="#38BDF8" stroke="#071824" strokeWidth="1.5" />
-                  <text x="278" y="13" textAnchor="middle" fill="#BAE6FD" fontSize="10" fontWeight="700" fontFamily="system-ui, sans-serif">
-                    Madrid, ES
-                  </text>
+                    {/* Hub Madrid */}
+                    <circle cx="278" cy="24" r="6.5" fill="#38BDF8" opacity="0.25" className="jrs-hub-pulse" />
+                    <circle cx="278" cy="24" r="4" fill="#38BDF8" stroke="#071824" strokeWidth="1.5" />
+                    <text x="278" y="13" textAnchor="middle" fill="#BAE6FD" fontSize="10" fontWeight="700" fontFamily="system-ui, sans-serif">
+                      Madrid, ES
+                    </text>
 
-                  {/* Hub China */}
-                  <circle cx="408" cy="42" r="6.5" fill="#FF4F64" opacity="0.25" className="jrs-hub-pulse" />
-                  <circle cx="408" cy="42" r="4" fill="#FF4F64" stroke="#071824" strokeWidth="1.5" />
-                  <text x="408" y="61" textAnchor="middle" fill="#FECDD3" fontSize="10" fontWeight="700" fontFamily="system-ui, sans-serif">
-                    China, CN
-                  </text>
+                    {/* Hub China */}
+                    <circle cx="408" cy="42" r="6.5" fill="#FF4F64" opacity="0.25" className="jrs-hub-pulse" />
+                    <circle cx="408" cy="42" r="4" fill="#FF4F64" stroke="#071824" strokeWidth="1.5" />
+                    <text x="408" y="61" textAnchor="middle" fill="#FECDD3" fontSize="10" fontWeight="700" fontFamily="system-ui, sans-serif">
+                      China, CN
+                    </text>
 
-                  {/* Destino Costa Rica con el logo oficial JRS Cargo (círculo fijo + flecha volando como avión de papel) */}
-                  <circle cx="248" cy="86" r="19" fill="#FACC15" opacity="0.16" className="jrs-hub-pulse" />
-                  <circle cx="248" cy="86" r="15.5" fill="#0B2737" stroke="#FACC15" strokeWidth="1.8" />
-                  <circle cx="249.5" cy="86" r="8.2" fill="#FF4F64" />
-                  <g className="jrs-paper-plane">
-                    <path d="M 237 90.5 L 259.5 78.5 L 249.5 88.2 L 237 90.5 Z" fill="#FFFFFF" />
-                    <path d="M 259.5 78.5 L 252 95 L 249.5 88.2 L 259.5 78.5 Z" fill="#FBC547" />
-                  </g>
+                    {/* Ondas de radar ultrafinas (1px) alrededor de Costa Rica */}
+                    <circle cx="248" cy="86" r="18" stroke="#FACC15" strokeWidth="1.1" fill="none" className="jrs-radar-wave" />
+                    <circle cx="248" cy="86" r="18" stroke="#FFFFFF" strokeWidth="1" fill="none" className="jrs-radar-wave-delay" />
+                  </svg>
 
-                  <rect x="200" y="108" width="96" height="20" rx="10" fill="#0B2737" fillOpacity="0.85" stroke="#FACC15" strokeOpacity="0.55" />
-                  <text x="248" y="121.5" textAnchor="middle" fill="#FEF9C3" fontSize="10.5" fontWeight="800" fontFamily="system-ui, sans-serif">
-                    Costa Rica · CR
-                  </text>
-                </svg>
+                  {/* Escudo blanco oficial JRS Cargo + shimmer + levitación en Costa Rica */}
+                  <div
+                    className="absolute flex flex-col items-center pointer-events-none"
+                    style={{ left: '53.9%', top: '59.7%', transform: 'translate(-50%, -50%)' }}
+                  >
+                    <div className="jrs-cr-float">
+                      <div className="relative w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-[0_8px_22px_rgba(0,0,0,0.45)] ring-1 ring-white/90 overflow-hidden transition-transform duration-300 group-hover/routes:scale-110">
+                        <Image
+                          src="/logo.png"
+                          alt="JRS Cargo Costa Rica"
+                          width={30}
+                          height={30}
+                          className="object-contain relative z-10"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="jrs-cr-shimmer pointer-events-none absolute inset-y-0 w-5 bg-gradient-to-r from-transparent via-amber-200/80 to-transparent z-20"
+                        />
+                      </div>
+                    </div>
+                    <span className="mt-1.5 px-2.5 py-0.5 rounded-full bg-[#071824]/92 border border-white/20 group-hover/routes:border-[#FACC15]/70 text-[10px] font-bold text-white tracking-wide whitespace-nowrap shadow-md transition-colors duration-300">
+                      Costa Rica · CR
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* 3 Tarjetas Glass de Beneficios Interactivas */}
