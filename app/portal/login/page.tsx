@@ -152,6 +152,15 @@ export default function PortalLoginPage() {
           0%, 100% { transform: translate3d(0, 0, 0); }
           50% { transform: translate3d(4px, -3px, 0); }
         }
+        @keyframes jrsBgCinema {
+          0% { transform: scale(1.06) translate3d(-1.8%, -0.8%, 0); }
+          50% { transform: scale(1.13) translate3d(1.6%, 0.6%, 0); }
+          100% { transform: scale(1.08) translate3d(-1%, 1.2%, 0); }
+        }
+        .jrs-bg-cinema {
+          will-change: transform;
+          animation: jrsBgCinema 34s ease-in-out infinite alternate;
+        }
         .jrs-login-route {
           stroke-dasharray: 6 10;
           animation: jrsLoginRouteFlow 3.2s linear infinite;
@@ -180,11 +189,31 @@ export default function PortalLoginPage() {
           .jrs-sheet-in,
           .jrs-hero-in,
           .jrs-hub-pulse,
-          .jrs-plane-glide {
+          .jrs-plane-glide,
+          .jrs-bg-cinema {
             animation: none;
           }
         }
       `}</style>
+
+      {/* Escena logística fotográfica real en movimiento cinematográfico continuo (60fps GPU) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/portal-login-bg.jpg"
+          alt=""
+          className="jrs-bg-cinema w-full h-full object-cover object-center opacity-85"
+        />
+        {/* Velo azul JRS con viñeta cinematográfica para contraste perfecto */}
+        <div className="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-br from-[#061521]/80 via-[#0B2737]/58 to-[#061521]/82" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(6,21,33,0.18) 0%, rgba(6,21,33,0.68) 100%)',
+          }}
+        />
+      </div>
 
       {/* Nieve en temporada navideña (solo escritorio) */}
       {isChristmas && (
