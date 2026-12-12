@@ -24,14 +24,11 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useChristmasSeason } from '@/lib/holiday';
-import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
 import PortalPwaInstall from '@/components/portal/PortalPwaInstall';
 
 export default function PortalLoginPage() {
   const router = useRouter();
   const { language, setLanguage } = useLanguage();
-  const isChristmas = useChristmasSeason();
   const isEn = language === 'en';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -302,9 +299,6 @@ export default function PortalLoginPage() {
         <div className="flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
             <div className="relative w-10 h-10 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0">
-              {isChristmas && (
-                <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg]" />
-              )}
               <Image src="/logo.png" alt="JRS Cargo" width={28} height={28} className="object-contain" priority />
             </div>
             <div className="min-w-0">
@@ -400,9 +394,6 @@ export default function PortalLoginPage() {
             <div className="relative z-10 flex items-center justify-between gap-3">
               <Link href="/" className="flex items-center gap-3 group">
                 <div className="relative w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0 group-hover:scale-105 transition-transform">
-                  {isChristmas && (
-                    <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg]" />
-                  )}
                   <Image src="/logo.png" alt="JRS Cargo" width={36} height={36} className="object-contain" priority />
                 </div>
                 <div>
@@ -584,9 +575,6 @@ export default function PortalLoginPage() {
             <div className="hidden sm:flex lg:hidden bg-gradient-to-br from-[#071824] via-[#0B2737] to-[#12435E] px-6 py-4 text-white items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm shrink-0">
-                  {isChristmas && (
-                    <SantaHatSvg className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-6 -rotate-[18deg]" />
-                  )}
                   <Image src="/logo.png" alt="JRS Cargo" width={30} height={30} className="object-contain" priority />
                 </div>
                 <div className="min-w-0">
