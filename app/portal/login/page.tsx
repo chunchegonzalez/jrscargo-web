@@ -36,7 +36,17 @@ export default function PortalLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [splashPhase, setSplashPhase] = useState<'visible' | 'fading' | 'done'>('visible');
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const fadeTimer = setTimeout(() => setSplashPhase('fading'), 900);
+    const doneTimer = setTimeout(() => setSplashPhase('done'), 1280);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(doneTimer);
+    };
+  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') return;
@@ -180,6 +190,21 @@ export default function PortalLoginPage() {
           0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
           50% { transform: translate3d(-26px, -20px, 0) scale(1.08); }
         }
+        @keyframes jrsSplashPop {
+          0% { opacity: 0; transform: scale(0.84) translate3d(0, 10px, 0); }
+          100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+        }
+        @keyframes jrsSplashBar {
+          0% { transform: scaleX(0); }
+          100% { transform: scaleX(1); }
+        }
+        .jrs-splash-pop {
+          animation: jrsSplashPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .jrs-splash-bar {
+          transform-origin: left center;
+          animation: jrsSplashBar 0.88s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
         @keyframes jrsRadarWave {
           0% { transform: scale(0.85); opacity: 0.75; }
           100% { transform: scale(2.1); opacity: 0; }
@@ -253,49 +278,65 @@ export default function PortalLoginPage() {
           .jrs-radar-wave,
           .jrs-radar-wave-delay,
           .jrs-cr-float,
-          .jrs-cr-shimmer {
+          .jrs-cr-shimmer,
+          .jrs-splash-pop,
+          .jrs-splash-bar {
             animation: none;
           }
         }
       `}</style>
 
-      {/* Fondo Ambiental Obsidiana estilo Apple mejorado (solo tablet / escritorio, 60fps GPU) */}
+      {/* Splash / Intro rápido con el logo oficial de JRS Cargo antes de revelar el inicio de sesión */}
+      {splashPhase !== 'done' && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-0 z-50 bg-[#030A11] flex flex-col items-center justify-center transition-all duration-300 ease-out ${
+            splashPhase === 'fading' ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
+          }`}
+        >
+          <div className="relative flex flex-col items-center jrs-splash-pop">
+            <div className="relative flex items-center justify-center">
+              <span className="absolute w-24 h-24 rounded-3xl border border-[#FACC15]/40 jrs-radar-wave" />
+              <span className="absolute w-24 h-24 rounded-3xl border border-white/25 jrs-radar-wave-delay" />
+              <div className="relative w-20 h-20 rounded-3xl bg-white p-3 flex items-center justify-center shadow-[0_24px_60px_rgba(0,0,0,0.65)] ring-1 ring-white/85 overflow-hidden">
+                <Image
+                  src="/logo.png"
+                  alt="JRS Cargo"
+                  width={60}
+                  height={60}
+                  className="object-contain relative z-10"
+                  priority
+                />
+                <span className="jrs-cr-shimmer pointer-events-none absolute inset-y-0 w-7 bg-gradient-to-r from-transparent via-amber-200/80 to-transparent z-20" />
+              </div>
+            </div>
+
+            <p className="mt-5 font-extrabold text-lg tracking-tight text-white">JRS CARGO</p>
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.26em] text-[#FACC15] mt-1">
+              {isEn ? 'Client Portal' : 'Portal de Clientes'}
+            </p>
+
+            <div className="mt-5 w-32 h-[2px] rounded-full bg-white/10 overflow-hidden">
+              <div className="w-full h-full bg-gradient-to-r from-[#38BDF8] via-[#FACC15] to-[#FF4F64] jrs-splash-bar" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fondo Ambiental Obsidiana limpio estilo Apple (solo tablet / escritorio, sin bolas de colores) */}
       <div aria-hidden="true" className="hidden sm:block pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Spotlight interactivo dual que sigue el cursor */}
+        {/* Spotlight interactivo sutil que sigue el cursor */}
         <div
           className="fixed inset-0 z-0 transition-opacity duration-500"
           style={{
             background:
-              'radial-gradient(660px circle at var(--mx) var(--my), rgba(28, 98, 137, 0.26), rgba(245, 158, 11, 0.05) 38%, transparent 66%)',
-          }}
-        />
-
-        {/* Orbes corporativos suaves en radial-gradient puro (sin blur pesado = 0 lag) */}
-        <div
-          className="jrs-orb-a absolute -top-52 -left-40 w-[46rem] h-[46rem] rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(18, 67, 94, 0.52) 0%, rgba(18, 67, 94, 0.14) 42%, rgba(18, 67, 94, 0) 70%)',
-          }}
-        />
-        <div
-          className="jrs-orb-b absolute -bottom-56 -right-44 w-[44rem] h-[44rem] rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(245, 158, 11, 0.06) 42%, rgba(245, 158, 11, 0) 70%)',
-          }}
-        />
-        <div
-          className="jrs-orb-a absolute top-[22%] right-[8%] w-[28rem] h-[28rem] rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(255, 79, 100, 0.13) 0%, rgba(255, 79, 100, 0.03) 45%, rgba(255, 79, 100, 0) 70%)',
+              'radial-gradient(620px circle at var(--mx) var(--my), rgba(28, 98, 137, 0.20), transparent 65%)',
           }}
         />
 
         {/* Malla punteada geométrica de precisión con viñeta radial */}
         <div
-          className="absolute inset-0 opacity-[0.075]"
+          className="absolute inset-0 opacity-[0.07]"
           style={{
             backgroundImage: 'radial-gradient(rgba(255,255,255,0.6) 1px, transparent 1px)',
             backgroundSize: '28px 28px',
@@ -308,7 +349,7 @@ export default function PortalLoginPage() {
         <svg
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 w-full h-full opacity-[0.16]"
+          className="absolute inset-0 w-full h-full opacity-[0.14]"
         >
           <path
             d="M -60 220 Q 340 80 720 460 T 1500 280"
@@ -326,22 +367,6 @@ export default function PortalLoginPage() {
           />
         </svg>
       </div>
-
-      {/* Destellos sutiles en móvil */}
-      <div
-        aria-hidden="true"
-        className="sm:hidden pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full"
-        style={{
-          background: 'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="sm:hidden pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full"
-        style={{
-          background: 'radial-gradient(circle, rgba(245,158,11,0.18) 0%, rgba(245,158,11,0) 70%)',
-        }}
-      />
 
       {/* Cabecera tipo App en Móvil (fuera de la tarjeta blanca para sensación nativa + safe-area) */}
       <div
@@ -425,41 +450,10 @@ export default function PortalLoginPage() {
         </div>
 
         <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[1.12fr_1fr]">
-          {/* COLUMNA IZQUIERDA (Solo Escritorio): Panel Hero Logístico Dinámico */}
+          {/* COLUMNA IZQUIERDA (Solo Escritorio): Panel Hero Logístico Limpio */}
           <section className="hidden lg:flex flex-col justify-between p-9 bg-gradient-to-br from-[#071824] via-[#0B2737] to-[#113C54] text-white relative overflow-hidden">
-            {/* Brillos sutiles internos */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full"
-              style={{
-                background: 'radial-gradient(circle, rgba(250,204,21,0.16) 0%, rgba(250,204,21,0) 70%)',
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-24 -left-16 w-80 h-80 rounded-full"
-              style={{
-                background: 'radial-gradient(circle, rgba(56,189,248,0.18) 0%, rgba(56,189,248,0) 70%)',
-              }}
-            />
-
-            {/* Marca */}
-            <div className="relative z-10 flex items-center justify-between gap-3">
-              <Link href="/" className="flex items-center gap-3 group">
-                <div className="relative w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0 group-hover:scale-105 transition-transform">
-                  <Image src="/logo.png" alt="JRS Cargo" width={36} height={36} className="object-contain" priority />
-                </div>
-                <div>
-                  <p className="font-extrabold text-base tracking-tight leading-none">JRS CARGO</p>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#FACC15] mt-1">
-                    {isEn ? 'Client Portal · Costa Rica' : 'Portal de Clientes · Costa Rica'}
-                  </p>
-                </div>
-              </Link>
-            </div>
-
             {/* Titular + Mapa animado de rutas internacionales hacia Costa Rica */}
-            <div className="relative z-10 space-y-5 my-6">
+            <div className="relative z-10 space-y-6 my-auto py-2">
               <div className="space-y-2.5">
                 <h1 className="text-3xl font-extrabold tracking-tight leading-[1.15] text-white">
                   {isEn ? (
