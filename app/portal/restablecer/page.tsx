@@ -69,7 +69,13 @@ export default function PortalRestablecerPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#040D14] flex flex-col items-center justify-center p-4 sm:p-6">
+    <div
+      className="min-h-[100dvh] bg-[#040D14] flex flex-col items-center justify-center px-4 sm:px-6"
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top) + 1rem)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)',
+      }}
+    >
       <div className="w-full max-w-[440px] rounded-[2rem] bg-white shadow-2xl border border-white/15 overflow-hidden">
         <div className="flex h-1 w-full">
           <div className="w-[55%] bg-[#0B2737]" />

@@ -415,7 +415,7 @@ export default function BodegaScanner() {
           )}
           <Link
             href="/admin/bodega/masivo"
-            className="h-9 px-3.5 rounded-lg bg-brand-blue hover:bg-[#0e354b] text-white font-semibold text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 shadow-2xs"
+            className="h-9 px-3.5 rounded-lg bg-brand-blue hover:bg-[#0e354b] text-white font-semibold text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 shadow-sm"
           >
             <Layers size={14} />
             <span>Acción Masiva</span>
@@ -549,7 +549,7 @@ export default function BodegaScanner() {
                         }
                         className={`h-10 px-3 rounded-lg border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
                           packageData.transportType === 'Marítimo'
-                            ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-2xs'
+                            ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
@@ -567,7 +567,7 @@ export default function BodegaScanner() {
                         }
                         className={`h-10 px-3 rounded-lg border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
                           packageData.transportType !== 'Marítimo'
-                            ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
@@ -701,7 +701,7 @@ export default function BodegaScanner() {
               <div className="md:col-span-5 flex flex-col">
                 {!localStatus && (
                   <div className="bg-slate-50/80 rounded-xl p-5 border border-slate-200/80 flex-1 flex flex-col justify-center text-center">
-                    <div className="w-11 h-11 bg-white rounded-lg border border-slate-200/80 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+                    <div className="w-11 h-11 bg-white rounded-lg border border-slate-200/80 flex items-center justify-center mx-auto mb-3 shadow-sm">
                       <CheckCircle2 size={22} className="text-brand-blue" />
                     </div>
                     <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1">Ingresar a Bodega CR</h4>
@@ -710,7 +710,7 @@ export default function BodegaScanner() {
                     </p>
                     <button
                       onClick={handleRegisterLocal}
-                      className="h-10 px-4 w-full bg-brand-blue hover:bg-[#0e354b] text-white rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+                      className="h-10 px-4 w-full bg-brand-blue hover:bg-[#0e354b] text-white rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                     >
                       Confirmar Recepción <ArrowRight size={16} />
                     </button>
@@ -719,7 +719,7 @@ export default function BodegaScanner() {
 
                 {localStatus && !localStatus.toLowerCase().includes('entregad') && (
                   <div className="bg-emerald-50/60 rounded-xl p-5 border border-emerald-200/80 flex-1 flex flex-col justify-center text-center">
-                    <div className="w-11 h-11 bg-white rounded-lg border border-emerald-200/80 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+                    <div className="w-11 h-11 bg-white rounded-lg border border-emerald-200/80 flex items-center justify-center mx-auto mb-3 shadow-sm">
                       <CheckCircle2 size={22} className="text-emerald-600" />
                     </div>
                     <h4 className="text-sm sm:text-base font-bold text-emerald-950 mb-1">Paquete en Bodega</h4>
@@ -728,7 +728,7 @@ export default function BodegaScanner() {
                     </p>
                     <button
                       onClick={handleDeliver}
-                      className="h-10 px-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+                      className="h-10 px-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                     >
                       Entregar al Cliente <ArrowRight size={16} />
                     </button>
@@ -737,7 +737,7 @@ export default function BodegaScanner() {
 
                 {localStatus?.includes('Entregado') && (
                   <div className="bg-slate-50/80 rounded-xl p-5 border border-slate-200/80 flex-1 flex flex-col justify-center text-center">
-                    <div className="w-11 h-11 bg-white rounded-lg border border-slate-200/80 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+                    <div className="w-11 h-11 bg-white rounded-lg border border-slate-200/80 flex items-center justify-center mx-auto mb-3 shadow-sm">
                       <CheckCircle2 size={22} className="text-slate-400" />
                     </div>
                     <h4 className="text-sm sm:text-base font-bold text-slate-700 mb-1">Paquete Entregado</h4>

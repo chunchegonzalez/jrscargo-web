@@ -654,7 +654,7 @@ function TrackingPageContent() {
             type="button"
             onClick={handleSearch}
             disabled={loading || !trackingInput.trim()}
-            className="h-11 px-6 bg-[#0B2737] hover:bg-brand-blue text-white rounded-lg font-semibold text-xs sm:text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs"
+            className="h-11 px-6 bg-[#0B2737] hover:bg-brand-blue text-white rounded-lg font-semibold text-xs sm:text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-sm"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             <span>Rastrear</span>
@@ -710,7 +710,7 @@ function TrackingPageContent() {
         <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="px-6 pt-12 pb-10 text-center max-w-md mx-auto">
             <div className="relative inline-flex items-center justify-center mb-4">
-              <div className="w-16 h-16 rounded-2xl bg-slate-100/90 border border-slate-200/80 text-[#12435e] flex items-center justify-center shadow-2xs">
+              <div className="w-16 h-16 rounded-2xl bg-slate-100/90 border border-slate-200/80 text-[#12435e] flex items-center justify-center shadow-sm">
                 <Package className="w-8 h-8 stroke-[1.75]" />
               </div>
               {/* Detalle visual de actividad en esquina superior derecha */}
@@ -752,7 +752,7 @@ function TrackingPageContent() {
           {/* Franja informativa inferior para equilibrar el espacio sin inventar datos */}
           <div className="bg-slate-50/70 border-t border-slate-200/70 px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-brand-blue flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-brand-blue flex items-center justify-center shrink-0 shadow-sm">
                 <Plane className="w-4 h-4" />
               </div>
               <div>
@@ -764,7 +764,7 @@ function TrackingPageContent() {
             </div>
 
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-emerald-600 flex items-center justify-center shrink-0 shadow-sm">
                 <Warehouse className="w-4 h-4" />
               </div>
               <div>
@@ -776,7 +776,7 @@ function TrackingPageContent() {
             </div>
 
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-amber-600 flex items-center justify-center shrink-0 shadow-sm">
                 <FileText className="w-4 h-4" />
               </div>
               <div>
@@ -1193,12 +1193,12 @@ function TrackingPageContent() {
 
               <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
                 {deliveryProgress.isDelivered && deliveryAgentInfo.deliveredBy && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-sm">
                     <UserCheck className="w-3.5 h-3.5 shrink-0" />
                     <span>Agente: {deliveryAgentInfo.deliveredBy}</span>
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-emerald-800 border border-emerald-200/90 shadow-2xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-emerald-800 border border-emerald-200/90 shadow-sm">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   {(localItem.status || '').toLowerCase().includes('entregad')
                     ? 'Entregado desde Bodega CR'
@@ -1263,7 +1263,7 @@ function TrackingPageContent() {
                   <div className="absolute left-[11px] top-2 bottom-2 w-px bg-slate-200" />
                   {timeline.map((event: TrackingEvent, idx: number) => (
                     <div key={idx} className="relative">
-                      <div className="absolute -left-6 bg-white p-1 rounded-full border border-slate-200 shadow-2xs">
+                      <div className="absolute -left-6 bg-white p-1 rounded-full border border-slate-200 shadow-sm">
                         {getTimelineIcon(event.status)}
                       </div>
                       <div className="bg-slate-50/70 hover:bg-slate-50 transition-colors border border-slate-200/80 rounded-lg py-2.5 px-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

@@ -669,7 +669,7 @@ export default function FacturacionDashboard() {
   }, [filterStartDate, filterEndDate]);
 
   return (
-    <div className="max-w-7xl w-full mx-auto flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
+    <div className="w-full flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
@@ -695,7 +695,7 @@ export default function FacturacionDashboard() {
           <button
             type="button"
             onClick={openExportModal}
-            className="h-9 px-3.5 rounded-lg border border-emerald-600/30 bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-emerald-600/30 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer"
             title="Extraer estado de ingresos por rango de fechas (Excel / PDF)"
           >
             <Download size={14} />
@@ -705,7 +705,7 @@ export default function FacturacionDashboard() {
             type="button"
             onClick={() => loadInvoices()}
             disabled={loading}
-            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs inline-flex items-center gap-1.5 font-medium text-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-sm inline-flex items-center gap-1.5 font-medium text-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             title="Actualizar facturas"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
@@ -713,7 +713,7 @@ export default function FacturacionDashboard() {
           </button>
           <Link
             href="/admin/facturacion/nueva"
-            className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center justify-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
+            className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center justify-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
           >
             <Plus size={15} /> Crear Factura
           </Link>
@@ -727,7 +727,7 @@ export default function FacturacionDashboard() {
           onClick={() => setFilterStatus('Todas')}
           className={`text-left bg-white rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer flex items-center gap-3 group ${
             filterStatus === 'Todas'
-              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-xs'
+              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -751,7 +751,7 @@ export default function FacturacionDashboard() {
           onClick={() => setFilterStatus(filterStatus === 'Pendiente' ? 'Todas' : 'Pendiente')}
           className={`text-left bg-white rounded-xl p-4 sm:p-5 border transition-all cursor-pointer flex items-center gap-4 group ${
             filterStatus === 'Pendiente'
-              ? 'border-amber-500/50 ring-2 ring-amber-500/15 shadow-xs'
+              ? 'border-amber-500/50 ring-2 ring-amber-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -774,7 +774,7 @@ export default function FacturacionDashboard() {
           onClick={() => setFilterStatus(filterStatus === 'Pagada' ? 'Todas' : 'Pagada')}
           className={`text-left bg-white rounded-xl p-4 sm:p-5 border transition-all cursor-pointer flex items-center gap-4 group ${
             filterStatus === 'Pagada'
-              ? 'border-emerald-600/50 ring-2 ring-emerald-500/15 shadow-xs'
+              ? 'border-emerald-600/50 ring-2 ring-emerald-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -826,7 +826,7 @@ export default function FacturacionDashboard() {
               onClick={() => setFilterStatus('Todas')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 filterStatus === 'Todas'
-                  ? 'bg-[#0B2737] text-white shadow-xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
@@ -843,7 +843,7 @@ export default function FacturacionDashboard() {
               onClick={() => setFilterStatus('Pendiente')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 filterStatus === 'Pendiente'
-                  ? 'bg-[#0B2737] text-white shadow-xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
@@ -861,7 +861,7 @@ export default function FacturacionDashboard() {
               onClick={() => setFilterStatus('Pagada')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 filterStatus === 'Pagada'
-                  ? 'bg-[#0B2737] text-white shadow-xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
@@ -879,7 +879,7 @@ export default function FacturacionDashboard() {
               onClick={() => setFilterStatus('Vencida')}
               className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 filterStatus === 'Vencida'
-                  ? 'bg-[#0B2737] text-white shadow-xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
@@ -1062,7 +1062,7 @@ export default function FacturacionDashboard() {
                 <button
                   type="button"
                   onClick={() => handleExportIncomeExcel(filteredInvoices, filterStartDate, filterEndDate)}
-                  className="h-9 px-3 mt-5 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 hover:text-slate-900 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer shrink-0"
+                  className="h-9 px-3 mt-5 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 hover:text-slate-900 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0"
                   title="Descargar vista filtrada en Microsoft Excel (.xlsx)"
                 >
                   <FileSpreadsheet size={14} className="text-emerald-600" />
@@ -1385,7 +1385,7 @@ export default function FacturacionDashboard() {
                       {displayStatus !== 'Pagada' && displayStatus !== 'Anulada' && (inv.clients?.id || inv.client_id) && (
                         <Link
                           href={'/admin/cuentas-por-cobrar/recibir/' + (inv.clients?.id || inv.client_id) + '?invoice_id=' + inv.id}
-                          className="h-8 px-3 inline-flex items-center text-xs font-semibold text-white bg-[#0B2737] hover:bg-brand-blue rounded-lg shadow-2xs transition-colors"
+                          className="h-8 px-3 inline-flex items-center text-xs font-semibold text-white bg-[#0B2737] hover:bg-brand-blue rounded-lg shadow-sm transition-colors"
                         >
                           Cobrar
                         </Link>
@@ -1401,7 +1401,7 @@ export default function FacturacionDashboard() {
         {/* Vista Escritorio: Tabla completa con ordenamiento y scroll interno */}
         <div className="hidden md:block flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/90">
               <tr className="text-xs text-slate-600 font-bold select-none">
                 <th
                   className="py-3.5 px-4 pl-6 cursor-pointer hover:bg-slate-100/80 transition-colors whitespace-nowrap"
@@ -1603,14 +1603,14 @@ export default function FacturacionDashboard() {
                         <div className="inline-flex items-center justify-end gap-2">
                           <Link
                             href={'/admin/facturacion/' + inv.id}
-                            className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center transition-colors shadow-2xs"
+                            className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center transition-colors shadow-sm"
                           >
                             Ver detalle
                           </Link>
                           {displayStatus !== 'Pagada' && displayStatus !== 'Anulada' && (inv.clients?.id || inv.client_id) && (
                             <Link
                               href={'/admin/cuentas-por-cobrar/recibir/' + (inv.clients?.id || inv.client_id) + '?invoice_id=' + inv.id}
-                              className="h-8 px-3.5 rounded-lg text-xs font-semibold text-white bg-[#0B2737] hover:bg-brand-blue inline-flex items-center transition-colors shadow-2xs"
+                              className="h-8 px-3.5 rounded-lg text-xs font-semibold text-white bg-[#0B2737] hover:bg-brand-blue inline-flex items-center transition-colors shadow-sm"
                             >
                               Cobrar
                             </Link>
@@ -1655,7 +1655,7 @@ export default function FacturacionDashboard() {
             {/* Header del Modal */}
             <div className="px-5 py-4 border-b border-slate-200/80 flex justify-between items-center bg-slate-50/80 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm">
                   <FileSpreadsheet size={18} />
                 </div>
                 <div>
@@ -1703,7 +1703,7 @@ export default function FacturacionDashboard() {
                       onClick={() => applyModalPreset(p.id)}
                       className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                         modalPreset === p.id
-                          ? 'bg-[#0B2737] text-white shadow-xs'
+                          ? 'bg-[#0B2737] text-white shadow-sm'
                           : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                       }`}
                     >
@@ -1878,7 +1878,7 @@ export default function FacturacionDashboard() {
                   type="button"
                   disabled={modalFilteredInvoices.length === 0}
                   onClick={() => handlePrintIncomeReport(modalFilteredInvoices, modalStartDate, modalEndDate)}
-                  className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                  className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                   title="Imprimir o guardar reporte en PDF"
                 >
                   <Printer size={14} className="text-slate-600" />
@@ -1888,7 +1888,7 @@ export default function FacturacionDashboard() {
                   type="button"
                   disabled={modalFilteredInvoices.length === 0}
                   onClick={() => handleExportIncomeExcel(modalFilteredInvoices, modalStartDate, modalEndDate)}
-                  className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                  className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                   title="Descargar reporte completo en archivo nativo de Microsoft Excel (.xlsx)"
                 >
                   <FileSpreadsheet size={15} />

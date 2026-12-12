@@ -369,7 +369,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
         <div className="flex items-start sm:items-center gap-2.5 sm:gap-3">
           <Link
             href="/admin/cuentas-por-cobrar"
-            className="h-9 w-9 inline-flex items-center justify-center bg-white border border-slate-200/90 rounded-lg hover:bg-slate-50 text-slate-600 shadow-2xs transition-colors shrink-0 mt-0.5 sm:mt-0"
+            className="h-9 w-9 inline-flex items-center justify-center bg-white border border-slate-200/90 rounded-lg hover:bg-slate-50 text-slate-600 shadow-sm transition-colors shrink-0 mt-0.5 sm:mt-0"
             title="Volver a Cuentas por Cobrar"
           >
             <ArrowLeft size={16} />
@@ -387,7 +387,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
         <div className="hidden sm:flex items-center gap-2">
           <button
             onClick={() => window.print()}
-            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all cursor-pointer"
             title="Imprimir"
           >
             <Printer size={14} className="text-slate-500" />
@@ -396,7 +396,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
           <button 
             onClick={handleSave} 
             disabled={isSaving || (amountToApply + creditToGenerate) <= 0}
-            className="h-9 px-3.5 bg-brand-blue hover:bg-[#0e354b] text-white rounded-lg text-xs font-semibold transition-all shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3.5 bg-brand-blue hover:bg-[#0e354b] text-white rounded-lg text-xs font-semibold transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 cursor-pointer"
           >
             {isSaving
               ? 'Guardando...'
@@ -530,7 +530,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
         {availableCredit > 0 && (
           <div className="bg-emerald-50/90 border border-emerald-200/80 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 print:hidden">
             <div className="flex items-start sm:items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                 <Wallet size={18} />
               </div>
               <div>
@@ -554,7 +554,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
                 type="button"
                 onClick={handleApplyExistingCredit}
                 disabled={isApplyingCredit}
-                className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors shrink-0 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors shrink-0 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Sparkles size={14} />
                 {isApplyingCredit ? 'Aplicando...' : 'Aplicar Saldo a Favor'}
@@ -606,7 +606,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
                         onClick={() => toggleInvoice(invId, pendingBalance)}
                         className={`w-6 h-6 mt-0.5 rounded-md flex items-center justify-center shrink-0 transition-all ${
                           isChecked
-                            ? 'bg-emerald-600 text-white shadow-2xs ring-2 ring-emerald-400/30'
+                            ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-400/30'
                             : 'bg-white border-2 border-slate-300 hover:border-brand-blue'
                         }`}
                       >
@@ -702,7 +702,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
                         <td className="py-2.5 px-3.5 text-center cursor-pointer print:hidden" onClick={() => toggleInvoice(invId, pendingBalance)}>
                           <div className={`w-4 h-4 mx-auto rounded flex items-center justify-center transition-all duration-150 ${
                             isChecked 
-                              ? 'bg-emerald-600 text-white shadow-2xs ring-2 ring-emerald-400/20' 
+                              ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-400/20' 
                               : 'bg-white border border-slate-300 hover:border-brand-blue'
                           }`}>
                             {isChecked && <Check size={11} strokeWidth={3.5} />}
@@ -779,7 +779,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
                       </p>
                     </div>
                     <div className="shrink-0 flex items-center sm:flex-col sm:items-end gap-2 sm:gap-0 justify-between">
-                      <div className="inline-flex items-center gap-1.5 bg-white border border-emerald-300 focus-within:border-emerald-600 px-3 h-9 rounded-lg shadow-2xs">
+                      <div className="inline-flex items-center gap-1.5 bg-white border border-emerald-300 focus-within:border-emerald-600 px-3 h-9 rounded-lg shadow-sm">
                         <span className="text-xs font-bold text-emerald-700">+$</span>
                         <input
                           type="number"
@@ -976,7 +976,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
                   setAlertModal(null);
                   if (alertModal.onConfirm) alertModal.onConfirm();
                 }}
-                className={`h-9 px-4 rounded-lg text-xs font-semibold text-white shadow-2xs transition-colors cursor-pointer ${
+                className={`h-9 px-4 rounded-lg text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer ${
                   alertModal.type === 'success' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-brand-blue hover:bg-[#0e354b]'
                 }`}
               >
@@ -1008,7 +1008,7 @@ export default function RecibirPagoPage({ params }: { params: { id: string } }) 
               </button>
               <button
                 onClick={confirmModal.onConfirm}
-                className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm cursor-pointer"
               >
                 Sí, estoy seguro
               </button>

@@ -738,7 +738,7 @@ export default function AmazonDeals() {
                       <span
                         className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${
                           stage.isActive
-                            ? 'bg-[#FF5500] text-white shadow-xs'
+                            ? 'bg-[#FF5500] text-white shadow-sm'
                             : isSelected
                             ? 'bg-[#F5B027]/20 text-[#F5B027]'
                             : 'bg-white/10 text-slate-300'

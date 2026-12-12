@@ -151,7 +151,13 @@ export default function PortalRegistroPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#040D14] py-8 px-4 sm:px-6 flex items-center justify-center relative overflow-hidden">
+    <div
+      className="min-h-[100dvh] bg-[#040D14] px-4 sm:px-6 flex items-center justify-center relative overflow-hidden"
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top) + 1.5rem)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)',
+      }}
+    >
       <div className="pointer-events-none absolute -top-40 -left-32 w-[30rem] h-[30rem] rounded-full bg-[#12435E]/35 blur-[130px]" />
       <div className="pointer-events-none absolute -bottom-44 -right-32 w-[30rem] h-[30rem] rounded-full bg-[#F59E0B]/15 blur-[140px]" />
 

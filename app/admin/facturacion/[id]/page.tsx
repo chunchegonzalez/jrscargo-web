@@ -157,21 +157,21 @@ export default function InvoiceViewPage() {
           </button>
           <Link
             href={`/admin/facturacion/${id}/editar`}
-            className="h-9 px-3.5 bg-white border border-slate-200/90 text-slate-700 rounded-lg hover:bg-slate-50 inline-flex items-center text-xs font-semibold shadow-2xs transition-all"
+            className="h-9 px-3.5 bg-white border border-slate-200/90 text-slate-700 rounded-lg hover:bg-slate-50 inline-flex items-center text-xs font-semibold shadow-sm transition-all"
           >
             Editar
           </Link>
           {displayStatus !== 'Pagada' && displayStatus !== 'Anulada' && (invoice.clients?.id || invoice.client_id) && (
             <Link
               href={`/admin/cuentas-por-cobrar/recibir/${invoice.clients?.id || invoice.client_id}`}
-              className="h-9 px-3.5 bg-[#0B1D2B] hover:bg-[#123147] text-brand-yellow rounded-lg inline-flex items-center text-xs font-semibold shadow-2xs transition-all"
+              className="h-9 px-3.5 bg-[#0B1D2B] hover:bg-[#123147] text-brand-yellow rounded-lg inline-flex items-center text-xs font-semibold shadow-sm transition-all"
             >
               Cobrar
             </Link>
           )}
           <button
             onClick={() => window.print()}
-            className="h-9 px-3.5 bg-brand-blue text-white rounded-lg hover:bg-[#0e354b] inline-flex items-center gap-1.5 text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+            className="h-9 px-3.5 bg-brand-blue text-white rounded-lg hover:bg-[#0e354b] inline-flex items-center gap-1.5 text-xs font-semibold shadow-sm transition-all cursor-pointer"
           >
             <Printer size={14} /> Imprimir
           </button>

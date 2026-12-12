@@ -1096,7 +1096,7 @@ export default function ActividadCorreosPage() {
 
       {/* Bitácora Persistente de Recordatorios de Pago */}
       {showReminderHistory && (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200/80 bg-[#0B2737] text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
               <History size={15} className="text-amber-400" />
@@ -1250,7 +1250,7 @@ export default function ActividadCorreosPage() {
                 placeholder="Buscar factura, cliente o correo..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full h-9 pl-9 pr-8 bg-white border border-slate-200/90 rounded-lg shadow-2xs text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10"
+                className="w-full h-9 pl-9 pr-8 bg-white border border-slate-200/90 rounded-lg shadow-sm text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10"
               />
               {searchTerm && (
                 <button
@@ -1262,7 +1262,7 @@ export default function ActividadCorreosPage() {
                 </button>
               )}
             </div>
-            <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs inline-flex items-center tabular-nums shrink-0">
+            <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-sm inline-flex items-center tabular-nums shrink-0">
               {visibleInvoices.length} {visibleInvoices.length === 1 ? 'registro' : 'registros'}
             </span>
           </div>

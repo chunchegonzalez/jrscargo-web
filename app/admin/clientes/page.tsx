@@ -300,7 +300,7 @@ export default function ClientesPage() {
             setEditingClient({ name: '', email: '', phone: '', cedula: '', discount_percent: 0 });
             setIsModalOpen(true);
           }}
-          className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer w-fit"
+          className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer w-fit"
         >
           <Plus size={15} />
           <span>Nuevo Cliente</span>
@@ -314,7 +314,7 @@ export default function ClientesPage() {
           onClick={() => setStatusFilter('todos')}
           className={`text-left bg-white rounded-xl p-4 border transition-all cursor-pointer flex items-center justify-between group ${
             statusFilter === 'todos'
-              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-xs'
+              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -333,7 +333,7 @@ export default function ClientesPage() {
           onClick={() => setStatusFilter(statusFilter === 'con_saldo' ? 'todos' : 'con_saldo')}
           className={`text-left bg-white rounded-xl p-4 border transition-all cursor-pointer flex items-center justify-between group ${
             statusFilter === 'con_saldo'
-              ? 'border-amber-500/50 ring-2 ring-amber-500/15 shadow-xs'
+              ? 'border-amber-500/50 ring-2 ring-amber-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -352,7 +352,7 @@ export default function ClientesPage() {
           onClick={() => setStatusFilter(statusFilter === 'con_descuento' ? 'todos' : 'con_descuento')}
           className={`text-left bg-white rounded-xl p-4 border transition-all cursor-pointer flex items-center justify-between group ${
             statusFilter === 'con_descuento'
-              ? 'border-emerald-500/50 ring-2 ring-emerald-500/15 shadow-xs'
+              ? 'border-emerald-500/50 ring-2 ring-emerald-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -371,7 +371,7 @@ export default function ClientesPage() {
           onClick={() => setStatusFilter(statusFilter === 'nuevos' ? 'todos' : 'nuevos')}
           className={`text-left bg-white rounded-xl p-4 border transition-all cursor-pointer flex items-center justify-between group ${
             statusFilter === 'nuevos'
-              ? 'border-brand-blue ring-2 ring-brand-blue/15 shadow-xs'
+              ? 'border-brand-blue ring-2 ring-brand-blue/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -398,7 +398,7 @@ export default function ClientesPage() {
                 placeholder="Buscar por nombre, correo, teléfono o cédula..." 
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full h-9 pl-9 pr-8 bg-white rounded-lg border border-slate-200/90 shadow-2xs focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 focus:outline-none text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 transition-all" 
+                className="w-full h-9 pl-9 pr-8 bg-white rounded-lg border border-slate-200/90 shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 focus:outline-none text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 transition-all" 
               />
               {searchTerm && (
                 <button
@@ -413,7 +413,7 @@ export default function ClientesPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Segmented Filter Pills */}
-              <div className="inline-flex flex-wrap items-center bg-white border border-slate-200/90 rounded-lg p-0.5 gap-0.5 shadow-2xs">
+              <div className="inline-flex flex-wrap items-center bg-white border border-slate-200/90 rounded-lg p-0.5 gap-0.5 shadow-sm">
                 {[
                   { key: 'todos' as const, label: 'Todos', count: clients.length },
                   { key: 'con_descuento' as const, label: 'Con Descuento', count: withDiscountCount },
@@ -426,7 +426,7 @@ export default function ClientesPage() {
                     onClick={() => setStatusFilter(f.key)}
                     className={'h-8 px-2.5 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ' + (
                       statusFilter === f.key
-                        ? 'bg-brand-blue text-white shadow-2xs'
+                        ? 'bg-brand-blue text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                     )}
                   >
@@ -446,7 +446,7 @@ export default function ClientesPage() {
                 <select
                   value={sortBy}
                   onChange={e => setSortBy(e.target.value as typeof sortBy)}
-                  className="h-9 px-2.5 bg-white border border-slate-200/90 rounded-lg text-slate-700 font-medium text-xs shadow-2xs hover:border-slate-300 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-colors cursor-pointer"
+                  className="h-9 px-2.5 bg-white border border-slate-200/90 rounded-lg text-slate-700 font-medium text-xs shadow-sm hover:border-slate-300 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-colors cursor-pointer"
                 >
                   <option value="nombre">Ordenar: Nombre A-Z</option>
                   <option value="descuento">Mayor Descuento</option>
@@ -465,7 +465,7 @@ export default function ClientesPage() {
                   </button>
                 )}
 
-                <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs inline-flex items-center tabular-nums">
+                <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-sm inline-flex items-center tabular-nums">
                   {filteredClients.length} resultados
                 </span>
               </div>
@@ -475,7 +475,7 @@ export default function ClientesPage() {
 
         <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/90">
               <tr className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold select-none">
                 <th className="py-2.5 px-3.5 pl-5">Cliente</th>
                 <th className="py-2.5 px-3.5">Contacto</th>

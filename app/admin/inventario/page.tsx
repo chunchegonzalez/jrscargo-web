@@ -777,7 +777,7 @@ export default function BodegaInventario() {
           <button
             onClick={handleExportExcel}
             disabled={filteredInventory.length === 0}
-            className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs inline-flex items-center gap-1.5 font-medium text-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+            className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-sm inline-flex items-center gap-1.5 font-medium text-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             title="Exportar inventario actual a Microsoft Excel (.xlsx)"
           >
             <Download size={13} className="text-emerald-600" />
@@ -787,7 +787,7 @@ export default function BodegaInventario() {
           <button
             onClick={() => loadInventory()}
             disabled={isRefreshing}
-            className="h-8 px-3 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            className="h-8 px-3 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
             title="Actualizar inventario sin recargar la página"
           >
             <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
@@ -804,7 +804,7 @@ export default function BodegaInventario() {
           onClick={() => setFilterStatus('Todos')}
           className={`text-left bg-white rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer flex items-center justify-between group ${
             filterStatus === 'Todos'
-              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-xs'
+              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -830,7 +830,7 @@ export default function BodegaInventario() {
           onClick={() => setFilterStatus(filterStatus === 'En Bodega' ? 'Todos' : 'En Bodega')}
           className={`text-left bg-white rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer flex items-center justify-between group ${
             filterStatus === 'En Bodega'
-              ? 'border-brand-blue ring-2 ring-brand-blue/15 shadow-xs'
+              ? 'border-brand-blue ring-2 ring-brand-blue/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -859,7 +859,7 @@ export default function BodegaInventario() {
           onClick={() => setFilterStatus(filterStatus === 'Entregado' ? 'Todos' : 'Entregado')}
           className={`text-left bg-white rounded-xl px-3.5 py-2.5 border transition-all cursor-pointer flex items-center justify-between group ${
             filterStatus === 'Entregado'
-              ? 'border-emerald-600 ring-2 ring-emerald-500/15 shadow-xs'
+              ? 'border-emerald-600 ring-2 ring-emerald-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -896,7 +896,7 @@ export default function BodegaInventario() {
                 placeholder="Buscar por tracking, cliente, nota o número de factura..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full h-9 pl-9 pr-8 bg-white rounded-lg border border-slate-200/90 shadow-2xs focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 focus:outline-none text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 transition-all"
+                className="w-full h-9 pl-9 pr-8 bg-white rounded-lg border border-slate-200/90 shadow-sm focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 focus:outline-none text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 transition-all"
               />
               {searchQuery && (
                 <button
@@ -926,7 +926,7 @@ export default function BodegaInventario() {
                     onClick={() => setFilterTransport(opt.id)}
                     className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       filterTransport === opt.id
-                        ? 'bg-[#0B2737] text-white shadow-2xs'
+                        ? 'bg-[#0B2737] text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                     }`}
                   >
@@ -943,7 +943,7 @@ export default function BodegaInventario() {
                   setShowMoreFilters(prev => !prev);
                   setShowColumnsMenu(false);
                 }}
-                className={`h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer ${
+                className={`h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer ${
                   showMoreFilters || secondaryFilterCount > 0
                     ? 'bg-brand-blue text-white border-brand-blue'
                     : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50'
@@ -972,7 +972,7 @@ export default function BodegaInventario() {
                     setShowColumnsMenu(prev => !prev);
                     setShowMoreFilters(false);
                   }}
-                  className={`h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer ${
+                  className={`h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer ${
                     showColumnsMenu
                       ? 'bg-slate-100 border-slate-300 text-slate-900'
                       : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50'
@@ -1130,7 +1130,7 @@ export default function BodegaInventario() {
 
           {/* Panel expandible limpio: Filtros avanzados por campo */}
           {showMoreFilters && (
-            <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs space-y-2.5 animate-fade-in">
+            <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-sm space-y-2.5 animate-fade-in">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                   <Filter size={12} className="text-brand-blue" />
@@ -1217,7 +1217,7 @@ export default function BodegaInventario() {
               <span className="text-[11px] font-semibold text-slate-400 mr-1">Activos:</span>
 
               {searchQuery.trim() !== '' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Búsqueda: &ldquo;{searchQuery}&rdquo;
                   <button type="button" onClick={() => setSearchQuery('')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1226,7 +1226,7 @@ export default function BodegaInventario() {
               )}
 
               {filterCompany !== 'Todas' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Empresa: {filterCompany}
                   <button type="button" onClick={() => setFilterCompany('Todas')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1235,7 +1235,7 @@ export default function BodegaInventario() {
               )}
 
               {filterTransport !== 'Todos' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Vía: {filterTransport}
                   <button type="button" onClick={() => setFilterTransport('Todos')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1244,7 +1244,7 @@ export default function BodegaInventario() {
               )}
 
               {filterStatus !== 'Todos' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Estado: {filterStatus}
                   <button type="button" onClick={() => setFilterStatus('Todos')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1253,7 +1253,7 @@ export default function BodegaInventario() {
               )}
 
               {filterInvoice !== 'Todas' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Facturación: {filterInvoice}
                   <button type="button" onClick={() => setFilterInvoice('Todas')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1262,7 +1262,7 @@ export default function BodegaInventario() {
               )}
 
               {filterDate !== '' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Fecha: {filterDate}
                   <button type="button" onClick={() => setFilterDate('')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1271,7 +1271,7 @@ export default function BodegaInventario() {
               )}
 
               {filterWeight !== 'Todos' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Peso: {weightFilterLabel[filterWeight] || filterWeight}
                   <button type="button" onClick={() => setFilterWeight('Todos')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1280,7 +1280,7 @@ export default function BodegaInventario() {
               )}
 
               {colTracking.trim() !== '' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Tracking: {colTracking}
                   <button type="button" onClick={() => setColTracking('')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1289,7 +1289,7 @@ export default function BodegaInventario() {
               )}
 
               {colClient.trim() !== '' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Cliente: {colClient}
                   <button type="button" onClick={() => setColClient('')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1298,7 +1298,7 @@ export default function BodegaInventario() {
               )}
 
               {colInvoiceSearch.trim() !== '' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm">
                   Factura: {colInvoiceSearch}
                   <button type="button" onClick={() => setColInvoiceSearch('')} className="text-slate-400 hover:text-slate-700 cursor-pointer">
                     <X size={12} />
@@ -1406,7 +1406,7 @@ export default function BodegaInventario() {
         {/* 4. Tabla de inventario con encabezado sticky y scroll interno en una sola pantalla */}
         <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/90">
               <tr className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold select-none">
                 {isMaster && (
                   <th className="py-2.5 px-2 pl-4 text-center w-10">
@@ -2011,7 +2011,7 @@ export default function BodegaInventario() {
                   setPageSize(val);
                   setCurrentPage(1);
                 }}
-                className="h-7 px-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-700 shadow-2xs focus:outline-none focus:border-brand-blue cursor-pointer"
+                className="h-7 px-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-brand-blue cursor-pointer"
               >
                 <option value={25}>25</option>
                 <option value={50}>50</option>
@@ -2029,7 +2029,7 @@ export default function BodegaInventario() {
                 type="button"
                 onClick={() => setCurrentPage(1)}
                 disabled={currentPage === 1}
-                className="h-8 w-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                className="h-8 w-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors shadow-sm cursor-pointer"
                 title="Primera página"
               >
                 <ChevronsLeft size={14} />
@@ -2039,7 +2039,7 @@ export default function BodegaInventario() {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors shadow-2xs cursor-pointer"
+                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors shadow-sm cursor-pointer"
                 title="Página anterior"
               >
                 <ChevronLeft size={14} />
@@ -2080,8 +2080,8 @@ export default function BodegaInventario() {
                         onClick={() => setCurrentPage(p)}
                         className={`h-8 min-w-[32px] px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           isCur
-                            ? 'bg-brand-blue text-white shadow-2xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 shadow-2xs'
+                            ? 'bg-brand-blue text-white shadow-sm'
+                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 shadow-sm'
                         }`}
                       >
                         {p}
@@ -2095,7 +2095,7 @@ export default function BodegaInventario() {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors shadow-2xs cursor-pointer"
+                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors shadow-sm cursor-pointer"
                 title="Página siguiente"
               >
                 <span className="hidden sm:inline">Siguiente</span>
@@ -2106,7 +2106,7 @@ export default function BodegaInventario() {
                 type="button"
                 onClick={() => setCurrentPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="h-8 w-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                className="h-8 w-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors shadow-sm cursor-pointer"
                 title="Última página"
               >
                 <ChevronsRight size={14} />

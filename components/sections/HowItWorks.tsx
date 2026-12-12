@@ -196,7 +196,7 @@ export default function HowItWorks() {
           transition={{ duration: 0.4 }}
           className="text-center max-w-2xl mx-auto mb-8 lg:mb-10"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-2xs border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-sm border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
             <Sparkles size={15} className="text-[#f59e0b]" />
             <span>{isEn ? 'How It Works' : 'Cómo funciona'}</span>
           </div>
@@ -265,7 +265,7 @@ export default function HowItWorks() {
                 onClick={() => setActiveStep(i)}
                 className={`h-7 px-3 rounded-full text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   activeStep === i
-                    ? 'bg-brand-blue text-white shadow-2xs'
+                    ? 'bg-brand-blue text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -301,7 +301,7 @@ export default function HowItWorks() {
                     {/* Cabecera de tarjeta: Icono compacto con su color original + etiqueta sutil */}
                     <div className="flex items-center justify-between gap-2 mb-3.5">
                       <div
-                        className={`w-10 h-10 rounded-xl ${step.badgeColor} flex items-center justify-center shadow-xs transition-transform duration-300 group-hover:scale-105`}
+                        className={`w-10 h-10 rounded-xl ${step.badgeColor} flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105`}
                       >
                         <Icon size={19} />
                       </div>
@@ -343,7 +343,7 @@ export default function HowItWorks() {
                             {POPULAR_BRANDS.map((brand) => (
                               <span
                                 key={brand.name}
-                                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 bg-white border border-slate-200/90 text-slate-800 rounded-md shadow-2xs hover:border-slate-300 transition-colors"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 bg-white border border-slate-200/90 text-slate-800 rounded-md shadow-sm hover:border-slate-300 transition-colors"
                               >
                                 {brand.renderLogo()}
                                 <span>{brand.name}</span>

@@ -401,7 +401,7 @@ export default function GastosPage() {
   const totalAmountCRC = filteredExpenses.filter(e => e.currency === 'CRC').reduce((acc, exp) => acc + Number(exp.amount), 0);
 
   return (
-    <div className="max-w-7xl w-full mx-auto flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
+    <div className="w-full flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
         <div>
           <div className="flex items-center gap-2">
@@ -414,7 +414,7 @@ export default function GastosPage() {
         </div>
         <Link 
           href="/admin/gastos/nuevo"
-          className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
+          className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
         >
           <Plus size={15} /> Nuevo Gasto
         </Link>
@@ -511,7 +511,7 @@ export default function GastosPage() {
                     onClick={() => setFilterCurrency(tab.id)}
                     className={`h-8 px-3 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                       filterCurrency === tab.id
-                        ? 'bg-[#0B2737] text-white shadow-2xs'
+                        ? 'bg-[#0B2737] text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                     }`}
                   >
@@ -591,7 +591,7 @@ export default function GastosPage() {
                     onClick={p.onClick}
                     className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                       p.active
-                        ? 'bg-white text-[#0B2737] shadow-2xs'
+                        ? 'bg-white text-[#0B2737] shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -719,7 +719,7 @@ export default function GastosPage() {
         ) : (
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
+              <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/90">
                 <tr className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold select-none">
                   <th className="py-2.5 px-3.5 pl-5">Fecha</th>
                   <th className="py-2.5 px-3.5">N° Documento</th>
@@ -955,7 +955,7 @@ export default function GastosPage() {
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="h-9 px-4 bg-brand-blue hover:bg-[#0e354b] text-white font-semibold rounded-lg text-xs shadow-2xs inline-flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
+                  className="h-9 px-4 bg-brand-blue hover:bg-[#0e354b] text-white font-semibold rounded-lg text-xs shadow-sm inline-flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isUpdating ? (
                     <>
@@ -1107,7 +1107,7 @@ export default function GastosPage() {
                   </pre>
                 ) : (
                   <div className="text-center py-8 px-4 max-w-sm">
-                    <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center mx-auto mb-3 text-brand-blue">
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center mx-auto mb-3 text-brand-blue">
                       <FileText size={26} />
                     </div>
                     <p className="text-sm font-bold text-slate-800 break-all">{activeFile.name}</p>

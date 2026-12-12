@@ -989,7 +989,7 @@ export default function EstadoCuentaView({
                   href={`https://wa.me/50672601238?text=${encodeURIComponent(whatsappPaymentMsg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-[#14445D] text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] focus-visible:ring-offset-1"
+                  className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-[#14445D] text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] focus-visible:ring-offset-1"
                 >
                   <MessageCircle size={15} className="text-[#FFC44D]" aria-hidden="true" />
                   <span>Reportar un pago</span>
@@ -1013,7 +1013,7 @@ export default function EstadoCuentaView({
                   onClick={() => setSelectedPaymentMethod('sinpe')}
                   className={`h-9 px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] ${
                     selectedPaymentMethod === 'sinpe'
-                      ? 'bg-white text-[#0B2737] shadow-2xs border border-slate-200/80'
+                      ? 'bg-white text-[#0B2737] shadow-sm border border-slate-200/80'
                       : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
@@ -1030,7 +1030,7 @@ export default function EstadoCuentaView({
                   onClick={() => setSelectedPaymentMethod('transferencia')}
                   className={`h-9 px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] ${
                     selectedPaymentMethod === 'transferencia'
-                      ? 'bg-white text-[#0B2737] shadow-2xs border border-slate-200/80'
+                      ? 'bg-white text-[#0B2737] shadow-sm border border-slate-200/80'
                       : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
@@ -1047,7 +1047,7 @@ export default function EstadoCuentaView({
                   onClick={() => setSelectedPaymentMethod('efectivo')}
                   className={`h-9 px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] ${
                     selectedPaymentMethod === 'efectivo'
-                      ? 'bg-white text-[#0B2737] shadow-2xs border border-slate-200/80'
+                      ? 'bg-white text-[#0B2737] shadow-sm border border-slate-200/80'
                       : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
@@ -1220,7 +1220,7 @@ export default function EstadoCuentaView({
                   }}
                   className={`h-8 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] ${
                     activeTab === 'pendientes'
-                      ? 'bg-[#0B2737] text-white shadow-2xs'
+                      ? 'bg-[#0B2737] text-white shadow-sm'
                       : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
@@ -1245,7 +1245,7 @@ export default function EstadoCuentaView({
                   }}
                   className={`h-8 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] ${
                     isHistoryMode
-                      ? 'bg-[#0B2737] text-white shadow-2xs'
+                      ? 'bg-[#0B2737] text-white shadow-sm'
                       : 'text-slate-600 hover:text-[#0B2737]'
                   }`}
                 >
@@ -1270,7 +1270,7 @@ export default function EstadoCuentaView({
                     }}
                     className={`h-8 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14445D] ${
                       activeTab === 'paquetes'
-                        ? 'bg-[#0B2737] text-white shadow-2xs'
+                        ? 'bg-[#0B2737] text-white shadow-sm'
                         : 'text-slate-600 hover:text-[#0B2737]'
                     }`}
                   >

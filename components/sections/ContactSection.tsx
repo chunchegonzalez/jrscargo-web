@@ -65,7 +65,7 @@ export default function ContactSection() {
           transition={{ duration: 0.45 }}
           className="text-center mb-8 sm:mb-10 max-w-2xl mx-auto"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-2xs border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-sm border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
             <MessageCircle size={15} className="text-[#f59e0b]" />
             <span>{isEn ? 'Customer Support' : 'Atención al cliente'}</span>
           </div>

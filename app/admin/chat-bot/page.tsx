@@ -361,7 +361,7 @@ export default function AdminChatBotPage() {
 
           <button
             onClick={() => fetchSessions(false)}
-            className="h-9 px-3.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
             title="Actualizar conversaciones"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
@@ -377,7 +377,7 @@ export default function AdminChatBotPage() {
           onClick={() => setStatusFilter(statusFilter === 'unread' ? 'all' : 'unread')}
           className={`text-left bg-white p-4 rounded-xl border transition-all flex items-center justify-between group cursor-pointer ${
             statusFilter === 'unread'
-              ? 'border-red-400 ring-2 ring-red-500/10 shadow-xs'
+              ? 'border-red-400 ring-2 ring-red-500/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -396,7 +396,7 @@ export default function AdminChatBotPage() {
           onClick={() => setStatusFilter(statusFilter === 'agent' ? 'all' : 'agent')}
           className={`text-left bg-white p-4 rounded-xl border transition-all flex items-center justify-between group cursor-pointer ${
             statusFilter === 'agent'
-              ? 'border-emerald-500 ring-2 ring-emerald-500/10 shadow-xs'
+              ? 'border-emerald-500 ring-2 ring-emerald-500/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -415,7 +415,7 @@ export default function AdminChatBotPage() {
           onClick={() => setStatusFilter(statusFilter === 'bot' ? 'all' : 'bot')}
           className={`text-left bg-white p-4 rounded-xl border transition-all flex items-center justify-between group cursor-pointer ${
             statusFilter === 'bot'
-              ? 'border-brand-blue ring-2 ring-brand-blue/10 shadow-xs'
+              ? 'border-brand-blue ring-2 ring-brand-blue/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -434,7 +434,7 @@ export default function AdminChatBotPage() {
           onClick={() => setStatusFilter('all')}
           className={`text-left bg-white p-4 rounded-xl border transition-all flex items-center justify-between group cursor-pointer ${
             statusFilter === 'all'
-              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-xs'
+              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -478,7 +478,7 @@ export default function AdminChatBotPage() {
                   onClick={() => setStatusFilter(tab.id as typeof statusFilter)}
                   className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     statusFilter === tab.id
-                      ? 'bg-brand-blue text-white shadow-2xs'
+                      ? 'bg-brand-blue text-white shadow-sm'
                       : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -613,7 +613,7 @@ export default function AdminChatBotPage() {
                     <button
                       onClick={handleTakeOver}
                       disabled={isTakingOver}
-                      className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer"
+                      className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
                     >
                       <HandMetal size={13} />
                       <span>Tomar el Mando</span>
@@ -693,7 +693,7 @@ export default function AdminChatBotPage() {
                       </div>
 
                       <div
-                        className={`max-w-[85%] p-3 rounded-xl text-xs whitespace-pre-wrap leading-relaxed shadow-2xs ${
+                        className={`max-w-[85%] p-3 rounded-xl text-xs whitespace-pre-wrap leading-relaxed shadow-sm ${
                           isCustomer
                             ? 'bg-white border border-slate-200/90 text-slate-800 rounded-tl-xs'
                             : isAgent
@@ -743,7 +743,7 @@ export default function AdminChatBotPage() {
                 <button
                   type="submit"
                   disabled={isSending || !replyText.trim()}
-                  className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                 >
                   <Send size={13} />
                   <span>Enviar</span>
@@ -845,7 +845,7 @@ export default function AdminChatBotPage() {
                 <button
                   type="submit"
                   disabled={isSavingLead}
-                  className="w-full h-9 px-3.5 rounded-lg bg-brand-blue hover:bg-[#0e354b] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                  className="w-full h-9 px-3.5 rounded-lg bg-brand-blue hover:bg-[#0e354b] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                 >
                   {saveSuccess ? (
                     <>
@@ -867,7 +867,7 @@ export default function AdminChatBotPage() {
                   href={`https://wa.me/${editPhone.replace(/\D/g, '').length === 8 ? `506${editPhone.replace(/\D/g, '')}` : editPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${editName}, te escribimos de JRS Cargo respecto a tu consulta en nuestro sitio web.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full h-9 px-3.5 rounded-lg bg-[#25D366] hover:bg-[#1fb855] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                  className="w-full h-9 px-3.5 rounded-lg bg-[#25D366] hover:bg-[#1fb855] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
                 >
                   <MessageCircle size={14} />
                   <span>Contactar por WhatsApp</span>

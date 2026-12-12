@@ -1136,7 +1136,7 @@ export default function CampanasCorreoPage() {
               setConfirmSendOpen(true);
             }}
             disabled={!canSend || !!sendingProgress?.active || selectedRecipients.length === 0}
-            className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold shadow-2xs inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <Send size={13} className="text-amber-400" />
             <span>Enviar a {selectedRecipients.length} clientes</span>
@@ -1193,7 +1193,7 @@ export default function CampanasCorreoPage() {
                 onClick={() => applyTemplatePreset(t.id)}
                 className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-xs'
+                    ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
                     : 'bg-slate-50/70 text-slate-800 border-slate-200/90 hover:bg-white hover:border-slate-300'
                 }`}
               >
@@ -1780,7 +1780,7 @@ export default function CampanasCorreoPage() {
 
               {/* Tarjeta fiel del correo JRS Cargo */}
               <div
-                className={`mx-auto bg-white border border-[#dbe4ee] rounded-xl overflow-hidden shadow-xs transition-all duration-200 ${
+                className={`mx-auto bg-white border border-[#dbe4ee] rounded-xl overflow-hidden shadow-sm transition-all duration-200 ${
                   previewDevice === 'mobile' ? 'max-w-[360px]' : 'max-w-[560px]'
                 }`}
               >

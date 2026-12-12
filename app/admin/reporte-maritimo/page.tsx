@@ -353,7 +353,7 @@ export default function ReporteMaritimoPage() {
   };
 
   return (
-    <div className="max-w-7xl w-full mx-auto flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden animate-fade-in">
+    <div className="w-full flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden animate-fade-in">
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
@@ -393,7 +393,7 @@ export default function ReporteMaritimoPage() {
 
           <Link
             href="/admin/facturacion/nueva"
-            className="h-9 px-3.5 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-all shadow-2xs"
+            className="h-9 px-3.5 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-all shadow-sm"
           >
             <Anchor size={14} />
             <span>Facturar Marítimo</span>
@@ -419,7 +419,7 @@ export default function ReporteMaritimoPage() {
                 onClick={() => setDatePreset(p.id)}
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   datePreset === p.id
-                    ? 'bg-[#0B2737] text-white shadow-2xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                 }`}
               >
@@ -601,7 +601,7 @@ export default function ReporteMaritimoPage() {
 
         <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
               <tr>
                 <th className="py-2.5 px-4">Factura</th>
                 <th className="py-2.5 px-3.5">Fecha</th>

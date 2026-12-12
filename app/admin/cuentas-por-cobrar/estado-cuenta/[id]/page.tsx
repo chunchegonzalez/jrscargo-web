@@ -200,13 +200,13 @@ export default function EstadoDeCuentaPage() {
           </a>
           <button
             onClick={() => router.push('/admin/cuentas-por-cobrar/recibir/' + clientId)}
-            className="h-9 px-3.5 bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-xs shadow-2xs inline-flex items-center transition-colors cursor-pointer"
+            className="h-9 px-3.5 bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-xs shadow-sm inline-flex items-center transition-colors cursor-pointer"
           >
             Recibir Pago
           </button>
           <button
             onClick={() => window.print()}
-            className="h-9 px-3.5 bg-brand-blue hover:bg-[#0e354b] text-white font-semibold rounded-lg text-xs shadow-2xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 px-3.5 bg-brand-blue hover:bg-[#0e354b] text-white font-semibold rounded-lg text-xs shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Printer size={14} /> Imprimir PDF
           </button>

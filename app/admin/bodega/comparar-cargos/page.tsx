@@ -292,7 +292,7 @@ export default function CompararCargosPage() {
       )}
 
       {/* Barra de Carga de Factura (idéntica a la maqueta) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             {/* Input de archivo oculto */}
@@ -309,7 +309,7 @@ export default function CompararCargosPage() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-red hover:bg-[#e23046] text-white font-bold text-sm shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-red hover:bg-[#e23046] text-white font-bold text-sm shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
             >
               {uploading ? (
                 <>
@@ -387,7 +387,7 @@ export default function CompararCargosPage() {
       {/* Tarjetas de Resumen (exactas a la maqueta: 3 tarjetas grandes) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Tarjeta 1: Paquetes encontrados */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
               Paquetes encontrados
@@ -402,7 +402,7 @@ export default function CompararCargosPage() {
         </div>
 
         {/* Tarjeta 2: Coincidencias */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
               Coincidencias
@@ -417,7 +417,7 @@ export default function CompararCargosPage() {
         </div>
 
         {/* Tarjeta 3: Diferencias por revisar */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
               Diferencias por revisar
@@ -435,13 +435,13 @@ export default function CompararCargosPage() {
       {/* Barra de Filtros, Búsqueda y Botón Exportar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Pestañas de Filtro (píldoras como en la maqueta) */}
-        <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex-wrap">
+        <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-white border border-slate-200/90 shadow-sm flex-wrap">
           <button
             type="button"
             onClick={() => setActiveFilter('all')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeFilter === 'all'
-                ? 'bg-[#0B2737] text-white shadow-xs'
+                ? 'bg-[#0B2737] text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -452,7 +452,7 @@ export default function CompararCargosPage() {
             onClick={() => setActiveFilter('difference')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeFilter === 'difference'
-                ? 'bg-[#0B2737] text-white shadow-xs'
+                ? 'bg-[#0B2737] text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -463,7 +463,7 @@ export default function CompararCargosPage() {
             onClick={() => setActiveFilter('no_match')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeFilter === 'no_match'
-                ? 'bg-[#0B2737] text-white shadow-xs'
+                ? 'bg-[#0B2737] text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -475,7 +475,7 @@ export default function CompararCargosPage() {
               onClick={() => setActiveFilter('higher_cost')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeFilter === 'higher_cost'
-                  ? 'bg-[#0B2737] text-white shadow-xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -488,7 +488,7 @@ export default function CompararCargosPage() {
               onClick={() => setActiveFilter('ambiguous')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeFilter === 'ambiguous'
-                  ? 'bg-[#0B2737] text-white shadow-xs'
+                  ? 'bg-[#0B2737] text-white shadow-sm'
                   : 'text-amber-700 hover:bg-amber-50'
               }`}
             >
@@ -525,7 +525,7 @@ export default function CompararCargosPage() {
             type="button"
             onClick={() => exportComparisonToCsv(results, fileName ? fileName.replace(/\.[^/.]+$/, '') : 'comparacion')}
             disabled={results.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-2xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download size={14} className="text-slate-500" />
             <span>Exportar resultados</span>
@@ -534,7 +534,7 @@ export default function CompararCargosPage() {
       </div>
 
       {/* Tabla de Comparación Principal (idéntica a la maqueta) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
+      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm">
         {providerRows.length === 0 ? (
           /* Estado vacío: invitar a cargar factura */
           <div className="py-16 px-4 text-center max-w-md mx-auto">
@@ -551,7 +551,7 @@ export default function CompararCargosPage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-red hover:bg-[#e23046] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-red hover:bg-[#e23046] text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
               >
                 <Upload size={14} />
                 <span>Cargar factura</span>
@@ -668,12 +668,12 @@ export default function CompararCargosPage() {
                       {/* Estado */}
                       <td className="py-3.5 px-4 sm:px-6">
                         {item.status === 'mayor_al_costo' && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-brand-red border border-red-200/60 shadow-2xs">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-brand-red border border-red-200/60 shadow-sm">
                             Mayor al costo
                           </span>
                         )}
                         {item.status === 'revisar' && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-[#0B2737] border border-slate-200/80 shadow-2xs">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-[#0B2737] border border-slate-200/80 shadow-sm">
                             Revisar
                           </span>
                         )}
@@ -720,7 +720,7 @@ export default function CompararCargosPage() {
       {/* MODAL DE VISTA PREVIA Y CORRECCIÓN DE DATOS EXTRAÍDOS        */}
       {/* ============================================================ */}
       {showPreviewModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
@@ -876,7 +876,7 @@ export default function CompararCargosPage() {
               <button
                 type="button"
                 onClick={handleSavePreviewCorrections}
-                className="px-5 py-2 rounded-xl bg-brand-blue hover:bg-[#0c2f42] text-white font-bold text-xs shadow-xs"
+                className="px-5 py-2 rounded-xl bg-brand-blue hover:bg-[#0c2f42] text-white font-bold text-xs shadow-sm"
               >
                 Confirmar y comparar cargos
               </button>
@@ -889,7 +889,7 @@ export default function CompararCargosPage() {
       {/* MODAL DE PEGAR TABLA MANUAL                                  */}
       {/* ============================================================ */}
       {showPasteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-base font-extrabold text-[#0B2737]">
@@ -926,7 +926,7 @@ export default function CompararCargosPage() {
                 type="button"
                 onClick={handlePasteSubmit}
                 disabled={!pasteText.trim()}
-                className="px-5 py-2 rounded-xl bg-brand-red hover:bg-[#e23046] text-white font-bold text-xs shadow-xs disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-brand-red hover:bg-[#e23046] text-white font-bold text-xs shadow-sm disabled:opacity-50"
               >
                 Procesar tabla
               </button>

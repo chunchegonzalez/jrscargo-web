@@ -803,7 +803,7 @@ export default function ChatBotWidget() {
 
             {/* Live Agent Banner when taken over from /admin */}
             {isRegistered && chatMode === 'agent' && (
-              <div className="bg-emerald-600 text-white px-4 py-2 text-[11px] font-bold flex items-center justify-between shrink-0 shadow-xs">
+              <div className="bg-emerald-600 text-white px-4 py-2 text-[11px] font-bold flex items-center justify-between shrink-0 shadow-sm">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-white animate-ping" />
                   <span>
@@ -958,7 +958,7 @@ export default function ChatBotWidget() {
                             className="w-full text-left p-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50/70 hover:from-emerald-100 hover:to-teal-100 border border-emerald-200/90 flex items-center justify-between transition-all group shadow-sm hover:shadow cursor-pointer"
                           >
                             <div className="flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs relative">
+                              <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm relative">
                                 <Headset size={14} />
                                 <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-300 animate-ping" />
                               </div>
@@ -983,7 +983,7 @@ export default function ChatBotWidget() {
                     if (m.role === 'system') {
                       return (
                         <div key={m.id} className="flex justify-center my-2 animate-fade-in">
-                          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-full text-[11px] font-bold text-center shadow-2xs">
+                          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-full text-[11px] font-bold text-center shadow-sm">
                             {m.content.replace(/\*/g, '')}
                           </div>
                         </div>
@@ -1062,7 +1062,7 @@ export default function ChatBotWidget() {
                   <button
                     type="button"
                     onClick={handleRequestLiveAgent}
-                    className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap transition-colors flex items-center gap-1 shadow-sm cursor-pointer"
                   >
                     <Headset size={12} />
                     <span>{isEn ? 'Online Advisor' : 'Asesor en Línea'}</span>

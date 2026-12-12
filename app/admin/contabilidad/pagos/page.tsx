@@ -107,7 +107,7 @@ export default function HistorialPagosPage() {
         </div>
         <Link
           href="/admin/cuentas-por-cobrar"
-          className="h-9 px-3.5 bg-white border border-slate-200/90 text-slate-700 hover:text-slate-900 font-semibold rounded-lg hover:bg-slate-50 shadow-2xs transition-all inline-flex items-center gap-1.5 text-xs"
+          className="h-9 px-3.5 bg-white border border-slate-200/90 text-slate-700 hover:text-slate-900 font-semibold rounded-lg hover:bg-slate-50 shadow-sm transition-all inline-flex items-center gap-1.5 text-xs"
         >
           <ArrowLeft size={14} className="text-slate-500" /> Volver a CxC
         </Link>
@@ -162,12 +162,12 @@ export default function HistorialPagosPage() {
               placeholder="Buscar cliente, referencia, método o factura..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-9 pl-9 pr-4 bg-white border border-slate-200/90 rounded-lg shadow-2xs text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all" 
+              className="w-full h-9 pl-9 pr-4 bg-white border border-slate-200/90 rounded-lg shadow-sm text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all" 
             />
           </div>
           
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center h-9 bg-white border border-slate-200/90 rounded-lg px-2.5 shadow-2xs">
+            <div className="inline-flex items-center h-9 bg-white border border-slate-200/90 rounded-lg px-2.5 shadow-sm">
               <span className="text-[10px] font-bold text-slate-400 pr-1.5 uppercase tracking-wider">Desde</span>
               <input 
                 type="date" 
@@ -194,7 +194,7 @@ export default function HistorialPagosPage() {
               </button>
             )}
 
-            <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs inline-flex items-center tabular-nums">
+            <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-sm inline-flex items-center tabular-nums">
               {filteredPayments.length} {filteredPayments.length === 1 ? 'pago' : 'pagos'}
             </span>
           </div>
@@ -302,7 +302,7 @@ export default function HistorialPagosPage() {
                   setAlertModal(null);
                   if (alertModal.onConfirm) alertModal.onConfirm();
                 }}
-                className={`h-9 px-4 rounded-lg text-xs font-semibold text-white shadow-2xs transition-colors cursor-pointer ${
+                className={`h-9 px-4 rounded-lg text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer ${
                   alertModal.type === 'success' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-brand-blue hover:bg-[#0e354b]'
                 }`}
               >
@@ -334,7 +334,7 @@ export default function HistorialPagosPage() {
               </button>
               <button
                 onClick={confirmModal.onConfirm}
-                className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors shadow-2xs cursor-pointer"
+                className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm cursor-pointer"
               >
                 Sí, estoy seguro
               </button>

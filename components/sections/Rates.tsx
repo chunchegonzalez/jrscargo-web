@@ -157,7 +157,7 @@ export default function Rates() {
       <div className="container-max px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Encabezado */}
         <div data-parallax-header className="text-center mb-8 sm:mb-10 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-2xs border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-sm border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
             <Tag size={15} className="text-[#f59e0b]" />
             <span>{language === 'en' ? 'Rates' : 'Tarifas'}</span>
           </div>
@@ -175,14 +175,14 @@ export default function Rates() {
 
         {/* Filtros: Todos | Aéreo | Marítimo */}
         <div className="flex justify-center mb-10 sm:mb-12">
-          <div className="inline-flex items-center p-1 sm:p-1.5 rounded-full bg-white border border-slate-200/90 shadow-2xs">
+          <div className="inline-flex items-center p-1 sm:p-1.5 rounded-full bg-white border border-slate-200/90 shadow-sm">
             {/* Todos */}
             <button
               type="button"
               onClick={() => { setActiveFilter('all'); setFilterChanged(true); }}
               className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
                 activeFilter === 'all'
-                  ? 'bg-brand-red text-white shadow-xs'
+                  ? 'bg-brand-red text-white shadow-sm'
                   : 'text-slate-600 hover:text-[#0B2737]'
               }`}
             >
@@ -197,7 +197,7 @@ export default function Rates() {
               onClick={() => { setActiveFilter('air'); setFilterChanged(true); }}
               className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
                 activeFilter === 'air'
-                  ? 'bg-brand-red text-white shadow-xs'
+                  ? 'bg-brand-red text-white shadow-sm'
                   : 'text-slate-600 hover:text-[#0B2737]'
               }`}
             >
@@ -213,7 +213,7 @@ export default function Rates() {
               onClick={() => { setActiveFilter('sea'); setFilterChanged(true); }}
               className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
                 activeFilter === 'sea'
-                  ? 'bg-brand-red text-white shadow-xs'
+                  ? 'bg-brand-red text-white shadow-sm'
                   : 'text-slate-600 hover:text-[#0B2737]'
               }`}
             >
@@ -262,7 +262,7 @@ export default function Rates() {
                     handleSelectRate(rate.calcOrigin, rate.calcService);
                   }}
                   aria-pressed={selectedRateId === rate.id}
-                  className={`bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative cursor-pointer transition-all duration-200 group shadow-xs hover:shadow-lg hover:-translate-y-1 ${filterChanged ? 'rate-card-enter' : ''} ${
+                  className={`bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative cursor-pointer transition-all duration-200 group shadow-sm hover:shadow-lg hover:-translate-y-1 ${filterChanged ? 'rate-card-enter' : ''} ${
                     selectedRateId === rate.id
                       ? 'border-2 border-brand-red shadow-[0_4px_16px_rgba(253,78,100,0.1)]'
                       : 'border border-slate-200/90 hover:border-brand-red/60'
@@ -275,7 +275,7 @@ export default function Rates() {
                       <img
                         src={rate.flagUrl}
                         alt={rate.flagAlt}
-                        className="w-6 h-4 object-cover rounded-[3px] border border-slate-200/80 shadow-2xs shrink-0"
+                        className="w-6 h-4 object-cover rounded-[3px] border border-slate-200/80 shadow-sm shrink-0"
                       />
                       <h3 className="text-xs sm:text-sm font-extrabold text-[#0B2737] tracking-wider uppercase">
                         {rate.shortOrigin} &ndash; {rate.service}

@@ -255,7 +255,7 @@ export default function Header() {
                 onClick={() => setLanguage('es')}
                 className={`px-2 py-0.5 rounded-full transition-all ${
                   language === 'es'
-                    ? 'bg-white text-brand-blue shadow-2xs font-extrabold'
+                    ? 'bg-white text-brand-blue shadow-sm font-extrabold'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
                 title="Español"
@@ -267,7 +267,7 @@ export default function Header() {
                 onClick={() => setLanguage('en')}
                 className={`px-2 py-0.5 rounded-full transition-all ${
                   language === 'en'
-                    ? 'bg-white text-brand-blue shadow-2xs font-extrabold'
+                    ? 'bg-white text-brand-blue shadow-sm font-extrabold'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
                 title="English"
@@ -309,7 +309,7 @@ export default function Header() {
                 onClick={() => setLanguage('es')}
                 className={`px-2 py-0.5 rounded-full transition-all ${
                   language === 'es'
-                    ? 'bg-white text-brand-blue shadow-2xs font-extrabold'
+                    ? 'bg-white text-brand-blue shadow-sm font-extrabold'
                     : 'text-slate-500'
                 }`}
               >
@@ -320,7 +320,7 @@ export default function Header() {
                 onClick={() => setLanguage('en')}
                 className={`px-2 py-0.5 rounded-full transition-all ${
                   language === 'en'
-                    ? 'bg-white text-brand-blue shadow-2xs font-extrabold'
+                    ? 'bg-white text-brand-blue shadow-sm font-extrabold'
                     : 'text-slate-500'
                 }`}
               >
@@ -377,7 +377,7 @@ export default function Header() {
                     onClick={() => setLanguage('es')}
                     className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
                       language === 'es'
-                        ? 'bg-white text-brand-blue shadow-2xs font-extrabold'
+                        ? 'bg-white text-brand-blue shadow-sm font-extrabold'
                         : 'text-slate-600'
                     }`}
                   >
@@ -388,7 +388,7 @@ export default function Header() {
                     onClick={() => setLanguage('en')}
                     className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
                       language === 'en'
-                        ? 'bg-white text-brand-blue shadow-2xs font-extrabold'
+                        ? 'bg-white text-brand-blue shadow-sm font-extrabold'
                         : 'text-slate-600'
                     }`}
                   >
@@ -414,7 +414,7 @@ export default function Header() {
                   className="relative group flex items-center justify-center gap-2 w-full py-3.5 px-4 text-sm font-bold text-white bg-brand-blue hover:bg-[#0c2f42] active:bg-[#092230] rounded-xl shadow-md transition-colors cursor-pointer select-none"
                 >
                   {isHalloween && (
-                    <span className="absolute -top-2 right-4 pointer-events-none transform rotate-12 drop-shadow-xs">
+                    <span className="absolute -top-2 right-4 pointer-events-none transform rotate-12 drop-shadow-sm">
                       <HalloweenMiniPumpkin size={15} />
                     </span>
                   )}
@@ -444,7 +444,7 @@ export default function Header() {
       {/* Backdrop for mobile menu when open */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 lg:hidden transition-opacity duration-200"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-200"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />

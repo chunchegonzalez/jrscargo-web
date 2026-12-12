@@ -72,7 +72,7 @@ export default function CorporateClients() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Columna izquierda: Información corporativa y beneficios */}
           <div data-parallax-header className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-2xs border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white shadow-sm border border-slate-200/90 text-brand-blue font-bold text-xs sm:text-sm mb-4">
               <Building2 size={15} className="text-brand-red" />
               <span>{isEn ? 'Corporate Clients' : 'Clientes empresariales'}</span>
             </div>

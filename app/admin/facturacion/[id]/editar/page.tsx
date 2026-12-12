@@ -385,7 +385,7 @@ export default function EditarFacturaPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/admin/facturacion"
-            className="h-9 w-9 inline-flex items-center justify-center bg-white border border-slate-200/90 rounded-lg hover:bg-slate-50 text-slate-600 shadow-2xs transition-colors"
+            className="h-9 w-9 inline-flex items-center justify-center bg-white border border-slate-200/90 rounded-lg hover:bg-slate-50 text-slate-600 shadow-sm transition-colors"
             title="Volver a Facturación"
           >
             <ArrowLeft size={16} />
@@ -403,7 +403,7 @@ export default function EditarFacturaPage() {
         <button 
           onClick={handleSaveInvoice}
           disabled={loading}
-          className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
         >
           <Save size={15} /> {loading ? 'Guardando...' : 'Guardar Cambios'}
         </button>
@@ -820,7 +820,7 @@ export default function EditarFacturaPage() {
           <button 
             onClick={handleSaveInvoice}
             disabled={loading}
-            className="h-9 px-4 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            className="h-9 px-4 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
           >
             <Save size={15} /> {loading ? 'Guardando...' : 'Guardar y Cerrar'}
           </button>

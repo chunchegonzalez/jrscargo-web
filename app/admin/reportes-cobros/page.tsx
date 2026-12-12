@@ -250,7 +250,7 @@ export default function ReportesCobrosControlPage() {
           <button
             type="button"
             onClick={() => handleDownloadFile('xlsx')}
-            className="h-9 px-3.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            className="h-9 px-3.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
           >
             <FileSpreadsheet size={15} className="text-emerald-600" />
             <span>Descargar Excel</span>
@@ -259,7 +259,7 @@ export default function ReportesCobrosControlPage() {
           <button
             type="button"
             onClick={() => handleDownloadFile('pdf')}
-            className="h-9 px-3.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-800 font-semibold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            className="h-9 px-3.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-800 font-semibold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
           >
             <FileText size={15} className="text-red-600" />
             <span>Descargar PDF</span>
@@ -269,7 +269,7 @@ export default function ReportesCobrosControlPage() {
             type="button"
             onClick={handleSendReportNow}
             disabled={sendingNow || loading}
-            className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-brand-blue text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+            className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-brand-blue text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
           >
             {sendingNow ? <Loader2 size={15} className="animate-spin" /> : <Send size={14} />}
             <span>{sendingNow ? 'Enviando Excel + PDF...' : 'Enviar Reporte Ahora'}</span>
@@ -402,7 +402,7 @@ export default function ReportesCobrosControlPage() {
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
                     config.enabled ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />

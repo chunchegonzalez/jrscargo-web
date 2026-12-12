@@ -157,7 +157,7 @@ export default function CuentasPorCobrarPage() {
   );
 
   return (
-    <div className="max-w-7xl w-full mx-auto flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
+    <div className="w-full flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
@@ -172,7 +172,7 @@ export default function CuentasPorCobrarPage() {
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             href="/admin/reportes-cobros"
-            className="h-9 px-3.5 rounded-lg border border-emerald-200/90 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
+            className="h-9 px-3.5 rounded-lg border border-emerald-200/90 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
             title="Configurar y enviar el reporte diario en Excel y PDF por correo"
           >
             <Mail size={14} className="text-emerald-600" />
@@ -180,7 +180,7 @@ export default function CuentasPorCobrarPage() {
           </Link>
           <Link
             href="/admin/compra-en-sitio-web"
-            className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0B2737] shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
+            className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0B2737] shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
           >
             <ShoppingBag size={14} />
             <span>Compra en sitio web</span>
@@ -188,7 +188,7 @@ export default function CuentasPorCobrarPage() {
           <button
             type="button"
             onClick={() => router.push('/admin/contabilidad/pagos')}
-            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer"
           >
             <FileText size={14} className="text-slate-500" />
             <span>Historial de Pagos</span>
@@ -259,7 +259,7 @@ export default function CuentasPorCobrarPage() {
               placeholder="Buscar cliente por nombre o correo..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-9 pl-9 pr-8 bg-white border border-slate-200/90 rounded-lg shadow-2xs text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all" 
+              className="w-full h-9 pl-9 pr-8 bg-white border border-slate-200/90 rounded-lg shadow-sm text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10 transition-all" 
             />
             {searchTerm && (
               <button
@@ -278,7 +278,7 @@ export default function CuentasPorCobrarPage() {
               type="button"
               onClick={() => setExcludeWebPurchases(prev => !prev)}
               aria-pressed={excludeWebPurchases}
-              className={`h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+              className={`h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
                 excludeWebPurchases
                   ? 'bg-[#0B2737] text-white border-[#0B2737] hover:bg-[#12435E]'
                   : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50'
@@ -306,7 +306,7 @@ export default function CuentasPorCobrarPage() {
                 <X size={13} /> Limpiar
               </button>
             )}
-            <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs inline-flex items-center tabular-nums">
+            <span className="h-9 px-3 bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-lg shadow-sm inline-flex items-center tabular-nums">
               {filteredClients.length} {filteredClients.length === 1 ? 'cliente' : 'clientes'}
             </span>
           </div>
@@ -345,7 +345,7 @@ export default function CuentasPorCobrarPage() {
 
         <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/90">
               <tr className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold select-none">
                 <th className="py-2.5 px-3.5 pl-5">Cliente</th>
                 <th className="py-2.5 px-3.5 text-center">Facturas Pendientes</th>
@@ -406,7 +406,7 @@ export default function CuentasPorCobrarPage() {
                         {/* Botón Recibir Pago */}
                         <button 
                           onClick={() => router.push(`/admin/cuentas-por-cobrar/recibir/${client.id}`)} 
-                          className="h-8 px-3 bg-brand-blue text-white font-semibold rounded-lg text-xs hover:bg-[#0e354b] transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+                          className="h-8 px-3 bg-brand-blue text-white font-semibold rounded-lg text-xs hover:bg-[#0e354b] transition-colors shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <span>Recibir Pago</span>
                           <ArrowRight size={13} />
@@ -525,7 +525,7 @@ export default function CuentasPorCobrarPage() {
                 href={`https://wa.me/${shareClient.phone ? shareClient.phone.replace(/[^0-9]/g, '') : ''}?text=${encodeURIComponent(`Estimado(a) ${shareClient.name}, le compartimos el enlace para consultar su saldo pendiente y estado de cuenta en JRS Cargo: ${getClientPublicUrl(shareClient.id)}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-9 px-4 bg-[#25D366] hover:bg-[#20b858] text-white font-semibold rounded-lg text-xs inline-flex items-center justify-center gap-1.5 transition-colors text-center shadow-2xs"
+                className="h-9 px-4 bg-[#25D366] hover:bg-[#20b858] text-white font-semibold rounded-lg text-xs inline-flex items-center justify-center gap-1.5 transition-colors text-center shadow-sm"
               >
                 <MessageCircle size={14} />
                 <span>Enviar por WhatsApp</span>

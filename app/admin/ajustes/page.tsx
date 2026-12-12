@@ -205,7 +205,7 @@ export default function AjustesPage() {
         <button
           onClick={loadData}
           disabled={leadsLoading}
-          className="h-9 px-3.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer w-fit"
+          className="h-9 px-3.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer w-fit"
         >
           <RefreshCw size={14} className={leadsLoading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
           <span>Actualizar Datos</span>
@@ -260,7 +260,7 @@ export default function AjustesPage() {
           <div className="p-3.5 border-b border-slate-200/80 bg-slate-50/60 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-brand-yellow shrink-0 shadow-2xs">
+                <div className="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-brand-yellow shrink-0 shadow-sm">
                   <Bot size={16} />
                 </div>
                 <div>
@@ -371,7 +371,7 @@ export default function AjustesPage() {
                       </button>
                       <a
                         href={`mailto:${lead.email}?subject=Atención%20JRS%20CARGO`}
-                        className="h-7 px-2.5 bg-brand-blue hover:bg-[#0e354b] text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-all shadow-2xs"
+                        className="h-7 px-2.5 bg-brand-blue hover:bg-[#0e354b] text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-all shadow-sm"
                       >
                         <Mail size={11} /> Escribir
                       </a>
@@ -461,7 +461,7 @@ export default function AjustesPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="h-9 px-4 bg-brand-blue hover:bg-[#0e354b] text-white font-semibold rounded-lg transition-colors disabled:opacity-50 text-xs shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-9 px-4 bg-brand-blue hover:bg-[#0e354b] text-white font-semibold rounded-lg transition-colors disabled:opacity-50 text-xs shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>{loading ? 'Creando...' : 'Crear Usuario'}</span>
@@ -573,7 +573,7 @@ export default function AjustesPage() {
                         </span>
                       ) : (
                         <div className="inline-flex items-center gap-2 min-w-0">
-                          <span className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded shadow-2xs select-all">
+                          <span className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded shadow-sm select-all">
                             {u.password || 'Sin clave asignada'}
                           </span>
                           {u.password && (

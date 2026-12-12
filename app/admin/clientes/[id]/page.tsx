@@ -177,7 +177,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
         <div className="flex items-center gap-3">
           <Link 
             href="/admin/clientes" 
-            className="w-9 h-9 rounded-lg border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 transition-colors flex items-center justify-center shadow-2xs shrink-0"
+            className="w-9 h-9 rounded-lg border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 transition-colors flex items-center justify-center shadow-sm shrink-0"
             title="Volver a Clientes"
           >
             <ArrowLeft size={16} />
@@ -207,7 +207,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
               });
               setIsEditing(true);
             }}
-            className="h-9 px-3.5 bg-white border border-slate-200/90 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-all shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-9 px-3.5 bg-white border border-slate-200/90 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Edit3 size={14} className="text-slate-500" />
             <span>Editar Perfil</span>
@@ -215,7 +215,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
           
           <Link 
             href={`/admin/cuentas-por-cobrar/recibir/${client.id}`}
-            className="h-9 px-3.5 bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-semibold text-xs rounded-lg hover:bg-emerald-100 transition-all shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="h-9 px-3.5 bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-semibold text-xs rounded-lg hover:bg-emerald-100 transition-all shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <DollarSign size={14} className="text-emerald-600" />
             <span>Recibir Pago / Saldo a Favor</span>
@@ -223,7 +223,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
 
           <Link 
             href={`/admin/facturacion/nueva?client_id=${client.id}&client_name=${encodeURIComponent(client.name)}`}
-            className="h-9 px-3.5 bg-[#FDBF47] hover:bg-[#eab03e] text-[#0B1D2B] font-semibold text-xs rounded-lg transition-all shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="h-9 px-3.5 bg-[#FDBF47] hover:bg-[#eab03e] text-[#0B1D2B] font-semibold text-xs rounded-lg transition-all shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Plus size={14} className="stroke-[2.5]" />
             <span>Nueva Factura</span>
@@ -231,7 +231,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
 
           <Link 
             href={`/admin/cuentas-por-cobrar/estado-cuenta/${client.id}`}
-            className="h-9 px-3.5 bg-[#0E2942] hover:bg-[#071828] text-white font-semibold text-xs rounded-lg transition-all shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="h-9 px-3.5 bg-[#0E2942] hover:bg-[#071828] text-white font-semibold text-xs rounded-lg transition-all shadow-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Printer size={14} />
             <span>Estado de Cuenta</span>
@@ -359,7 +359,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
                 onClick={() => setActiveTab('facturas')}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'facturas'
-                    ? 'bg-brand-blue text-white shadow-2xs'
+                    ? 'bg-brand-blue text-white shadow-sm'
                     : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -375,7 +375,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
                 onClick={() => setActiveTab('pagos')}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'pagos'
-                    ? 'bg-brand-blue text-white shadow-2xs'
+                    ? 'bg-brand-blue text-white shadow-sm'
                     : 'bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -664,7 +664,7 @@ export default function ClientProfilePage({ params }: { params: { id: string } }
                 type="submit"
                 form="edit-client-form"
                 disabled={isSaving}
-                className="h-9 px-5 rounded-lg text-xs font-semibold bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="h-9 px-5 rounded-lg text-xs font-semibold bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isSaving ? 'Guardando...' : 'Guardar Cambios'}
               </button>

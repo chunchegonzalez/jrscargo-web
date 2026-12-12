@@ -32,7 +32,7 @@ export default function TerminosYCondiciones() {
               </div>
               
               <div className="relative z-10">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold mb-4 backdrop-blur-xs border border-white/15">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold mb-4 backdrop-blur-sm border border-white/15">
                   <Calendar size={13} className="text-brand-yellow" />
                   <span>Fecha de validez: 1 de abril del 2026</span>
                 </div>
@@ -140,7 +140,7 @@ export default function TerminosYCondiciones() {
               </ul>
 
               {/* Cuadro destacado de mercancía prohibida */}
-              <div className="bg-red-50/80 border border-red-200/80 p-5 sm:p-6 rounded-2xl mb-6 shadow-xs">
+              <div className="bg-red-50/80 border border-red-200/80 p-5 sm:p-6 rounded-2xl mb-6 shadow-sm">
                 <div className="flex items-center gap-2 mb-3 text-red-900 font-bold text-sm sm:text-base">
                   <AlertTriangle size={18} className="text-red-600 shrink-0" />
                   <span>Artículos de importación prohibida o restringida:</span>

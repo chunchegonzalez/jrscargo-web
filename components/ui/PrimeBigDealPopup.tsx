@@ -210,7 +210,7 @@ export default function PrimeBigDealPopup() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-6">
             {/* Step 1 */}
             <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center flex flex-col items-center">
-              <div className="w-10 h-10 rounded-xl bg-amber-100/70 text-[#f59e0b] flex items-center justify-center mb-2 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-amber-100/70 text-[#f59e0b] flex items-center justify-center mb-2 shadow-sm">
                 <ShoppingBag size={20} />
               </div>
               <h3 className="font-black text-slate-800 text-xs sm:text-sm mb-0.5">
@@ -223,7 +223,7 @@ export default function PrimeBigDealPopup() {
 
             {/* Step 2 */}
             <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center flex flex-col items-center">
-              <div className="w-10 h-10 rounded-xl bg-blue-100/70 text-brand-blue flex items-center justify-center mb-2 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-blue-100/70 text-brand-blue flex items-center justify-center mb-2 shadow-sm">
                 <PackageOpen size={20} />
               </div>
               <h3 className="font-black text-slate-800 text-xs sm:text-sm mb-0.5">
@@ -236,7 +236,7 @@ export default function PrimeBigDealPopup() {
 
             {/* Step 3 */}
             <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center flex flex-col items-center">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100/70 text-emerald-600 flex items-center justify-center mb-2 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100/70 text-emerald-600 flex items-center justify-center mb-2 shadow-sm">
                 <Plane size={20} />
               </div>
               <h3 className="font-black text-slate-800 text-xs sm:text-sm mb-0.5">

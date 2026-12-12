@@ -171,7 +171,7 @@ export default function MonitorPage() {
           <button 
             onClick={() => fetchStatus(true)} 
             disabled={refreshing}
-            className="h-9 px-3.5 bg-brand-blue hover:bg-[#0e354b] text-white rounded-lg text-xs font-semibold shadow-2xs inline-flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
+            className="h-9 px-3.5 bg-brand-blue hover:bg-[#0e354b] text-white rounded-lg text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
             <span>Actualizar</span>

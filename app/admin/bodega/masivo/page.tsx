@@ -470,7 +470,7 @@ export default function BodegaMasivo() {
           disabled={isProcessing}
           className={`flex-1 sm:flex-initial h-9 px-4 rounded-lg font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
             mode === 'recepcion'
-              ? 'bg-brand-blue text-white shadow-2xs'
+              ? 'bg-brand-blue text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
           }`}
         >
@@ -482,7 +482,7 @@ export default function BodegaMasivo() {
           disabled={isProcessing}
           className={`flex-1 sm:flex-initial h-9 px-4 rounded-lg font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
             mode === 'entrega'
-              ? 'bg-emerald-600 text-white shadow-2xs'
+              ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
           }`}
         >

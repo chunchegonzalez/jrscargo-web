@@ -123,7 +123,7 @@ export default function ServiciosPage() {
         {!showNewForm && (
           <button
             onClick={() => setShowNewForm(true)}
-            className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer w-fit"
+            className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] cursor-pointer w-fit"
           >
             <Plus size={15} />
             <span>Nuevo Servicio</span>
@@ -182,7 +182,7 @@ export default function ServiciosPage() {
             />
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
-            <button type="submit" className="h-9 px-4 bg-brand-blue text-white text-xs font-semibold rounded-lg hover:bg-[#0e354b] transition-colors shadow-2xs cursor-pointer">
+            <button type="submit" className="h-9 px-4 bg-brand-blue text-white text-xs font-semibold rounded-lg hover:bg-[#0e354b] transition-colors shadow-sm cursor-pointer">
               Guardar
             </button>
             <button type="button" onClick={() => setShowNewForm(false)} className="h-9 px-3.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-200 transition-colors cursor-pointer">

@@ -681,7 +681,7 @@ export default function NuevoGastoPage() {
         <button
           type="button"
           onClick={handleAddManualRow}
-          className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[#0B2737] font-semibold text-xs inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer w-fit"
+          className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[#0B2737] font-semibold text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer w-fit"
         >
           <Plus size={14} />
           <span>Agregar fila manual</span>
@@ -1168,7 +1168,7 @@ export default function NuevoGastoPage() {
       )}
 
       {/* 5. Barra inferior visible mientras se revisa el lote, sin tapar los campos */}
-      <div className="sticky bottom-3 z-20 bg-white/95 backdrop-blur-xs rounded-xl border border-slate-200/90 px-5 py-3.5 shadow-[0_4px_20px_rgba(15,23,42,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="sticky bottom-3 z-20 bg-white/95 backdrop-blur-sm rounded-xl border border-slate-200/90 px-5 py-3.5 shadow-[0_4px_20px_rgba(15,23,42,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="text-xs sm:text-sm font-bold text-[#0B2737]">
           {saveProgress ? (
             <span className="inline-flex items-center gap-2 text-[#12435E]">
@@ -1285,7 +1285,7 @@ export default function NuevoGastoPage() {
                 </pre>
               ) : (
                 <div className="text-center py-8 px-4 max-w-sm">
-                  <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center mx-auto mb-3 text-[#0B2737]">
+                  <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center mx-auto mb-3 text-[#0B2737]">
                     <FileText size={26} />
                   </div>
                   <p className="text-sm font-bold text-slate-800 break-all">{previewFile.name}</p>

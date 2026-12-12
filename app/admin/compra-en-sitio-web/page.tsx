@@ -276,7 +276,7 @@ export default function CompraEnSitioWebPage() {
   };
 
   return (
-    <div className="max-w-7xl w-full mx-auto flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
+    <div className="w-full flex flex-col gap-3 lg:h-[calc(100vh-5.75rem)] lg:overflow-hidden">
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
@@ -300,7 +300,7 @@ export default function CompraEnSitioWebPage() {
             type="button"
             onClick={() => generateIncomeReportXlsx(filteredInvoices, filterStartDate, filterEndDate)}
             disabled={filteredInvoices.length === 0}
-            className="h-9 px-3.5 rounded-lg border border-emerald-600/30 bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-emerald-600/30 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm inline-flex items-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet size={14} />
             <span>Exportar Excel</span>
@@ -310,7 +310,7 @@ export default function CompraEnSitioWebPage() {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs inline-flex items-center gap-1.5 font-medium text-xs transition-all disabled:opacity-50 cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm inline-flex items-center gap-1.5 font-medium text-xs transition-all disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
             <span className="hidden sm:inline">Actualizar</span>
@@ -318,7 +318,7 @@ export default function CompraEnSitioWebPage() {
 
           <Link
             href="/admin/facturacion/nueva?service=COMPRA+EN+SITIO+WEB"
-            className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-2xs inline-flex items-center justify-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
+            className="h-9 px-3.5 rounded-lg border border-brand-blue/20 bg-brand-blue hover:bg-[#0e354b] text-white shadow-sm inline-flex items-center justify-center gap-1.5 font-semibold text-xs transition-all active:scale-[0.98]"
           >
             <Plus size={15} />
             <span>Nueva Compra Web</span>
@@ -333,7 +333,7 @@ export default function CompraEnSitioWebPage() {
           onClick={() => setFilterStatus('Todas')}
           className={`text-left bg-white rounded-xl p-4 sm:p-5 border transition-all cursor-pointer flex items-center gap-4 group ${
             filterStatus === 'Todas'
-              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-xs'
+              ? 'border-brand-blue/40 ring-2 ring-brand-blue/10 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -358,7 +358,7 @@ export default function CompraEnSitioWebPage() {
           onClick={() => setFilterStatus(filterStatus === 'Pendiente' ? 'Todas' : 'Pendiente')}
           className={`text-left bg-white rounded-xl p-4 sm:p-5 border transition-all cursor-pointer flex items-center gap-4 group ${
             filterStatus === 'Pendiente'
-              ? 'border-amber-500/50 ring-2 ring-amber-500/15 shadow-xs'
+              ? 'border-amber-500/50 ring-2 ring-amber-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -383,7 +383,7 @@ export default function CompraEnSitioWebPage() {
           onClick={() => setFilterStatus(filterStatus === 'Pagada' ? 'Todas' : 'Pagada')}
           className={`text-left bg-white rounded-xl p-4 sm:p-5 border transition-all cursor-pointer flex items-center gap-4 group ${
             filterStatus === 'Pagada'
-              ? 'border-emerald-600/50 ring-2 ring-emerald-500/15 shadow-xs'
+              ? 'border-emerald-600/50 ring-2 ring-emerald-500/15 shadow-sm'
               : 'border-slate-200/80 hover:border-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
           }`}
         >
@@ -442,7 +442,7 @@ export default function CompraEnSitioWebPage() {
                 onClick={() => setFilterStatus(tab.key)}
                 className={`h-8 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                   filterStatus === tab.key
-                    ? 'bg-[#0B2737] text-white shadow-xs'
+                    ? 'bg-[#0B2737] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
@@ -486,7 +486,7 @@ export default function CompraEnSitioWebPage() {
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden flex-1 min-h-0 flex flex-col">
         <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200/90">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm border-b border-slate-200/90">
               <tr className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                 <th className="py-3 px-4 pl-5">Factura / Fecha</th>
                 <th className="py-3 px-4">Cliente</th>

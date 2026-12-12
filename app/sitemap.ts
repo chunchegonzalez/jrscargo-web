@@ -36,7 +36,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     },
     {
-      url: `${baseUrl}/registro`,
+      url: `${baseUrl}/portal/registro`,
       lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.8,
