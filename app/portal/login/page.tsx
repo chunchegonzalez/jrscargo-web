@@ -222,7 +222,10 @@ export default function PortalLoginPage() {
       </svg>
 
       {/* Cabecera tipo App en Móvil (fuera de la tarjeta blanca para dar sensación nativa) */}
-      <div className="sm:hidden relative z-10 px-5 pt-5 pb-6 text-white space-y-4 jrs-hero-in">
+      <div
+        className="sm:hidden relative z-10 px-5 pb-5 text-white space-y-3.5 jrs-hero-in"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}
+      >
         <div className="flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
             <div className="relative w-10 h-10 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0">
@@ -503,7 +506,10 @@ export default function PortalLoginPage() {
             </div>
           </div>
 
-          <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <div
+            className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          >
             <span className="inline-flex items-center gap-1 font-medium text-slate-500">
               <ShieldCheck size={13} className="text-emerald-500" />
               {isEn ? 'SSL Secure' : 'Conexión segura SSL'}

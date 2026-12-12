@@ -379,6 +379,10 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
       {/* Sidebar Glass Flotante (Azul JRS Cargo, 60fps sin lag) */}
       <aside
+        style={{
+          paddingTop: 'env(safe-area-inset-top)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+        }}
         className={`fixed inset-y-0 left-0 lg:top-3 lg:bottom-3 lg:left-3 w-64 max-w-[82vw] h-[100dvh] lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl bg-gradient-to-b from-[#0B2737] via-[#0E3247] to-[#081D29] text-white flex flex-col z-50 border-r lg:border border-white/15 ring-1 ring-inset ring-white/10 shadow-[0_20px_45px_-12px_rgba(11,39,55,0.55)] overflow-hidden transform transition-transform duration-200 ease-out lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -642,7 +646,11 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
       {/* Main Content */}
       <div className="flex-1 lg:pl-[17.25rem] min-w-0 flex flex-col min-h-[100dvh]">
-        <header className="h-16 bg-white/75 backdrop-blur-xl border-b border-slate-200/70 px-3.5 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30">
+        <header
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+          className="bg-white/85 backdrop-blur-xl border-b border-slate-200/70 px-3.5 sm:px-6 sticky top-0 z-30"
+        >
+          <div className="h-16 w-full flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
@@ -734,6 +742,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 <span className="sm:hidden">{isEn ? 'Pre-alert' : 'Prealertar'}</span>
               </Link>
             )}
+          </div>
           </div>
         </header>
 
