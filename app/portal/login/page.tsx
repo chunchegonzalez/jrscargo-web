@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -36,6 +36,16 @@ export default function PortalLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -126,7 +136,17 @@ export default function PortalLoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-b from-[#061521] via-[#0B2737] to-[#10384F] sm:bg-none sm:bg-[#F2F6FA] flex flex-col lg:items-center lg:justify-center sm:p-5 lg:p-8 relative overflow-hidden">
+    <div
+      ref={containerRef}
+      onPointerMove={handlePointerMove}
+      style={
+        {
+          '--mx': '50%',
+          '--my': '38%',
+        } as React.CSSProperties
+      }
+      className="min-h-[100dvh] bg-gradient-to-b from-[#061521] via-[#0B2737] to-[#10384F] sm:bg-none sm:bg-[#030A11] flex flex-col lg:items-center lg:justify-center sm:p-5 lg:p-8 relative overflow-hidden selection:bg-[#F59E0B] selection:text-[#0B2737]"
+    >
       {/* Animaciones livianas GPU (60fps en móvil y escritorio) */}
       <style jsx global>{`
         @keyframes jrsLoginRouteFlow {
@@ -152,16 +172,13 @@ export default function PortalLoginPage() {
           80% { transform: translate3d(1.2px, -2px, 0) rotate(-3deg); }
           100% { transform: translate3d(0, 0, 0) rotate(0deg); }
         }
-        @keyframes jrsBgDrift {
-          0% { transform: scale(1.03) translate3d(-0.9%, -0.4%, 0); }
-          50% { transform: scale(1.08) translate3d(0.9%, 0.4%, 0); }
-          100% { transform: scale(1.05) translate3d(-0.4%, 0.7%, 0); }
+        @keyframes jrsOrbDriftA {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(28px, 22px, 0) scale(1.06); }
         }
-        @keyframes jrsSkyPlane {
-          0% { transform: translate3d(-60px, 24px, 0) rotate(-14deg); opacity: 0; }
-          12% { opacity: 0.75; }
-          85% { opacity: 0.75; }
-          100% { transform: translate3d(420px, -110px, 0) rotate(-14deg); opacity: 0; }
+        @keyframes jrsOrbDriftB {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(-26px, -20px, 0) scale(1.08); }
         }
         .jrs-login-route {
           stroke-dasharray: 6 10;
@@ -187,13 +204,13 @@ export default function PortalLoginPage() {
           transform-origin: center;
           animation: jrsPaperPlaneFly 2.8s ease-in-out infinite;
         }
-        .jrs-bg-drift {
+        .jrs-orb-a {
           will-change: transform;
-          animation: jrsBgDrift 30s ease-in-out infinite alternate;
+          animation: jrsOrbDriftA 18s ease-in-out infinite;
         }
-        .jrs-sky-plane {
-          will-change: transform, opacity;
-          animation: jrsSkyPlane 14s linear infinite;
+        .jrs-orb-b {
+          will-change: transform;
+          animation: jrsOrbDriftB 22s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .jrs-login-route,
@@ -202,76 +219,78 @@ export default function PortalLoginPage() {
           .jrs-hero-in,
           .jrs-hub-pulse,
           .jrs-paper-plane,
-          .jrs-bg-drift,
-          .jrs-sky-plane {
+          .jrs-orb-a,
+          .jrs-orb-b {
             animation: none;
           }
         }
       `}</style>
 
-      {/* Fondo Corporativo Claro Vivo (solo tablet / escritorio; móvil conserva cabecera navy limpia) */}
+      {/* Fondo Ambiental Obsidiana estilo Apple mejorado (solo tablet / escritorio, 60fps GPU) */}
       <div aria-hidden="true" className="hidden sm:block pointer-events-none absolute inset-0 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/portal-login-bg.jpg"
-          alt=""
-          className="jrs-bg-drift w-full h-full object-cover object-center"
+        {/* Spotlight interactivo dual que sigue el cursor */}
+        <div
+          className="fixed inset-0 z-0 transition-opacity duration-500"
+          style={{
+            background:
+              'radial-gradient(660px circle at var(--mx) var(--my), rgba(28, 98, 137, 0.26), rgba(245, 158, 11, 0.05) 38%, transparent 66%)',
+          }}
         />
-        {/* Velo perlado muy sutil para suavizar el contraste detrás de la tarjeta */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-[#0B2737]/15" />
 
-        {/* Capa SVG dinámica 60fps: rutas luminosas animadas + pulsos + avión cruzando el cielo */}
+        {/* Orbes corporativos suaves en radial-gradient puro (sin blur pesado = 0 lag) */}
+        <div
+          className="jrs-orb-a absolute -top-52 -left-40 w-[46rem] h-[46rem] rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(18, 67, 94, 0.52) 0%, rgba(18, 67, 94, 0.14) 42%, rgba(18, 67, 94, 0) 70%)',
+          }}
+        />
+        <div
+          className="jrs-orb-b absolute -bottom-56 -right-44 w-[44rem] h-[44rem] rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(245, 158, 11, 0.06) 42%, rgba(245, 158, 11, 0) 70%)',
+          }}
+        />
+        <div
+          className="jrs-orb-a absolute top-[22%] right-[8%] w-[28rem] h-[28rem] rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(255, 79, 100, 0.13) 0%, rgba(255, 79, 100, 0.03) 45%, rgba(255, 79, 100, 0) 70%)',
+          }}
+        />
+
+        {/* Malla punteada geométrica de precisión con viñeta radial */}
+        <div
+          className="absolute inset-0 opacity-[0.075]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.6) 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+            maskImage: 'radial-gradient(ellipse 78% 78% at 50% 50%, black 35%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 78% 78% at 50% 50%, black 35%, transparent 100%)',
+          }}
+        />
+
+        {/* Estelas de luz ultrafinas fluyendo silenciosamente en el fondo */}
         <svg
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 w-full h-full"
+          className="absolute inset-0 w-full h-full opacity-[0.16]"
         >
-          {/* Arcos luminosos convergiendo hacia América Central / Costa Rica */}
           <path
-            d="M 540 370 Q 740 240 960 420"
+            d="M -60 220 Q 340 80 720 460 T 1500 280"
             fill="none"
             stroke="#F59E0B"
-            strokeWidth="2"
-            strokeLinecap="round"
-            opacity="0.7"
+            strokeWidth="1.2"
             className="jrs-login-route"
           />
           <path
-            d="M 1320 220 Q 1120 260 960 420"
+            d="M -40 720 Q 420 520 760 460 T 1490 660"
             fill="none"
-            stroke="#FF4F64"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            opacity="0.65"
+            stroke="#38BDF8"
+            strokeWidth="1.1"
             className="jrs-login-route-slow"
           />
-          <path
-            d="M 650 580 Q 810 470 960 420"
-            fill="none"
-            stroke="#F59E0B"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            opacity="0.55"
-            className="jrs-login-route"
-          />
-
-          {/* Pulsos dorados en nodos del globo */}
-          <circle cx="960" cy="420" r="14" fill="#F59E0B" opacity="0.28" className="jrs-hub-pulse" />
-          <circle cx="960" cy="420" r="5" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2" />
-          <circle cx="860" cy="215" r="9" fill="#F59E0B" opacity="0.24" className="jrs-hub-pulse" />
-          <circle cx="1320" cy="220" r="9" fill="#FF4F64" opacity="0.24" className="jrs-hub-pulse" />
-
-          {/* Avión sutil con estela cruzando el cielo superior izquierdo */}
-          <g className="jrs-sky-plane" transform="translate(260, 210)">
-            <line x1="-70" y1="8" x2="-6" y2="2" stroke="url(#skyTrail)" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M 0 0 L 18 -4 L 8 4 L 11 10 L 5 5 L -4 6 Z" fill="#0B2737" opacity="0.55" />
-          </g>
-          <defs>
-            <linearGradient id="skyTrail" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.85" />
-            </linearGradient>
-          </defs>
         </svg>
       </div>
 
@@ -362,8 +381,9 @@ export default function PortalLoginPage() {
         </div>
       </div>
 
-      {/* Contenedor Principal: Bottom Sheet en móvil / Split-Screen Logístico Premium en escritorio */}
-      <div className="jrs-sheet-in relative z-10 w-full sm:max-w-[460px] lg:max-w-[1040px] sm:mx-auto flex-1 sm:flex-none rounded-t-[2rem] sm:rounded-[2rem] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_28px_80px_-20px_rgba(11,39,55,0.32)] border-t sm:border border-slate-200/80 overflow-hidden flex flex-col">
+      {/* Contenedor Principal: Bottom Sheet en móvil / Monolito Split-Screen estilo Apple en escritorio */}
+      <div className="jrs-sheet-in relative z-10 w-full sm:max-w-[460px] lg:max-w-[1040px] sm:mx-auto flex-1 sm:flex-none sm:p-[1px] sm:rounded-[2rem] sm:bg-gradient-to-b sm:from-white/25 sm:via-white/10 sm:to-white/[0.04] sm:shadow-[0_40px_110px_-20px_rgba(0,0,0,0.88)] flex flex-col">
+        <div className="flex-1 sm:flex-none rounded-t-[2rem] sm:rounded-[calc(2rem-1px)] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-none overflow-hidden flex flex-col">
         {/* Barra tricolor corporativa superior (tablet / escritorio) */}
         <div className="hidden sm:flex h-1 w-full shrink-0">
           <div className="w-[55%] bg-[#0B2737]" />
@@ -837,6 +857,7 @@ export default function PortalLoginPage() {
               </div>
             </div>
           </section>
+        </div>
         </div>
       </div>
     </div>
