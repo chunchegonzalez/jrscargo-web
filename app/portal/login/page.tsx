@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useChristmasSeason } from '@/lib/holiday';
-import { AnimatedSnowfall, SantaHatSvg } from '@/components/ui/ChristmasDecor';
+import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
 import PortalPwaInstall from '@/components/portal/PortalPwaInstall';
 
 export default function PortalLoginPage() {
@@ -129,7 +129,7 @@ export default function PortalLoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-b lg:bg-gradient-to-br from-[#061521] via-[#0B2737] to-[#10384F] flex flex-col lg:items-center lg:justify-center sm:p-5 lg:p-8 relative overflow-hidden">
+    <div className="min-h-[100dvh] bg-gradient-to-b from-[#061521] via-[#0B2737] to-[#10384F] sm:bg-none sm:bg-[#F2F6FA] flex flex-col lg:items-center lg:justify-center sm:p-5 lg:p-8 relative overflow-hidden">
       {/* Animaciones livianas GPU (60fps en móvil y escritorio) */}
       <style jsx global>{`
         @keyframes jrsLoginRouteFlow {
@@ -148,18 +148,23 @@ export default function PortalLoginPage() {
           0%, 100% { transform: scale(1); opacity: 0.7; }
           50% { transform: scale(1.75); opacity: 0; }
         }
-        @keyframes jrsPlaneGlide {
-          0%, 100% { transform: translate3d(0, 0, 0); }
-          50% { transform: translate3d(4px, -3px, 0); }
+        @keyframes jrsPaperPlaneFly {
+          0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+          25% { transform: translate3d(2.4px, -2.6px, 0) rotate(-5deg); }
+          55% { transform: translate3d(3.8px, -1.2px, 0) rotate(2deg); }
+          80% { transform: translate3d(1.2px, -2px, 0) rotate(-3deg); }
+          100% { transform: translate3d(0, 0, 0) rotate(0deg); }
         }
-        @keyframes jrsBgCinema {
-          0% { transform: scale(1.06) translate3d(-1.8%, -0.8%, 0); }
-          50% { transform: scale(1.13) translate3d(1.6%, 0.6%, 0); }
-          100% { transform: scale(1.08) translate3d(-1%, 1.2%, 0); }
+        @keyframes jrsBgDrift {
+          0% { transform: scale(1.03) translate3d(-0.9%, -0.4%, 0); }
+          50% { transform: scale(1.08) translate3d(0.9%, 0.4%, 0); }
+          100% { transform: scale(1.05) translate3d(-0.4%, 0.7%, 0); }
         }
-        .jrs-bg-cinema {
-          will-change: transform;
-          animation: jrsBgCinema 34s ease-in-out infinite alternate;
+        @keyframes jrsSkyPlane {
+          0% { transform: translate3d(-60px, 24px, 0) rotate(-14deg); opacity: 0; }
+          12% { opacity: 0.75; }
+          85% { opacity: 0.75; }
+          100% { transform: translate3d(420px, -110px, 0) rotate(-14deg); opacity: 0; }
         }
         .jrs-login-route {
           stroke-dasharray: 6 10;
@@ -180,8 +185,18 @@ export default function PortalLoginPage() {
           transform-origin: center;
           animation: jrsHubPulse 2.4s ease-out infinite;
         }
-        .jrs-plane-glide {
-          animation: jrsPlaneGlide 3s ease-in-out infinite;
+        .jrs-paper-plane {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: jrsPaperPlaneFly 2.8s ease-in-out infinite;
+        }
+        .jrs-bg-drift {
+          will-change: transform;
+          animation: jrsBgDrift 30s ease-in-out infinite alternate;
+        }
+        .jrs-sky-plane {
+          will-change: transform, opacity;
+          animation: jrsSkyPlane 14s linear infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .jrs-login-route,
@@ -189,96 +204,95 @@ export default function PortalLoginPage() {
           .jrs-sheet-in,
           .jrs-hero-in,
           .jrs-hub-pulse,
-          .jrs-plane-glide,
-          .jrs-bg-cinema {
+          .jrs-paper-plane,
+          .jrs-bg-drift,
+          .jrs-sky-plane {
             animation: none;
           }
         }
       `}</style>
 
-      {/* Escena logística fotográfica real en movimiento cinematográfico continuo (60fps GPU) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Fondo Corporativo Claro Vivo (solo tablet / escritorio; móvil conserva cabecera navy limpia) */}
+      <div aria-hidden="true" className="hidden sm:block pointer-events-none absolute inset-0 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/portal-login-bg.jpg"
           alt=""
-          className="jrs-bg-cinema w-full h-full object-cover object-center opacity-85"
+          className="jrs-bg-drift w-full h-full object-cover object-center"
         />
-        {/* Velo azul JRS con viñeta cinematográfica para contraste perfecto */}
-        <div className="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-br from-[#061521]/80 via-[#0B2737]/58 to-[#061521]/82" />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(6,21,33,0.18) 0%, rgba(6,21,33,0.68) 100%)',
-          }}
-        />
+        {/* Velo perlado muy sutil para suavizar el contraste detrás de la tarjeta */}
+        <div className="absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-[#0B2737]/15" />
+
+        {/* Capa SVG dinámica 60fps: rutas luminosas animadas + pulsos + avión cruzando el cielo */}
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full"
+        >
+          {/* Arcos luminosos convergiendo hacia América Central / Costa Rica */}
+          <path
+            d="M 540 370 Q 740 240 960 420"
+            fill="none"
+            stroke="#F59E0B"
+            strokeWidth="2"
+            strokeLinecap="round"
+            opacity="0.7"
+            className="jrs-login-route"
+          />
+          <path
+            d="M 1320 220 Q 1120 260 960 420"
+            fill="none"
+            stroke="#FF4F64"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            opacity="0.65"
+            className="jrs-login-route-slow"
+          />
+          <path
+            d="M 650 580 Q 810 470 960 420"
+            fill="none"
+            stroke="#F59E0B"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            opacity="0.55"
+            className="jrs-login-route"
+          />
+
+          {/* Pulsos dorados en nodos del globo */}
+          <circle cx="960" cy="420" r="14" fill="#F59E0B" opacity="0.28" className="jrs-hub-pulse" />
+          <circle cx="960" cy="420" r="5" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="860" cy="215" r="9" fill="#F59E0B" opacity="0.24" className="jrs-hub-pulse" />
+          <circle cx="1320" cy="220" r="9" fill="#FF4F64" opacity="0.24" className="jrs-hub-pulse" />
+
+          {/* Avión sutil con estela cruzando el cielo superior izquierdo */}
+          <g className="jrs-sky-plane" transform="translate(260, 210)">
+            <line x1="-70" y1="8" x2="-6" y2="2" stroke="url(#skyTrail)" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M 0 0 L 18 -4 L 8 4 L 11 10 L 5 5 L -4 6 Z" fill="#0B2737" opacity="0.55" />
+          </g>
+          <defs>
+            <linearGradient id="skyTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.85" />
+            </linearGradient>
+          </defs>
+        </svg>
       </div>
 
-      {/* Nieve en temporada navideña (solo escritorio) */}
-      {isChristmas && (
-        <div className="hidden sm:block">
-          <AnimatedSnowfall variant="dark" />
-        </div>
-      )}
-
-      {/* Cuadrícula sutil de fondo */}
+      {/* Destellos sutiles en móvil */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.055]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        }}
-      />
-
-      {/* Destellos ambientales radial-gradient puro (0 lag) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 sm:w-[34rem] sm:h-[34rem] rounded-full"
+        className="sm:hidden pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full"
         style={{
           background: 'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
         }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 sm:w-[30rem] sm:h-[30rem] rounded-full"
+        className="sm:hidden pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full"
         style={{
           background: 'radial-gradient(circle, rgba(245,158,11,0.18) 0%, rgba(245,158,11,0) 70%)',
         }}
       />
-
-      {/* Rutas logísticas animadas de fondo */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-25"
-      >
-        <path
-          d="M -60 220 Q 340 80 720 460 T 1500 280"
-          fill="none"
-          stroke="#F59E0B"
-          strokeWidth="1.5"
-          className="jrs-login-route"
-        />
-        <path
-          d="M -40 720 Q 420 520 760 460 T 1490 660"
-          fill="none"
-          stroke="#38BDF8"
-          strokeWidth="1.3"
-          className="jrs-login-route-slow"
-        />
-        <path
-          d="M 180 -40 Q 480 280 720 460 T 1240 940"
-          fill="none"
-          stroke="#FF4F64"
-          strokeWidth="1.2"
-          opacity="0.65"
-          className="jrs-login-route"
-        />
-      </svg>
 
       {/* Cabecera tipo App en Móvil (fuera de la tarjeta blanca para sensación nativa + safe-area) */}
       <div
@@ -355,7 +369,7 @@ export default function PortalLoginPage() {
       </div>
 
       {/* Contenedor Principal: Bottom Sheet en móvil / Split-Screen Logístico Premium en escritorio */}
-      <div className="jrs-sheet-in relative z-10 w-full sm:max-w-[460px] lg:max-w-[1040px] sm:mx-auto flex-1 sm:flex-none rounded-t-[2rem] sm:rounded-[2rem] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_32px_90px_-20px_rgba(0,0,0,0.8)] border-t sm:border border-white/15 overflow-hidden flex flex-col">
+      <div className="jrs-sheet-in relative z-10 w-full sm:max-w-[460px] lg:max-w-[1040px] sm:mx-auto flex-1 sm:flex-none rounded-t-[2rem] sm:rounded-[2rem] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_28px_80px_-20px_rgba(11,39,55,0.32)] border-t sm:border border-slate-200/80 overflow-hidden flex flex-col">
         {/* Barra tricolor corporativa superior (tablet / escritorio) */}
         <div className="hidden sm:flex h-1 w-full shrink-0">
           <div className="w-[55%] bg-[#0B2737]" />
@@ -382,7 +396,7 @@ export default function PortalLoginPage() {
               }}
             />
 
-            {/* Marca + Badge en vivo */}
+            {/* Marca */}
             <div className="relative z-10 flex items-center justify-between gap-3">
               <Link href="/" className="flex items-center gap-3 group">
                 <div className="relative w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0 group-hover:scale-105 transition-transform">
@@ -398,11 +412,6 @@ export default function PortalLoginPage() {
                   </p>
                 </div>
               </Link>
-
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/25 text-[11px] font-semibold text-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {isEn ? 'Live tracking' : 'En línea'}
-              </span>
             </div>
 
             {/* Titular + Mapa animado de rutas internacionales hacia Costa Rica */}
@@ -447,34 +456,26 @@ export default function PortalLoginPage() {
                 >
                   {/* Arcos animados desde Miami, Madrid y China hacia Costa Rica */}
                   <path
-                    d="M 52 34 Q 145 12 248 92"
+                    d="M 52 34 Q 145 12 248 86"
                     stroke="#FACC15"
                     strokeWidth="2"
                     strokeLinecap="round"
                     className="jrs-login-route"
                   />
                   <path
-                    d="M 278 24 Q 272 56 248 92"
+                    d="M 278 24 Q 272 52 248 86"
                     stroke="#38BDF8"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                     className="jrs-login-route-slow"
                   />
                   <path
-                    d="M 408 42 Q 340 28 248 92"
+                    d="M 408 42 Q 340 28 248 86"
                     stroke="#FF4F64"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                     className="jrs-login-route"
                   />
-
-                  {/* Avión corporativo JRS en vuelo sobre ruta Miami → CR */}
-                  <g className="jrs-plane-glide">
-                    <circle cx="155" cy="42" r="13" fill="#0B2737" stroke="#FACC15" strokeWidth="1.5" />
-                    <circle cx="156" cy="42" r="6.5" fill="#FF4F64" />
-                    <path d="M 146 46 L 164 36 L 156 44 L 146 46 Z" fill="#FFFFFF" />
-                    <path d="M 164 36 L 158 50 L 156 44 L 164 36 Z" fill="#FBC547" />
-                  </g>
 
                   {/* Hub Miami */}
                   <circle cx="52" cy="34" r="7" fill="#FACC15" opacity="0.25" className="jrs-hub-pulse" />
@@ -497,11 +498,17 @@ export default function PortalLoginPage() {
                     China, CN
                   </text>
 
-                  {/* Destino Costa Rica */}
-                  <circle cx="248" cy="92" r="12" fill="#34D399" opacity="0.28" className="jrs-hub-pulse" />
-                  <circle cx="248" cy="92" r="6" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
-                  <rect x="200" y="105" width="96" height="20" rx="10" fill="#10B981" fillOpacity="0.18" stroke="#34D399" strokeOpacity="0.45" />
-                  <text x="248" y="118.5" textAnchor="middle" fill="#ECFDF5" fontSize="10.5" fontWeight="800" fontFamily="system-ui, sans-serif">
+                  {/* Destino Costa Rica con el logo oficial JRS Cargo (círculo fijo + flecha volando como avión de papel) */}
+                  <circle cx="248" cy="86" r="19" fill="#FACC15" opacity="0.16" className="jrs-hub-pulse" />
+                  <circle cx="248" cy="86" r="15.5" fill="#0B2737" stroke="#FACC15" strokeWidth="1.8" />
+                  <circle cx="249.5" cy="86" r="8.2" fill="#FF4F64" />
+                  <g className="jrs-paper-plane">
+                    <path d="M 237 90.5 L 259.5 78.5 L 249.5 88.2 L 237 90.5 Z" fill="#FFFFFF" />
+                    <path d="M 259.5 78.5 L 252 95 L 249.5 88.2 L 259.5 78.5 Z" fill="#FBC547" />
+                  </g>
+
+                  <rect x="200" y="108" width="96" height="20" rx="10" fill="#0B2737" fillOpacity="0.85" stroke="#FACC15" strokeOpacity="0.55" />
+                  <text x="248" y="121.5" textAnchor="middle" fill="#FEF9C3" fontSize="10.5" fontWeight="800" fontFamily="system-ui, sans-serif">
                     Costa Rica · CR
                   </text>
                 </svg>
