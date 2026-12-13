@@ -331,13 +331,66 @@
   will-change: transform, opacity;
 }
 
+@keyframes jrsBoxFlapLeft {
+  0%, 14%, 86%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  34%, 68% {
+    transform: rotate(-28deg) translate3d(-1.2px, -1.4px, 0);
+  }
+}
+
+@keyframes jrsBoxFlapRight {
+  0%, 14%, 86%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  34%, 68% {
+    transform: rotate(28deg) translate3d(1.2px, -1.4px, 0);
+  }
+}
+
+@keyframes jrsBoxPeekGlow {
+  0%, 22%, 80%, 100% {
+    transform: translate3d(0, 2px, 0) scale(0.4);
+    opacity: 0;
+  }
+  42%, 62% {
+    transform: translate3d(0, -1.5px, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.jrs-box-flap-left {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: jrsBoxFlapLeft 3s ease-in-out infinite;
+  will-change: transform;
+}
+
+.jrs-box-flap-right {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  animation: jrsBoxFlapRight 3s ease-in-out infinite;
+  will-change: transform;
+}
+
+.jrs-box-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jrsBoxPeekGlow 3s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jrs-track-plane,
   .jrs-track-truck,
   .jrs-track-pulse,
   .jrs-wh-door,
   .jrs-wh-pkg-1,
-  .jrs-wh-pkg-2 {
+  .jrs-wh-pkg-2,
+  .jrs-box-flap-left,
+  .jrs-box-flap-right,
+  .jrs-box-glow {
     animation: none;
   }
 }

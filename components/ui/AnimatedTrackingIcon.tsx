@@ -54,6 +54,44 @@ function AnimatedWarehouseSvg({ size }: { size: number }) {
   );
 }
 
+function AnimatedOpeningPackageSvg({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {/* Destello dorado saliendo al abrir la caja */}
+      <g className="jrs-box-glow">
+        <circle cx="12" cy="8.2" r="2.1" fill="#FACC15" stroke="none" />
+        <path d="M12 4.2v1.6M9.2 6l1 1M14.8 6l-1 1" stroke="#FACC15" strokeWidth="1.4" />
+      </g>
+
+      {/* Solapa superior izquierda que se abre */}
+      <path
+        d="M3.5 9.8 L12 5.4 L12 13.8 L3.5 9.8 Z"
+        className="jrs-box-flap-left"
+      />
+
+      {/* Solapa superior derecha que se abre */}
+      <path
+        d="M20.5 9.8 L12 5.4 L12 13.8 L20.5 9.8 Z"
+        className="jrs-box-flap-right"
+      />
+
+      {/* Cuerpo inferior de la caja */}
+      <path d="M3.5 9.8 V17.4 L12 21.6 L20.5 17.4 V9.8" />
+      <path d="M12 13.8 V21.6" />
+    </svg>
+  );
+}
+
 export default function AnimatedTrackingIcon({
   iconName,
   statusText,
@@ -102,13 +140,12 @@ export default function AnimatedTrackingIcon({
       : <Truck size={size} />;
   }
 
-  // 4. Aduanas / Nacionalización
+  // 4. Aduanas / Nacionalización (caja abriéndose para revisión)
   if (s.includes('aduana') || s.includes('nacionalizado')) {
-    return (
-      <Package
-        size={size}
-        className={isActive ? 'jrs-track-pulse' : undefined}
-      />
+    return isActive ? (
+      <AnimatedOpeningPackageSvg size={size} />
+    ) : (
+      <Package size={size} />
     );
   }
 
@@ -153,6 +190,10 @@ export default function AnimatedTrackingIcon({
       return <CheckCircle2 size={size} />;
     case 'package':
     default:
-      return <Package size={size} className={isActive ? 'jrs-track-pulse' : undefined} />;
+      return isActive ? (
+        <AnimatedOpeningPackageSvg size={size} />
+      ) : (
+        <Package size={size} />
+      );
   }
 }
