@@ -24,6 +24,13 @@ export default function AnimatedTrackingIcon({
   size = 18,
 }: AnimatedTrackingIconProps) {
   const s = (statusText || '').toLowerCase();
+  const motionSize = isActive ? Math.max(11, Math.round(size * 0.78)) : size;
+
+  const wrapMotion = (node: React.ReactNode) => (
+    <span className="inline-flex items-center justify-center w-full h-full rounded-full overflow-hidden">
+      {node}
+    </span>
+  );
 
   // 1. Entregado final (estático y nítido)
   if (s.includes('entregad') && !s.includes('por entregar')) {
@@ -53,12 +60,9 @@ export default function AnimatedTrackingIcon({
     s.includes('en ruta') ||
     s.includes('reparto')
   ) {
-    return (
-      <Truck
-        size={size}
-        className={isActive ? 'jrs-track-truck' : undefined}
-      />
-    );
+    return isActive
+      ? wrapMotion(<Truck size={motionSize} className="jrs-track-truck" />)
+      : <Truck size={size} />;
   }
 
   // 4. Aduanas / Nacionalización
@@ -78,12 +82,9 @@ export default function AnimatedTrackingIcon({
     s.includes('vuelo') ||
     s.includes('camino')
   ) {
-    return (
-      <Plane
-        size={size}
-        className={isActive ? 'jrs-track-plane' : undefined}
-      />
-    );
+    return isActive
+      ? wrapMotion(<Plane size={motionSize} className="jrs-track-plane" />)
+      : <Plane size={size} />;
   }
 
   // 6. Recibido / En Bodega origen
@@ -99,9 +100,13 @@ export default function AnimatedTrackingIcon({
   // Fallback por nombre de ícono del API
   switch (iconName) {
     case 'plane':
-      return <Plane size={size} className={isActive ? 'jrs-track-plane' : undefined} />;
+      return isActive
+        ? wrapMotion(<Plane size={motionSize} className="jrs-track-plane" />)
+        : <Plane size={size} />;
     case 'truck':
-      return <Truck size={size} className={isActive ? 'jrs-track-truck' : undefined} />;
+      return isActive
+        ? wrapMotion(<Truck size={motionSize} className="jrs-track-truck" />)
+        : <Truck size={size} />;
     case 'warehouse':
       return <Warehouse size={size} className={isActive ? 'jrs-track-pulse' : undefined} />;
     case 'circle':
