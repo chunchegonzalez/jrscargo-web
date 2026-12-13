@@ -284,9 +284,45 @@ export default function Rates() {
 
                     {/* Fila de Icono e Importe */}
                     <div className="flex items-center gap-4 mb-4">
-                      {/* Contenedor del icono */}
-                      <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-[#12435e] group-hover:bg-blue-50/60 group-hover:text-brand-blue group-hover:border-blue-200 transition-colors shrink-0">
-                        <Icon size={24} strokeWidth={2.2} />
+                      {/* Contenedor del icono con animación al pasar el mouse */}
+                      <div className="relative overflow-hidden w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-[#12435e] group-hover:bg-sky-50/80 group-hover:text-brand-blue group-hover:border-sky-200 transition-colors shrink-0">
+                        {rate.serviceType === 'sea' ? (
+                          <>
+                            <Icon
+                              size={24}
+                              strokeWidth={2.2}
+                              className="jrs-rate-ship relative z-10 transition-transform duration-300 group-hover:-translate-y-0.5"
+                            />
+                            {/* Olas animadas de agua (se activan al pasar el mouse) */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-4 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                            >
+                              <svg
+                                viewBox="0 0 120 16"
+                                preserveAspectRatio="none"
+                                className="jrs-rate-wave-slow absolute bottom-0 left-0 w-[200%] h-3.5 text-sky-400/45"
+                                fill="currentColor"
+                              >
+                                <path d="M0 8 Q15 2 30 8 T60 8 T90 8 T120 8 V16 H0 Z" />
+                              </svg>
+                              <svg
+                                viewBox="0 0 120 16"
+                                preserveAspectRatio="none"
+                                className="jrs-rate-wave absolute bottom-0 left-0 w-[200%] h-3 text-[#12435e]/35"
+                                fill="currentColor"
+                              >
+                                <path d="M0 7 Q15 13 30 7 T60 7 T90 7 T120 7 V16 H0 Z" />
+                              </svg>
+                            </div>
+                          </>
+                        ) : (
+                          <Icon
+                            size={24}
+                            strokeWidth={2.2}
+                            className="jrs-rate-plane relative z-10"
+                          />
+                        )}
                       </div>
 
                       {/* Bloque de precio y unidad */}
