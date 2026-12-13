@@ -36,17 +36,8 @@ export default function PortalLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [splashPhase, setSplashPhase] = useState<'visible' | 'fading' | 'done'>('visible');
+  const [redirecting, setRedirecting] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const fadeTimer = setTimeout(() => setSplashPhase('fading'), 900);
-    const doneTimer = setTimeout(() => setSplashPhase('done'), 1280);
-    return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(doneTimer);
-    };
-  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') return;
@@ -121,6 +112,7 @@ export default function PortalLoginPage() {
         } catch {
           // ignore storage errors
         }
+        setRedirecting(true);
         router.push('/portal');
         router.refresh();
       } else {
@@ -194,16 +186,15 @@ export default function PortalLoginPage() {
           0% { opacity: 0; transform: scale(0.84) translate3d(0, 10px, 0); }
           100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
         }
-        @keyframes jrsSplashBar {
-          0% { transform: scaleX(0); }
-          100% { transform: scaleX(1); }
+        @keyframes jrsSplashBarLoop {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(220%); }
         }
         .jrs-splash-pop {
-          animation: jrsSplashPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+          animation: jrsSplashPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .jrs-splash-bar {
-          transform-origin: left center;
-          animation: jrsSplashBar 0.88s cubic-bezier(0.22, 1, 0.36, 1) both;
+        .jrs-splash-bar-loop {
+          animation: jrsSplashBarLoop 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
         @keyframes jrsRadarWave {
           0% { transform: scale(0.85); opacity: 0.75; }
@@ -280,23 +271,22 @@ export default function PortalLoginPage() {
           .jrs-cr-float,
           .jrs-cr-shimmer,
           .jrs-splash-pop,
-          .jrs-splash-bar {
+          .jrs-splash-bar-loop {
             animation: none;
           }
         }
       `}</style>
 
-      {/* Splash / Intro rápido con el logo oficial de JRS Cargo antes de revelar el inicio de sesión */}
-      {splashPhase !== 'done' && (
+      {/* Pantalla de carga con el logo oficial de JRS Cargo al iniciar sesión */}
+      {(loading || redirecting) && (
         <div
-          aria-hidden="true"
-          className={`fixed inset-0 z-50 bg-[#030A11] flex flex-col items-center justify-center transition-all duration-300 ease-out ${
-            splashPhase === 'fading' ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
-          }`}
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 bg-[#030A11]/95 backdrop-blur-md flex flex-col items-center justify-center px-6"
         >
           <div className="relative flex flex-col items-center jrs-splash-pop">
             <div className="relative flex items-center justify-center">
-              <span className="absolute w-24 h-24 rounded-3xl border border-[#FACC15]/40 jrs-radar-wave" />
+              <span className="absolute w-24 h-24 rounded-3xl border border-[#FACC15]/45 jrs-radar-wave" />
               <span className="absolute w-24 h-24 rounded-3xl border border-white/25 jrs-radar-wave-delay" />
               <div className="relative w-20 h-20 rounded-3xl bg-white p-3 flex items-center justify-center shadow-[0_24px_60px_rgba(0,0,0,0.65)] ring-1 ring-white/85 overflow-hidden">
                 <Image
@@ -312,12 +302,22 @@ export default function PortalLoginPage() {
             </div>
 
             <p className="mt-5 font-extrabold text-lg tracking-tight text-white">JRS CARGO</p>
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.26em] text-[#FACC15] mt-1">
-              {isEn ? 'Client Portal' : 'Portal de Clientes'}
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#FACC15] mt-1">
+              {redirecting
+                ? isEn
+                  ? 'Opening your Portal...'
+                  : 'Abriendo tu Portal...'
+                : isEn
+                ? 'Signing you in...'
+                : 'Ingresando a tu Portal...'}
             </p>
 
-            <div className="mt-5 w-32 h-[2px] rounded-full bg-white/10 overflow-hidden">
-              <div className="w-full h-full bg-gradient-to-r from-[#38BDF8] via-[#FACC15] to-[#FF4F64] jrs-splash-bar" />
+            <div className="mt-5 w-36 h-[2.5px] rounded-full bg-white/10 overflow-hidden relative">
+              {redirecting ? (
+                <div className="w-full h-full bg-gradient-to-r from-[#38BDF8] via-[#FACC15] to-[#10B981]" />
+              ) : (
+                <div className="w-1/2 h-full bg-gradient-to-r from-[#38BDF8] via-[#FACC15] to-[#FF4F64] jrs-splash-bar-loop" />
+              )}
             </div>
           </div>
         </div>
