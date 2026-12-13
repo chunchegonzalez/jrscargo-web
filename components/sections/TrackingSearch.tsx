@@ -132,29 +132,45 @@ export default function TrackingSearch() {
 
         {/* Clean Search Form */}
         <div data-parallax-content className={`relative max-w-3xl mx-auto ${result ? 'mb-10 sm:mb-12' : 'mb-0'}`}>
-          <form onSubmit={handleSearch} className="relative bg-white flex flex-col sm:flex-row gap-3 p-3 rounded-[2rem] shadow-[0_4px_24px_rgba(18,67,94,0.08)] items-center border border-slate-200/90">
+          <form onSubmit={handleSearch} className="group/form relative bg-white flex flex-col sm:flex-row gap-2.5 p-2.5 sm:p-3 rounded-[2rem] shadow-[0_8px_30px_-8px_rgba(11,39,55,0.12)] focus-within:shadow-[0_14px_40px_-10px_rgba(18,67,94,0.22)] focus-within:border-[#12435E]/40 items-center border border-slate-200/90 transition-all duration-300">
             <div className="relative flex-1 w-full">
-              <div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
-                <Search size={24} className="text-brand-text-light group-focus-within:text-brand-blue transition-colors" />
+              <div className="absolute inset-y-0 left-0 pl-5 sm:pl-6 flex items-center pointer-events-none">
+                <Search size={22} className="text-slate-400 group-focus-within/form:text-[#12435E] transition-colors" />
               </div>
               <input
                 type="text"
                 value={trackingNumber}
                 onChange={(e) => setTrackingNumber(e.target.value)}
                 placeholder={t.tracking.inputPlaceholder}
-                className="w-full pl-16 pr-6 py-4 rounded-2xl bg-transparent border-transparent text-brand-blue font-bold text-lg placeholder:text-gray-400 placeholder:font-medium focus:ring-0 focus:outline-none"
+                className="w-full pl-14 sm:pl-16 pr-5 py-4 rounded-2xl bg-transparent border-transparent text-[#0B2737] font-bold text-base sm:text-lg placeholder:text-slate-400 placeholder:font-medium focus:ring-0 focus:outline-none"
               />
             </div>
-            
+
             <button
               type="submit"
               disabled={isLoading || !trackingNumber.trim()}
-              className="w-full sm:w-auto btn-primary py-4 px-8 text-lg rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed group/btn hover:scale-[1.02] transition-transform"
+              className="group/btn relative overflow-hidden w-full sm:w-auto h-14 px-6 sm:px-7 rounded-2xl bg-gradient-to-r from-[#0B2737] via-[#12435E] to-[#0B2737] text-white font-bold text-sm sm:text-base tracking-tight shadow-[0_10px_28px_-8px_rgba(11,39,55,0.6)] hover:shadow-[0_14px_34px_-8px_rgba(18,67,94,0.7)] ring-1 ring-inset ring-white/15 flex items-center justify-center gap-3 disabled:opacity-55 disabled:cursor-not-allowed hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-200 cursor-pointer shrink-0"
             >
+              {/* Brillo diagonal especular al pasar el mouse */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-16 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-24 group-hover/btn:translate-x-[260px] transition-transform duration-700 ease-out"
+              />
+
               {isLoading ? (
-                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <>
+                  <span className="w-5 h-5 border-2 border-[#FACC15] border-t-transparent rounded-full animate-spin shrink-0" />
+                  <span className="relative z-10">
+                    {language === 'en' ? 'Tracking...' : 'Buscando...'}
+                  </span>
+                </>
               ) : (
-                <>{t.tracking.searchBtn} <ChevronRight size={20} className="group-hover/btn:translate-x-1 transition-transform" /></>
+                <>
+                  <span className="relative z-10">{t.tracking.searchBtn}</span>
+                  <span className="relative z-10 w-7 h-7 rounded-full bg-[#FACC15]/15 border border-[#FACC15]/30 text-[#FACC15] flex items-center justify-center group-hover/btn:bg-[#FACC15] group-hover/btn:text-[#0B2737] transition-all duration-200">
+                    <ChevronRight size={16} strokeWidth={2.7} className="group-hover/btn:translate-x-0.5 transition-transform" />
+                  </span>
+                </>
               )}
             </button>
           </form>
