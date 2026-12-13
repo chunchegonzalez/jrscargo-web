@@ -630,10 +630,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
       {/* Main Content */}
       <div className="flex-1 lg:pl-[17.25rem] min-w-0 flex flex-col min-h-[100dvh]">
-        <header
-          style={{ paddingTop: 'env(safe-area-inset-top)' }}
-          className="bg-white/85 backdrop-blur-xl border-b border-slate-200/70 px-3.5 sm:px-6 sticky top-0 z-30"
-        >
+        <header className="bg-white lg:bg-white/90 lg:backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 sticky top-0 z-30">
           <div className="h-16 w-full flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
@@ -739,7 +736,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         {/* Barra de navegación inferior estilo App nativa (solo celular / tablet) */}
         <nav
           aria-label="Navegación rápida móvil"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(11,39,55,0.08)]"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(11,39,55,0.08)]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">

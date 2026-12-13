@@ -2,10 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import PortalLayoutClient from './PortalLayoutClient';
 
 export const viewport: Viewport = {
-  themeColor: '#061521',
+  themeColor: '#FFFFFF',
   width: 'device-width',
   initialScale: 1,
-  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
   manifest: '/manifest-portal.json',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'JRS Cargo',
   },
   formatDetection: {
