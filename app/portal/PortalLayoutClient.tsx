@@ -387,22 +387,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Destellos ambientales suaves para profundidad glass */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -left-16 w-56 h-56 rounded-full"
-          style={{
-            background: 'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -right-16 w-60 h-60 rounded-full"
-          style={{
-            background: 'radial-gradient(circle, rgba(250,204,21,0.16) 0%, rgba(250,204,21,0) 70%)',
-          }}
-        />
-
         {/* Efecto navideño sutil en la barra lateral (solo temporada navideña) */}
         {isChristmas && (
           <>

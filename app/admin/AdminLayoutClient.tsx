@@ -446,22 +446,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       } ${isDesktopSidebarOpen ? 'lg:translate-x-0' : 'lg:-translate-x-[120%]'} print:hidden`}>
 
-        {/* Destellos ambientales suaves (GPU puro, 0 lag) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -left-16 w-56 h-56 rounded-full"
-          style={{
-            background: 'radial-gradient(circle, rgba(56,189,248,0.2) 0%, rgba(56,189,248,0) 70%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -right-16 w-56 h-56 rounded-full"
-          style={{
-            background: 'radial-gradient(circle, rgba(250,204,21,0.14) 0%, rgba(250,204,21,0) 70%)',
-          }}
-        />
-
         {/* Sidebar Header */}
         <div className="relative z-10 h-16 flex items-center justify-between px-4 border-b border-white/10 bg-white/[0.03] shrink-0">
           {isNavigating && (
