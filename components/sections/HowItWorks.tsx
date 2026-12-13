@@ -250,9 +250,20 @@ export default function HowItWorks() {
                     {/* Cabecera de tarjeta: Icono compacto con su color original + etiqueta sutil */}
                     <div className="flex items-center justify-between gap-2 mb-3.5">
                       <div
-                        className={`w-10 h-10 rounded-xl ${step.badgeColor} flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105`}
+                        className={`w-10 h-10 rounded-xl overflow-hidden ${step.badgeColor} flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105`}
                       >
-                        <Icon size={19} />
+                        <Icon
+                          size={19}
+                          className={
+                            idx === 0
+                              ? 'jrs-step-user'
+                              : idx === 1
+                              ? 'jrs-step-bag'
+                              : idx === 2
+                              ? 'jrs-step-box'
+                              : 'jrs-step-truck'
+                          }
+                        />
                       </div>
 
                       <span

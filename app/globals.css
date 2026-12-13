@@ -443,6 +443,48 @@
   will-change: transform;
 }
 
+/* HowItWorks 4-step card hover animations (only active on card hover) */
+@keyframes jrsStepUserPop {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  45% { transform: translate3d(0, -2.5px, 0) scale(1.12); }
+  70% { transform: translate3d(0, 0.5px, 0) scale(0.97); }
+}
+
+@keyframes jrsStepBagSwing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg) translate3d(0, -1px, 0); }
+  65% { transform: rotate(12deg) translate3d(0, -1px, 0); }
+}
+
+@keyframes jrsStepBoxBounce {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  30% { transform: translate3d(0, -4px, 0) scale(0.94, 1.06); }
+  60% { transform: translate3d(0, 1px, 0) scale(1.06, 0.94); }
+  80% { transform: translate3d(0, -1.5px, 0) scale(0.98, 1.02); }
+}
+
+.group:hover .jrs-step-user {
+  animation: jrsStepUserPop 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.group:hover .jrs-step-bag {
+  transform-origin: top center;
+  animation: jrsStepBagSwing 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.group:hover .jrs-step-box {
+  transform-origin: bottom center;
+  animation: jrsStepBoxBounce 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.group:hover .jrs-step-truck {
+  animation: jrsTrackTruckDrive 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jrs-track-plane,
   .jrs-track-truck,
@@ -456,7 +498,11 @@
   .group:hover .jrs-rate-plane,
   .group:hover .jrs-rate-ship,
   .group:hover .jrs-rate-wave,
-  .group:hover .jrs-rate-wave-slow {
+  .group:hover .jrs-rate-wave-slow,
+  .group:hover .jrs-step-user,
+  .group:hover .jrs-step-bag,
+  .group:hover .jrs-step-box,
+  .group:hover .jrs-step-truck {
     animation: none;
   }
 }
