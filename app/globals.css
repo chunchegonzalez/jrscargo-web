@@ -279,10 +279,65 @@
   will-change: transform;
 }
 
+@keyframes jrsWhDoorOpen {
+  0%, 10% {
+    transform: scaleY(1);
+  }
+  28%, 76% {
+    transform: scaleY(0.12);
+  }
+  92%, 100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes jrsWhPkgIn {
+  0%, 24% {
+    transform: translate3d(-7px, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  38% {
+    transform: translate3d(-1px, 0, 0) scale(1);
+    opacity: 1;
+  }
+  58% {
+    transform: translate3d(2px, -1px, 0) scale(0.9);
+    opacity: 0.9;
+  }
+  72%, 100% {
+    transform: translate3d(4px, -2px, 0) scale(0.45);
+    opacity: 0;
+  }
+}
+
+.jrs-wh-door {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: jrsWhDoorOpen 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.jrs-wh-pkg-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jrsWhPkgIn 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.jrs-wh-pkg-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jrsWhPkgIn 3.2s ease-in-out 0.35s infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jrs-track-plane,
   .jrs-track-truck,
-  .jrs-track-pulse {
+  .jrs-track-pulse,
+  .jrs-wh-door,
+  .jrs-wh-pkg-1,
+  .jrs-wh-pkg-2 {
     animation: none;
   }
 }
