@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import AdminOverview from './AdminOverview';
 import { useLanguage } from '@/context/LanguageContext';
+import AnimatedTrackingIcon from '@/components/ui/AnimatedTrackingIcon';
 import { usePortalSession } from '@/context/PortalSessionContext';
 import { isPortalAdminSession } from '@/lib/portal-auth';
 import {
@@ -486,16 +487,6 @@ export default function PortalDashboardPage() {
     }
   };
 
-  const renderEventIcon = (iconName?: string, statusText?: string) => {
-    const s = (statusText || '').toLowerCase();
-    if (s.includes('entregad') && !s.includes('por entregar')) return <CheckCircle2 size={15} />;
-    if (s.includes('por entregar') || s.includes('disponible')) return <MapPin size={15} />;
-    if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Truck size={15} />;
-    if (s.includes('bodega') || s.includes('recibido')) return <Warehouse size={15} />;
-    if (iconName === 'plane') return <Plane size={15} />;
-    return <Package size={15} />;
-  };
-
   return (
     <div className="space-y-6">
       {/* ==================== BARRA DE RASTREO SENCILLA ==================== */}
@@ -855,7 +846,12 @@ export default function PortalDashboardPage() {
                                       i === 0 ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
                                     }`}
                                   >
-                                    {renderEventIcon(ev.icon, ev.status)}
+                                    <AnimatedTrackingIcon
+                                      iconName={ev.icon}
+                                      statusText={ev.status}
+                                      isActive={i === 0}
+                                      size={13}
+                                    />
                                   </span>
                                   <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
                                     <p className={`text-xs sm:text-sm font-bold ${i === 0 ? 'text-[#0B2737]' : 'text-slate-700'}`}>

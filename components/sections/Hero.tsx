@@ -19,7 +19,6 @@ import {
   DynamicPineBranches,
   RouteGiftArt,
   SantaSleighArt,
-  SnowCap,
   SnowDrift,
   StringLights,
 } from '@/components/ui/ChristmasDecor';
@@ -379,7 +378,7 @@ export default function Hero() {
               style={{ containerType: 'size' }}
             >
               {/* CAPA 1 (Fondo): Mapa logístico sutil y Anillos Radar */}
-              {showChristmas && <SnowCap />}
+              {/* Sin franja de nieve superior en la tarjeta del Hero */}
               <div
                 ref={bgLayerRef}
                 data-parallax-layer="bg"

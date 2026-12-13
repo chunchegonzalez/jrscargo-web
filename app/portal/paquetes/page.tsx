@@ -16,9 +16,7 @@ import {
   X,
   Package,
   PackageCheck,
-  MapPin,
   Warehouse,
-  CheckCircle2,
   Copy,
   Check,
   ChevronDown,
@@ -32,6 +30,7 @@ import {
   User,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import AnimatedTrackingIcon from '@/components/ui/AnimatedTrackingIcon';
 import {
   fetchPortalCached,
   getCachedPortalData,
@@ -1504,14 +1503,6 @@ export default function PortalPaquetesPage() {
                   <div className="relative border-l-2 border-slate-100 ml-3 space-y-4">
                     {detail.timeline.map((ev, idx) => {
                       const isLatest = idx === 0;
-                      const st = (ev.status || '').toLowerCase();
-                      const Icon = st.includes('entregad')
-                        ? CheckCircle2
-                        : st.includes('bodega central')
-                        ? MapPin
-                        : st.includes('tránsito') || st.includes('transito')
-                        ? Plane
-                        : Warehouse;
                       return (
                         <div key={idx} className="relative pl-7">
                           <div
@@ -1521,7 +1512,12 @@ export default function PortalPaquetesPage() {
                                 : 'bg-slate-100 text-slate-400'
                             }`}
                           >
-                            <Icon size={12} />
+                            <AnimatedTrackingIcon
+                              iconName={ev.icon}
+                              statusText={ev.status}
+                              isActive={isLatest}
+                              size={12}
+                            />
                           </div>
                           <div
                             className={`p-3 rounded-xl border ${

@@ -200,6 +200,66 @@
   animation: wa-pulse 2.5s ease-in-out infinite;
 }
 
+/* Tracking timeline active state icon animations (60fps GPU) */
+@keyframes jrsTrackPlaneFly {
+  0%, 100% {
+    transform: translate3d(-1.5px, 1.5px, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(2px, -2px, 0) rotate(3deg);
+  }
+}
+
+@keyframes jrsTrackTruckDrive {
+  0% {
+    transform: translate3d(-2px, 0px, 0);
+  }
+  25% {
+    transform: translate3d(0px, -1.2px, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(2px, 0px, 0);
+  }
+  75% {
+    transform: translate3d(0px, -1px, 0) rotate(1.5deg);
+  }
+  100% {
+    transform: translate3d(-2px, 0px, 0);
+  }
+}
+
+@keyframes jrsTrackSoftPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.jrs-track-plane {
+  animation: jrsTrackPlaneFly 1.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.jrs-track-truck {
+  animation: jrsTrackTruckDrive 1.3s ease-in-out infinite;
+  will-change: transform;
+}
+
+.jrs-track-pulse {
+  animation: jrsTrackSoftPulse 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jrs-track-plane,
+  .jrs-track-truck,
+  .jrs-track-pulse {
+    animation: none;
+  }
+}
+
 /* Animations for Glowing Tracking Section */
 @keyframes blob {
   0% { transform: translate(0px, 0px) scale(1); }

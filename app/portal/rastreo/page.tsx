@@ -10,7 +10,6 @@ import {
   Plane,
   CheckCircle2,
   Warehouse,
-  Truck,
   MapPin,
   Image as ImageIcon,
   ClipboardPaste,
@@ -22,6 +21,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import AnimatedTrackingIcon from '@/components/ui/AnimatedTrackingIcon';
 
 function translateTrackingText(text: string | undefined, isEn: boolean): string {
   if (!text) return '';
@@ -312,30 +312,9 @@ export default function PortalRastreoPage() {
     }
   };
 
-  const renderIcon = (iconName?: string, statusText?: string) => {
-    const s = (statusText || '').toLowerCase();
-    if (s.includes('entregado') && !s.includes('por entregar')) return <CheckCircle2 size={18} />;
-    if (s.includes('bodega central') || s.includes('por entregar') || s.includes('bodega costa rica') || s.includes('disponible')) return <MapPin size={18} />;
-    if (s.includes('nacionalizado') && (s.includes('tránsito') || s.includes('transito'))) return <Truck size={18} />;
-    if (s.includes('aduana')) return <Package size={18} />;
-    if (s.includes('tránsito') || s.includes('transito') || s.includes('camino')) return <Plane size={18} />;
-    if (s.includes('bodega') || s.includes('warehouse') || s.includes('recibido')) return <Warehouse size={18} />;
-
-    switch (iconName) {
-      case 'plane':
-        return <Plane size={18} />;
-      case 'truck':
-        return <Truck size={18} />;
-      case 'warehouse':
-        return <Warehouse size={18} />;
-      case 'package':
-        return <Package size={18} />;
-      case 'circle':
-        return <CheckCircle2 size={18} />;
-      default:
-        return <Package size={18} />;
-    }
-  };
+  const renderIcon = (iconName?: string, statusText?: string, isActive = false) => (
+    <AnimatedTrackingIcon iconName={iconName} statusText={statusText} isActive={isActive} size={18} />
+  );
 
   const formatDate = (isoString: string) => {
     try {
@@ -733,7 +712,7 @@ export default function PortalRastreoPage() {
                               isLatest ? 'bg-[#0B2737] text-[#FACC15]' : 'bg-slate-100 text-slate-400'
                             }`}
                           >
-                            {renderIcon(event.icon, event.status)}
+                            {renderIcon(event.icon, event.status, isLatest)}
                           </div>
 
                           <div
