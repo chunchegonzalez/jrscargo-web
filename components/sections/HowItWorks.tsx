@@ -15,76 +15,25 @@ import {
   Clock,
   ShieldCheck
 } from 'lucide-react';
-import { FaAmazon, FaApple, FaEbay } from 'react-icons/fa';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 
 type BrandStore = {
   name: string;
-  renderLogo: () => React.ReactNode;
+  logoSrc: string;
+  logoClassName?: string;
 };
 
 const POPULAR_BRANDS: BrandStore[] = [
-  {
-    name: 'Amazon',
-    renderLogo: () => <FaAmazon className="w-3.5 h-3.5 text-[#FF9900] shrink-0" />
-  },
-  {
-    name: 'Apple',
-    renderLogo: () => <FaApple className="w-3.5 h-3.5 text-slate-900 shrink-0" />
-  },
-  {
-    name: 'Gymshark',
-    renderLogo: () => (
-      <svg className="w-3.5 h-3.5 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M21.5 4.5c-4.2.4-8.4 2.6-11.6 6L6 8.8 2.5 13l4.6 1.1-2.6 5.4 6.2-3.4 1.7 2.4c3.8-4 7.3-8.7 9.1-14z" />
-      </svg>
-    )
-  },
-  {
-    name: 'YoungLA',
-    renderLogo: () => (
-      <span className="inline-flex items-center justify-center w-4 h-3.5 rounded-[3px] bg-slate-900 text-white font-serif font-black text-[8px] tracking-tighter leading-none shrink-0">
-        YLA
-      </span>
-    )
-  },
-  {
-    name: 'Nike',
-    renderLogo: () => (
-      <svg className="w-4 h-3.5 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M21 8.25c-4.5 1.9-9.8 4.2-12.5 5.1-2.1.7-3.8.2-4.4-.9-.6-1.1-.1-2.9 1.2-4.7-1.9 2.4-2.9 5.2-2.1 7 .8 1.8 3.2 2.2 6.5 1 3.3-1.2 11.3-7.5 11.3-7.5z" />
-      </svg>
-    )
-  },
-  {
-    name: 'Sephora',
-    renderLogo: () => (
-      <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-slate-900 text-white font-bold text-[9px] leading-none shrink-0">
-        S
-      </span>
-    )
-  },
-  {
-    name: 'Zara',
-    renderLogo: () => (
-      <span className="font-serif font-black text-[9px] tracking-tighter text-slate-900 uppercase leading-none shrink-0">
-        Z
-      </span>
-    )
-  },
-  {
-    name: 'eBay',
-    renderLogo: () => <FaEbay className="w-4 h-3.5 text-[#E53238] shrink-0" />
-  },
-  {
-    name: 'SHEIN',
-    renderLogo: () => (
-      <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-slate-800 text-white font-sans font-black text-[9px] leading-none shrink-0">
-        S
-      </span>
-    )
-  }
+  { name: 'Amazon', logoSrc: '/brands/amazon.png', logoClassName: 'w-4 h-4 rounded-[4px] object-contain' },
+  { name: 'Apple', logoSrc: '/brands/apple.svg', logoClassName: 'w-3.5 h-3.5 object-contain' },
+  { name: 'Gymshark', logoSrc: '/brands/gymshark.png', logoClassName: 'w-4 h-4 object-contain' },
+  { name: 'YoungLA', logoSrc: '/brands/youngla.png', logoClassName: 'w-4 h-4 object-contain' },
+  { name: 'Nike', logoSrc: '/brands/nike.svg', logoClassName: 'w-4 h-3.5 object-contain' },
+  { name: 'Sephora', logoSrc: '/brands/sephora.png', logoClassName: 'w-4 h-4 rounded-full object-contain' },
+  { name: 'Zara', logoSrc: '/brands/zara.svg', logoClassName: 'w-6 h-3.5 object-contain' },
+  { name: 'eBay', logoSrc: '/brands/ebay.svg', logoClassName: 'w-6 h-3.5 object-contain' },
+  { name: 'SHEIN', logoSrc: '/brands/shein.png', logoClassName: 'w-4 h-4 rounded-[4px] object-contain' },
 ];
 
 export default function HowItWorks() {
@@ -343,9 +292,15 @@ export default function HowItWorks() {
                             {POPULAR_BRANDS.map((brand) => (
                               <span
                                 key={brand.name}
-                                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 bg-white border border-slate-200/90 text-slate-800 rounded-md shadow-sm hover:border-slate-300 transition-colors"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 bg-white border border-slate-200/90 text-slate-800 rounded-lg shadow-sm hover:border-slate-300 transition-colors"
                               >
-                                {brand.renderLogo()}
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={brand.logoSrc}
+                                  alt={brand.name}
+                                  className={`${brand.logoClassName || 'w-4 h-4 object-contain'} shrink-0`}
+                                  loading="lazy"
+                                />
                                 <span>{brand.name}</span>
                               </span>
                             ))}
