@@ -49,6 +49,18 @@ export default function PortalLoginPage() {
   };
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const prevHtmlBg = document.documentElement.style.backgroundColor;
+    const prevBodyBg = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = '#061521';
+    document.body.style.backgroundColor = '#061521';
+    return () => {
+      document.documentElement.style.backgroundColor = prevHtmlBg;
+      document.body.style.backgroundColor = prevBodyBg;
+    };
+  }, []);
+
+  useEffect(() => {
     if (typeof document !== 'undefined') {
       document.title = isEn ? 'Client Portal | JRS Cargo' : 'Portal de Clientes | JRS Cargo';
     }
@@ -368,10 +380,17 @@ export default function PortalLoginPage() {
         </svg>
       </div>
 
-      {/* Cabecera tipo App en Móvil (fuera de la tarjeta blanca para sensación nativa + safe-area) */}
+      {/* Franja sólida superior en iPhone/Android para que la isla dinámica y hora se fundan en #061521 sin velo gris */}
       <div
-        className="sm:hidden relative z-10 px-5 pb-5 text-white space-y-3.5 jrs-hero-in"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}
+        aria-hidden="true"
+        className="sm:hidden fixed top-0 inset-x-0 z-40 bg-[#061521] pointer-events-none"
+        style={{ height: 'env(safe-area-inset-top)' }}
+      />
+
+      {/* Cabecera tipo App en Móvil (con zona segura exacta para todos los iPhone) */}
+      <div
+        className="sm:hidden relative z-10 px-5 pb-4 text-white space-y-3 jrs-hero-in shrink-0"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.85rem)' }}
       >
         <div className="flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
@@ -439,9 +458,13 @@ export default function PortalLoginPage() {
         </div>
       </div>
 
-      {/* Contenedor Principal: Bottom Sheet en móvil / Monolito Split-Screen estilo Apple en escritorio */}
-      <div className="jrs-sheet-in relative z-10 w-full sm:max-w-[460px] lg:max-w-[1040px] sm:mx-auto flex-1 sm:flex-none sm:p-[1px] sm:rounded-[2rem] sm:bg-gradient-to-b sm:from-white/25 sm:via-white/10 sm:to-white/[0.04] sm:shadow-[0_40px_110px_-20px_rgba(0,0,0,0.88)] flex flex-col">
-        <div className="flex-1 sm:flex-none rounded-t-[2rem] sm:rounded-[calc(2rem-1px)] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-none overflow-hidden flex flex-col">
+      {/* Contenedor Principal: Tarjeta flotante proporcionada en iPhone / Monolito Split-Screen en escritorio */}
+      <div
+        className="jrs-sheet-in relative z-10 w-full px-4 sm:px-0 sm:max-w-[460px] lg:max-w-[1040px] sm:mx-auto my-auto sm:my-0 flex flex-col"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.25rem)' }}
+      >
+        <div className="sm:p-[1px] rounded-[1.75rem] sm:rounded-[2rem] sm:bg-gradient-to-b sm:from-white/25 sm:via-white/10 sm:to-white/[0.04] shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:shadow-[0_40px_110px_-20px_rgba(0,0,0,0.88)] flex flex-col">
+        <div className="rounded-[1.75rem] sm:rounded-[calc(2rem-1px)] bg-white overflow-hidden flex flex-col">
         {/* Barra tricolor corporativa superior (tablet / escritorio) */}
         <div className="hidden sm:flex h-1 w-full shrink-0">
           <div className="w-[55%] bg-[#0B2737]" />
@@ -630,9 +653,11 @@ export default function PortalLoginPage() {
 
           {/* COLUMNA DERECHA (Móvil + Tablet + Escritorio): Formulario de Acceso */}
           <section className="flex-1 flex flex-col justify-between bg-white">
-            {/* Indicador táctil sutil solo móvil */}
-            <div className="sm:hidden flex justify-center pt-2.5 pb-1">
-              <span className="w-10 h-1 rounded-full bg-slate-200" />
+            {/* Barra tricolor sutil superior en móvil */}
+            <div className="sm:hidden flex h-1 w-full shrink-0">
+              <div className="w-[55%] bg-[#0B2737]" />
+              <div className="w-[27%] bg-[#F59E0B]" />
+              <div className="w-[18%] bg-[#FF4F64]" />
             </div>
 
             {/* Header compacto solo tablet (sm..md, cuando la columna izquierda está oculta) */}
@@ -852,8 +877,8 @@ export default function PortalLoginPage() {
                 {/* Botón inteligente para instalar como App en iPhone y Android */}
                 <PortalPwaInstall variant="login" />
 
-                {/* Acciones secundarias compactas y claras */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                {/* Acciones secundarias compactas en 2 columnas también en iPhone */}
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <Link
                     href="/portal/registro"
                     className="group p-3 rounded-2xl bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 transition-all active:scale-[0.98] flex flex-col justify-between gap-1"
@@ -889,10 +914,7 @@ export default function PortalLoginPage() {
                 </div>
               </div>
 
-              <div
-                className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400"
-                style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-              >
+              <div className="pt-3.5 mt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                 <span className="inline-flex items-center gap-1 font-medium text-slate-500">
                   <ShieldCheck size={13} className="text-emerald-500" />
                   {isEn ? 'SSL Secure' : 'Conexión segura SSL'}
@@ -901,6 +923,7 @@ export default function PortalLoginPage() {
               </div>
             </div>
           </section>
+        </div>
         </div>
         </div>
       </div>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import PortalLayoutClient from './PortalLayoutClient';
 
 export const viewport: Viewport = {
-  themeColor: '#0B2737',
+  themeColor: '#061521',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

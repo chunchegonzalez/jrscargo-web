@@ -7,8 +7,8 @@
   "scope": "/portal",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B2737",
-  "theme_color": "#0B2737",
+  "background_color": "#061521",
+  "theme_color": "#061521",
   "lang": "es-CR",
   "categories": ["shopping", "business", "utilities"],
   "icons": [
