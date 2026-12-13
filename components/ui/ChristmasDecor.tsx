@@ -277,7 +277,7 @@ export function StringLights() {
   }
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[60px] sm:top-[74px] z-[3] h-12 sm:h-16 overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[72px] sm:top-[88px] z-[3] h-14 sm:h-16 overflow-visible">
       <style jsx global>{`
         @keyframes jrsXmasBulbBlink {
           0%, 100% { opacity: 1; }
@@ -405,7 +405,7 @@ function PineBranchArt() {
 
 export function DynamicPineBranches() {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[56px] sm:top-[70px] z-[4] h-80 pt-2 overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[72px] sm:top-[88px] z-[4] h-80 overflow-visible">
       <style jsx>{`
         @keyframes jrsBranchSway {
           0%, 100% { transform: rotate(0deg); }
