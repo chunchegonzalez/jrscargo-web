@@ -120,33 +120,7 @@ export default function BodegaMasivo() {
 
         if (mode === 'recepcion') {
           // ==================== RECEPCIÓN MASIVA ====================
-          // 1. Verificar primero si ya existe en inventario local para NO duplicar recepción
-          const preCheckRes = await fetch(`/api/inventory/${encodeURIComponent(tracking)}`, { cache: 'no-store' });
-          if (preCheckRes.ok) {
-            const preCheckJson = await preCheckRes.json();
-            const existingPkg = preCheckJson?.success ? preCheckJson.data : null;
-            if (existingPkg && existingPkg.status !== 'Eliminado') {
-              const isAlreadyDelivered = String(existingPkg.status || '').toLowerCase().includes('entregad');
-              newResults.push({
-                tracking: String(existingPkg.id || tracking),
-                status: 'warning',
-                message: isAlreadyDelivered
-                  ? 'Alerta: El paquete ya fue entregado anteriormente'
-                  : 'Alerta: El paquete ya se encuentra en Bodega CR',
-              });
-              setResults([...newResults]);
-              continue;
-            }
-          } else if (preCheckRes.status !== 404) {
-            newResults.push({
-              tracking,
-              status: 'error',
-              message: await extractApiError(preCheckRes, 'Error al verificar inventario local'),
-            });
-            setResults([...newResults]);
-            continue;
-          }
-
+          // Siempre jala la info más actualizada de Worldbox y hace UPSERT (inserta, actualiza o reactiva)
           const { data: wbData, error: wbError } = await fetchWorldboxWithRetry(tracking);
 
           if (!wbData || wbData.status !== 'SUCCESS' || !wbData.rawData?.package) {
@@ -161,27 +135,6 @@ export default function BodegaMasivo() {
 
           const pkg = wbData.rawData.package;
           const resolvedTracking = String(pkg.tracking || wbData.trackingNumber || tracking).trim();
-
-          // Verificar también por tracking normalizado de Worldbox (por si se escaneó con prefijo USPS)
-          if (resolvedTracking.toUpperCase() !== tracking.toUpperCase()) {
-            const existingRes = await fetch(`/api/inventory/${encodeURIComponent(resolvedTracking)}`, { cache: 'no-store' });
-            if (existingRes.ok) {
-              const existingJson = await existingRes.json();
-              const oldPkg = existingJson?.success ? existingJson.data : null;
-              if (oldPkg && oldPkg.status !== 'Eliminado') {
-                const isAlreadyDelivered = String(oldPkg.status || '').toLowerCase().includes('entregad');
-                newResults.push({
-                  tracking: resolvedTracking,
-                  status: 'warning',
-                  message: isAlreadyDelivered
-                    ? 'Alerta: El paquete ya fue entregado anteriormente'
-                    : 'Alerta: El paquete ya se encuentra en Bodega CR',
-                });
-                setResults([...newResults]);
-                continue;
-              }
-            }
-          }
 
           const fullConsignee = pkg.consignatario || pkg.clientName || pkg.consignee || pkg.client || pkg.name || 'Desconocido';
           const extracted = extractCompanyAndClient(

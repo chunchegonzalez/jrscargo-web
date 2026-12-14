@@ -2,11 +2,9 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import {
   getInventory,
-  getInventoryItem,
   getTrackingInvoiceMap,
   getTrackingShelfMap,
-  insertInventoryItem,
-  updateInventoryItem
+  insertInventoryItem
 } from '@/lib/supabase';
 import { verifySignedCookie } from '@/lib/auth';
 import { formatCostaRicaDateTime, isGenericAgentLabel } from '@/lib/billing';
@@ -92,34 +90,15 @@ export async function POST(request: Request) {
     }
 
     const trackingId = String(body.id || '').trim();
-    const existing = trackingId ? await getInventoryItem(trackingId).catch(() => null) : null;
+    const nowIso = new Date().toISOString();
+    const upsertPayload: Record<string, unknown> = {
+      ...body,
+      created_at: body.created_at || nowIso,
+      updated_at: nowIso,
+    };
 
-    let data: unknown;
-    if (existing) {
-      const existingStatus = String(existing.status || '').toLowerCase();
-      if (existingStatus.includes('eliminad')) {
-        // Reactivar paquete eliminado previamente (soft-deleted) con los nuevos datos escaneados
-        const nowIso = new Date().toISOString();
-        const reactivatePayload: Record<string, unknown> = {
-          ...body,
-          created_at: body.created_at || nowIso,
-          updated_at: nowIso,
-        };
-        delete reactivatePayload.id;
-        data = await updateInventoryItem(trackingId, reactivatePayload);
-      } else {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Este paquete ya existe en inventario (Estado actual: ${existing.status || 'En Bodega'}).`,
-            alreadyExists: true,
-          },
-          { status: 409 }
-        );
-      }
-    } else {
-      data = await insertInventoryItem(body);
-    }
+    // UPSERT nativo en Supabase (on_conflict=id): inserta o actualiza/reactiva con la info más reciente
+    const data = await insertInventoryItem(upsertPayload);
 
     const statusNorm = String(body.status || '').toLowerCase();
     if (

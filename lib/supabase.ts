@@ -179,9 +179,12 @@ export async function getInventoryItem(id: string) {
 
 export async function insertInventoryItem(item: Record<string, unknown>) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  const res = await fetch(`${url}/rest/v1/local_inventory`, {
+  const res = await fetch(`${url}/rest/v1/local_inventory?on_conflict=id`, {
     method: 'POST',
-    headers: getHeaders(),
+    headers: {
+      ...getHeaders(),
+      'Prefer': 'return=representation,resolution=merge-duplicates',
+    },
     body: JSON.stringify(item)
   });
   if (!res.ok) {
