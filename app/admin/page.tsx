@@ -248,6 +248,7 @@ export default function AdminDashboard() {
   const [compareInvoiceSearch, setCompareInvoiceSearch] = useState('');
 
   // Filtro de Pagos por Método
+  const [reportSection, setReportSection] = useState<'todos' | 'finanzas' | 'pagos' | 'operacion'>('todos');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<
     'todos' | 'datafono' | 'transferencia' | 'sinpe' | 'efectivo' | 'otros'
   >('todos');
@@ -1137,1031 +1138,1090 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Barra de Selector de Período */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-2.5 flex flex-wrap items-center gap-2">
-        <div className="grid grid-cols-3 sm:inline-flex sm:flex-wrap w-full sm:w-auto bg-slate-100/90 border border-slate-200/60 rounded-lg p-0.5 gap-0.5">
-          {[
-            { id: 'hoy' as const, label: 'Hoy' },
-            { id: 'ayer' as const, label: 'Ayer' },
-            { id: 'semana' as const, label: 'Semana' },
-            { id: 'mes' as const, label: 'Mes' },
-            { id: 'fecha' as const, label: 'Día específico' },
-            { id: 'periodo' as const, label: 'Período' }
-          ].map(f => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setDateFilter(f.id)}
-              className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer text-center truncate ${
-                dateFilter === f.id
-                  ? 'bg-[#0B2737] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {dateFilter === 'mes' && (
-          <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-            <Calendar size={13} className="text-[#12435E] shrink-0" />
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={e => setSelectedMonth(e.target.value)}
-              className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
-            />
+      {/* Barra de Selector de Período + Tipo de Reporte */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-3 sm:inline-flex sm:flex-wrap w-full sm:w-auto bg-slate-100/90 border border-slate-200/60 rounded-lg p-0.5 gap-0.5">
+            {[
+              { id: 'hoy' as const, label: 'Hoy' },
+              { id: 'ayer' as const, label: 'Ayer' },
+              { id: 'semana' as const, label: 'Semana' },
+              { id: 'mes' as const, label: 'Mes' },
+              { id: 'fecha' as const, label: 'Día específico' },
+              { id: 'periodo' as const, label: 'Período' }
+            ].map(f => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setDateFilter(f.id)}
+                className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer text-center truncate ${
+                  dateFilter === f.id
+                    ? 'bg-[#0B2737] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
-        )}
 
-        {dateFilter === 'fecha' && (
-          <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-            <Calendar size={13} className="text-[#12435E] shrink-0" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={e => setSelectedDate(e.target.value)}
-              className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
-            />
-          </div>
-        )}
-
-        {dateFilter === 'periodo' && (
-          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-            <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-              <span className="text-[11px] font-medium text-slate-500 shrink-0">Desde</span>
+          {dateFilter === 'mes' && (
+            <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+              <Calendar size={13} className="text-[#12435E] shrink-0" />
               <input
-                type="date"
-                value={customStartDate}
-                onChange={e => setCustomStartDate(e.target.value)}
+                type="month"
+                value={selectedMonth}
+                onChange={e => setSelectedMonth(e.target.value)}
                 className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
               />
             </div>
-            <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
-              <span className="text-[11px] font-medium text-slate-500 shrink-0">Hasta</span>
+          )}
+
+          {dateFilter === 'fecha' && (
+            <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+              <Calendar size={13} className="text-[#12435E] shrink-0" />
               <input
                 type="date"
-                value={customEndDate}
-                onChange={e => setCustomEndDate(e.target.value)}
+                value={selectedDate}
+                onChange={e => setSelectedDate(e.target.value)}
                 className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
               />
             </div>
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* ==================== 2. INDICADORES PRINCIPALES ==================== */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
-          {/* 1. Facturado Operativo */}
-          <div className="p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 truncate">
-                  Facturado · {periodLabel}
-                </span>
-                <DollarSign size={14} className="text-slate-400 shrink-0" />
+          {dateFilter === 'periodo' && (
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+                <span className="text-[11px] font-medium text-slate-500 shrink-0">Desde</span>
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={e => setCustomStartDate(e.target.value)}
+                  className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                />
               </div>
-              <div className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                ${totalFacturadoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
-                ≈ ₡{Math.round(totalFacturadoUSD * currentExchangeRate).toLocaleString('es-CR')} · sin web
-              </p>
-            </div>
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>
-                {filteredOperationalInvoices.length}{' '}
-                {filteredOperationalInvoices.length === 1 ? 'factura' : 'facturas'}
-              </span>
-              <span className="font-medium text-emerald-700 tabular-nums">
-                Cobrado ${cobradoPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-          </div>
-
-          {/* 2. Paquetes Entregados */}
-          <div className="p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 truncate">
-                  Entregados · {periodLabel}
-                </span>
-                <CheckCircle2 size={14} className="text-slate-400 shrink-0" />
-              </div>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <span className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                  {paquetesEntregadosPeriodo.length}
-                </span>
-                <span className="text-xs text-slate-400">paquetes</span>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
-                Peso entregado: {pesoEntregadoLbs.toFixed(1)} lbs
-              </p>
-            </div>
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>
-                Recibidos: <strong className="font-semibold text-slate-700">{paquetesRecibidosPeriodo.length}</strong>
-              </span>
-              <Link href="/admin/inventario" className="font-medium text-brand-blue hover:underline">
-                En bodega: {paquetesEnBodegaActual} →
-              </Link>
-            </div>
-          </div>
-
-          {/* 3. Utilidad Neta (Comparación Factura Proveedor vs Facturado) */}
-          <div className="p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 truncate">
-                  Utilidad neta · {customCompareActive ? 'Comparación manual' : periodLabel}
-                </span>
-                <Wallet size={14} className="text-slate-400 shrink-0" />
-              </div>
-              <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
-                <span
-                  className={`text-2xl font-semibold tracking-tight tabular-nums ${
-                    activeProfitStats.netUSD >= 0 ? 'text-slate-900' : 'text-red-600'
-                  }`}
-                >
-                  ${activeProfitStats.netUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-                <span
-                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md tabular-nums ${
-                    activeProfitStats.netUSD >= 0
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-red-50 text-red-600'
-                  }`}
-                >
-                  {activeProfitStats.billedUSD > 0
-                    ? `${activeProfitStats.marginPct.toFixed(1)}%`
-                    : '0%'}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-1 tabular-nums truncate">
-                Facturado ({activeProfitStats.invoiceCount}):{' '}
-                <strong className="font-semibold text-slate-800">
-                  ${activeProfitStats.billedUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </strong>
-              </p>
-              <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums truncate">
-                Proveedor ({activeProfitStats.expenseCount}):{' '}
-                <span className="text-red-600 font-semibold">
-                  -${activeProfitStats.providerUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </p>
-            </div>
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-              {customCompareActive ? (
-                <button
-                  type="button"
-                  onClick={() => setCustomCompareActive(false)}
-                  className="font-semibold text-amber-700 hover:underline cursor-pointer"
-                >
-                  Restablecer ({periodLabel})
-                </button>
-              ) : (
-                <Link href="/admin/gastos" className="text-slate-500 hover:text-slate-800 hover:underline">
-                  Ver gastos
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={openCompareModal}
-                className="font-semibold text-brand-blue hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <SlidersHorizontal size={11} />
-                <span>Comparar facturas →</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 4. Pendiente por Cobrar */}
-          <div className="p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 truncate">
-                  Por cobrar (operativo)
-                </span>
-                <AlertCircle size={14} className="text-slate-400 shrink-0" />
-              </div>
-              <div className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                ${totalReceivablesUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
-                ≈ ₡{Math.round(totalReceivablesUSD * currentExchangeRate).toLocaleString('es-CR')} · sin web
-              </p>
-            </div>
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span className="font-medium text-amber-700">
-                {pendientesCount} pendientes
-              </span>
-              <Link href="/admin/cuentas-por-cobrar" className="font-medium text-brand-blue hover:underline">
-                Cobrar →
-              </Link>
-            </div>
-          </div>
-
-          {/* 5. Kilos Recibidos */}
-          <div className="p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 truncate">
-                  Kilos recibidos · {dateFilter === 'mes' ? 'Mes' : periodLabel}
-                </span>
-                <Scale size={14} className="text-slate-400 shrink-0" />
-              </div>
-              <div className="mt-1.5 flex items-baseline gap-1">
-                <span className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                  {(dateFilter === 'mes' ? kilosRecibidosMesSeleccionado.totalKg : kilosRecibidosWorldboxPeriodo).toFixed(1)}
-                </span>
-                <span className="text-xs font-medium text-slate-500">kg</span>
-                <span className="text-[11px] text-slate-400 ml-1 tabular-nums">
-                  ({((dateFilter === 'mes' ? kilosRecibidosMesSeleccionado.totalKg : kilosRecibidosWorldboxPeriodo) * 2.20462).toFixed(1)} lbs)
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
-                Mes actual: {kilosRecibidosMesSeleccionado.totalKg.toFixed(1)} kg ({kilosRecibidosMesSeleccionado.count} paq.)
-              </p>
-            </div>
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>
-                {dateFilter === 'mes' ? kilosRecibidosMesSeleccionado.count : paquetesRecibidosWorldboxPeriodo.length} paq. Worldbox
-              </span>
-              <span className="text-slate-400" title="Solo contempla productos con coincidencia en Worldbox. Compras por sitio web no tomadas en cuenta.">
-                Sin web
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ==================== 2.5 DESGLOSE POR RUBRO ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Rubro 1: Balance Operativo */}
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Wallet size={14} className="text-slate-400 shrink-0" />
-              <h3 className="text-[13px] font-semibold text-slate-900 truncate">
-                Balance operativo
-              </h3>
-            </div>
-            <span className="text-[11px] text-slate-400 shrink-0">{periodLabel}</span>
-          </div>
-
-          <div className="px-4 py-1 divide-y divide-slate-100 text-xs flex-1">
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Facturado operativo (sin web)</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                ${totalFacturadoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Gastos registrados</span>
-              <span className="font-semibold text-red-600 tabular-nums">
-                -${totalGastosUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-500">Cobrado / pendiente</span>
-              <span className="font-semibold tabular-nums">
-                <span className="text-emerald-700">
-                  ${cobradoPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-                <span className="text-slate-300 mx-1">/</span>
-                <span className="text-amber-700">
-                  ${pendientePeriodoOperativoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Rubro 2: Compras en Sitio Web */}
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <ShoppingBag size={14} className="text-slate-400 shrink-0" />
-              <h3 className="text-[13px] font-semibold text-slate-900 truncate">
-                Compras en sitio web
-              </h3>
-            </div>
-            <Link
-              href="/admin/compra-en-sitio-web"
-              className="text-[11px] font-medium text-brand-blue hover:underline shrink-0"
-            >
-              Ver detalle →
-            </Link>
-          </div>
-
-          <div className="px-4 py-1 divide-y divide-slate-100 text-xs flex-1">
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Facturado ({filteredWebInvoices.length} fact.)</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                ${webBilledPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Cobrado en el período</span>
-              <span className="font-semibold text-emerald-700 tabular-nums">
-                ${webPaidPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-500">Saldo por cobrar ({webPendingGlobalCount} pend.)</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                ${webPendingGlobalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Rubro 3: Facturado con IVA (13%) */}
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Receipt size={14} className="text-brand-blue shrink-0" />
-              <h3 className="text-[13px] font-semibold text-slate-900 truncate">
-                Facturado con IVA (13%)
-              </h3>
-            </div>
-            <Link
-              href="/admin/facturacion"
-              className="text-[11px] font-medium text-brand-blue hover:underline shrink-0"
-            >
-              Ver facturas →
-            </Link>
-          </div>
-
-          <div className="px-4 py-1 divide-y divide-slate-100 text-xs flex-1">
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">IVA 13% facturado</span>
-              <span className="font-bold text-brand-blue tabular-nums">
-                ${ivaStatsPeriodo.totalTaxUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Facturas con IVA</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                {ivaStatsPeriodo.invoicesWithIvaCount} de {ivaStatsPeriodo.totalPeriodInvoicesCount} fact.
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-500">Total facturado con IVA</span>
-              <div className="text-right tabular-nums">
-                <span className="font-semibold text-slate-900 block">
-                  ${ivaStatsPeriodo.totalBilledWithIvaUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-                </span>
-                {ivaStatsPeriodo.totalTaxCRC > 0 && (
-                  <span className="text-[10.5px] text-slate-400">
-                    IVA ≈ ₡{Math.round(ivaStatsPeriodo.totalTaxCRC).toLocaleString('es-CR')}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ==================== 3. GRÁFICO Y RESUMEN DEL PERÍODO ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left: Dynamic JRS Telemetry Chart (8 cols) */}
-        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-3.5 sm:p-5 flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4 sm:mb-5 pb-3.5 border-b border-slate-100">
-            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-lg w-full sm:w-fit">
-              <button
-                type="button"
-                onClick={() => setChartMetric('facturacion')}
-                className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
-                  chartMetric === 'facturacion'
-                    ? 'bg-[#0B2737] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Facturación
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartMetric('paquetes')}
-                className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
-                  chartMetric === 'paquetes'
-                    ? 'bg-[#0B2737] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Paquetes
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartMetric('kilos')}
-                className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
-                  chartMetric === 'kilos'
-                    ? 'bg-[#0B2737] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Kilos (kg)
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-100/90 rounded-lg p-1 text-xs font-semibold w-full sm:w-fit">
-              <button
-                type="button"
-                onClick={() => setChartRange('7d')}
-                className={`px-2.5 py-1.5 sm:py-1 rounded-md transition-all cursor-pointer whitespace-nowrap text-center ${
-                  chartRange === '7d' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                7 días
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartRange('6m')}
-                className={`px-2.5 py-1.5 sm:py-1 rounded-md transition-all cursor-pointer whitespace-nowrap text-center ${
-                  chartRange === '6m' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                6 meses
-              </button>
-            </div>
-          </div>
-
-          <div className="h-64 sm:h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              {chartMetric === 'facturacion' ? (
-                <BarChart data={chartData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="jrsBarNavy" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1C6289" />
-                      <stop offset="100%" stopColor="#0B2737" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={v => `$${v}`} />
-                  <RechartsTooltip
-                    cursor={{ fill: 'rgba(18, 67, 94, 0.06)', radius: 6 }}
-                    formatter={(val: number) => [
-                      `$${Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`,
-                      'Facturado'
-                    ]}
-                    contentStyle={{
-                      backgroundColor: '#0B2737',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
-                      borderRadius: '10px',
-                      color: '#ffffff',
-                      boxShadow: '0 10px 25px rgba(11, 39, 55, 0.22)',
-                      fontSize: '12px'
-                    }}
-                    labelStyle={{ color: '#F59E0B', fontWeight: 700, marginBottom: '2px' }}
-                    itemStyle={{ color: '#ffffff', fontWeight: 600 }}
-                  />
-                  <Bar dataKey="Facturado" name="Facturado ($ USD)" fill="url(#jrsBarNavy)" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                </BarChart>
-              ) : chartMetric === 'paquetes' ? (
-                <BarChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
-                  <RechartsTooltip
-                    cursor={{ fill: 'rgba(18, 67, 94, 0.06)', radius: 6 }}
-                    contentStyle={{
-                      backgroundColor: '#0B2737',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
-                      borderRadius: '10px',
-                      color: '#ffffff',
-                      boxShadow: '0 10px 25px rgba(11, 39, 55, 0.22)',
-                      fontSize: '12px'
-                    }}
-                    labelStyle={{ color: '#F59E0B', fontWeight: 700, marginBottom: '2px' }}
-                    itemStyle={{ color: '#ffffff', fontWeight: 600 }}
-                  />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: '11.5px', paddingTop: '8px' }} />
-                  <Bar dataKey="Recibidos" name="Recibidos" fill="#12435E" radius={[6, 6, 0, 0]} maxBarSize={24} />
-                  <Bar dataKey="Entregados" name="Entregados" fill="#F59E0B" radius={[6, 6, 0, 0]} maxBarSize={24} />
-                </BarChart>
-              ) : (
-                <BarChart data={chartData} margin={{ top: 10, right: 8, left: -8, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="jrsBarGold" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#F59E0B" />
-                      <stop offset="100%" stopColor="#12435E" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={v => `${v} kg`} />
-                  <RechartsTooltip
-                    cursor={{ fill: 'rgba(18, 67, 94, 0.06)', radius: 6 }}
-                    formatter={(val: number) => [
-                      `${val.toFixed(2)} kg (${(val * 2.20462).toFixed(1)} lbs)`,
-                      'Kilos Worldbox'
-                    ]}
-                    contentStyle={{
-                      backgroundColor: '#0B2737',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
-                      borderRadius: '10px',
-                      color: '#ffffff',
-                      boxShadow: '0 10px 25px rgba(11, 39, 55, 0.22)',
-                      fontSize: '12px'
-                    }}
-                    labelStyle={{ color: '#F59E0B', fontWeight: 700, marginBottom: '2px' }}
-                    itemStyle={{ color: '#ffffff', fontWeight: 600 }}
-                  />
-                  <Bar dataKey="Kilos" name="Kilos Worldbox" fill="url(#jrsBarGold)" radius={[6, 6, 0, 0]} maxBarSize={30} />
-                </BarChart>
-              )}
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Right: Clean JRS Financial Summary Panel (4 cols) */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col justify-between">
-          <div>
-            <div className="px-5 py-3.5 bg-[#0B2737] text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-[13px] tracking-tight">Resumen del período</h3>
-                <p className="text-[11px] text-slate-300 mt-0.5">{periodLabel}</p>
-              </div>
-              <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
-            </div>
-
-            {/* Dynamic collection ratio bar */}
-            <div className="px-5 pt-3.5 pb-2 border-b border-slate-100">
-              <div className="flex items-center justify-between text-[11px] mb-1.5">
-                <span className="text-slate-500">Cobranza operativa</span>
-                <span className="font-semibold text-[#0B2737] tabular-nums">
-                  {totalFacturadoUSD > 0 ? Math.min(100, Math.round((cobradoPeriodoUSD / totalFacturadoUSD) * 100)) : 0}%
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#12435E] to-[#F59E0B] transition-all duration-500"
-                  style={{
-                    width: `${totalFacturadoUSD > 0 ? Math.min(100, Math.round((cobradoPeriodoUSD / totalFacturadoUSD) * 100)) : 0}%`
-                  }}
+              <div className="inline-flex items-center gap-1.5 h-9 sm:h-8 bg-slate-50 border border-slate-200 rounded-lg px-2.5">
+                <span className="text-[11px] font-medium text-slate-500 shrink-0">Hasta</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={e => setCustomEndDate(e.target.value)}
+                  className="w-full sm:w-auto bg-transparent text-base sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
                 />
               </div>
             </div>
-
-            <div className="px-5 divide-y divide-slate-100 text-xs">
-              <div className="py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-1 h-5 rounded-full bg-[#12435E] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="font-medium text-slate-800 block truncate">Facturado operativo</span>
-                    <span className="text-[10.5px] text-slate-400">Sin compras web</span>
-                  </div>
-                </div>
-                <span className="font-semibold text-slate-900 tabular-nums shrink-0">
-                  ${totalFacturadoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-1 h-5 rounded-full bg-[#F59E0B] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="font-medium text-slate-800 block truncate">Cobrado del período</span>
-                    <span className="text-[10.5px] text-slate-400 tabular-nums">
-                      Pendiente: ${pendientePeriodoOperativoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                </div>
-                <span className="font-semibold text-[#12435E] tabular-nums shrink-0">
-                  ${cobradoPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-1 h-5 rounded-full bg-[#EF4444] shrink-0" />
-                  <span className="font-medium text-slate-800 truncate">Gastos del período</span>
-                </div>
-                <span className="font-semibold text-[#EF4444] tabular-nums shrink-0">
-                  -${totalGastosUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-1 h-5 rounded-full bg-slate-300 shrink-0" />
-                  <div className="min-w-0">
-                    <span className="font-medium text-slate-800 block truncate">Compras en sitio web</span>
-                    <span className="text-[10.5px] text-slate-400">{filteredWebInvoices.length} fact. · separado</span>
-                  </div>
-                </div>
-                <span className="font-semibold text-slate-900 tabular-nums shrink-0">
-                  ${webBilledPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-1 h-5 rounded-full bg-[#1C6289] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="font-medium text-slate-800 block truncate">IVA 13% facturado</span>
-                    <span className="text-[10.5px] text-slate-400 tabular-nums">
-                      {ivaStatsPeriodo.invoicesWithIvaCount} fact. gravadas
-                    </span>
-                  </div>
-                </div>
-                <span className="font-semibold text-slate-900 tabular-nums shrink-0">
-                  ${ivaStatsPeriodo.totalTaxUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 px-5 py-3.5 bg-slate-50/70 border-t border-slate-100">
-            <Link
-              href="/admin/facturacion"
-              className="h-9 bg-white border border-slate-200 hover:border-[#12435E] text-slate-700 hover:text-[#0B2737] font-semibold rounded-lg text-center text-xs transition-colors flex items-center justify-center gap-1"
-            >
-              Facturas <ArrowRight size={13} />
-            </Link>
-            <Link
-              href="/admin/inventario"
-              className="h-9 bg-[#0B2737] text-white hover:bg-[#12435E] font-semibold rounded-lg text-center text-xs transition-colors flex items-center justify-center gap-1"
-            >
-              Inventario <ArrowRight size={13} />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* ==================== CONTROL MENSUAL DE KILOS RECIBIDOS (WORLDBOX) ==================== */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-1 h-7 rounded-full bg-gradient-to-b from-[#0B2737] to-[#EF4444] shrink-0" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-                  Kilos recibidos por mes
-                </h2>
-                <span className="text-[11px] text-slate-400">· Worldbox · Sin compras web</span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Seguimiento mensual de peso ingresado en bodega CR ({worldboxPackages.length > 0 ? `${worldboxPackages.length} paq. indexados` : 'sincronizado'}).
-              </p>
-            </div>
-          </div>
-
-          {/* Sleek JRS Navy total pill */}
-          <div className="flex items-center justify-between sm:justify-start gap-4 bg-[#0B2737] text-white rounded-xl px-4 py-2.5 shrink-0 w-full sm:w-fit">
-            <div>
-              <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wider block">
-                {kilosRecibidosMesSeleccionado.monthLabel}
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5 tabular-nums">
-                <span className="text-xl font-semibold text-white">
-                  {kilosRecibidosMesSeleccionado.totalKg.toFixed(2)}
-                </span>
-                <span className="text-xs font-semibold text-[#F59E0B]">kg</span>
-                <span className="text-[11px] text-slate-300 ml-1">
-                  ({kilosRecibidosMesSeleccionado.totalLbs.toFixed(1)} lbs)
-                </span>
-              </div>
-            </div>
-            <div className="pl-3.5 border-l border-white/15 text-right tabular-nums">
-              <span className="text-base font-semibold text-white block leading-tight">
-                {kilosRecibidosMesSeleccionado.count}
-              </span>
-              <span className="text-[10px] text-slate-300 block">paquetes</span>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Dynamic 6-Month Visual Trend Grid */}
-        <div className="p-3.5 sm:p-5">
-          {(() => {
-            const maxKg = Math.max(...historialMensualKilos.map(item => item.kilos), 1);
-            return (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                {historialMensualKilos.map((m, idx) => {
-                  const isCurrent = idx === historialMensualKilos.length - 1;
-                  const pct = Math.max(4, Math.round((m.kilos / maxKg) * 100));
-                  return (
-                    <div
-                      key={m.name}
-                      className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between ${
-                        isCurrent
-                          ? 'bg-[#0B2737] border-[#0B2737] text-white shadow-sm'
-                          : 'bg-white border-slate-200/80 hover:border-[#12435E]/60 text-slate-900'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs mb-2">
-                        <span className={isCurrent ? 'font-semibold text-white' : 'font-medium text-slate-600'}>
-                          {m.name}
-                        </span>
-                        {isCurrent && (
-                          <span className="text-[10px] font-semibold text-[#F59E0B] uppercase tracking-wider">
-                            Actual
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="text-lg font-semibold tabular-nums leading-tight">
-                          {m.kilos.toFixed(1)}{' '}
-                          <span className={`text-xs font-medium ${isCurrent ? 'text-[#F59E0B]' : 'text-[#12435E]'}`}>
-                            kg
-                          </span>
-                        </div>
-                        <div className={`text-[11px] tabular-nums mt-0.5 ${isCurrent ? 'text-slate-300' : 'text-slate-400'}`}>
-                          {m.libras.toFixed(1)} lbs
-                        </div>
-                      </div>
-
-                      <div className="mt-3">
-                        <div className={`h-1 w-full rounded-full overflow-hidden ${isCurrent ? 'bg-white/15' : 'bg-slate-100'}`}>
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              isCurrent ? 'bg-[#F59E0B]' : 'bg-[#12435E]'
-                            }`}
-                            style={{ width: `${m.kilos > 0 ? pct : 0}%` }}
-                          />
-                        </div>
-                        <div
-                          className={`mt-2 flex items-center justify-between text-[10.5px] tabular-nums ${
-                            isCurrent ? 'text-slate-300' : 'text-slate-400'
-                          }`}
-                        >
-                          <span>{m.paquetes} paq.</span>
-                          <span className={isCurrent ? 'text-white/80 font-medium' : 'text-slate-500 font-medium'}>
-                            {m.kilos > 0 ? `${pct}%` : '—'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })()}
-        </div>
-      </div>
-
-      {/* ==================== 4. PAGOS RECIBIDOS POR MÉTODO DE PAGO ==================== */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="w-1 h-4 rounded-full bg-[#0B2737]" />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-semibold text-slate-900 text-sm">
-                  Pagos recibidos por método de pago
-                </h3>
-                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
-                  {periodLabel} · {paymentsPeriodoData.inPeriod.length} pagos · $
-                  {paymentsPeriodoData.grandTotalUSD.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Desglose en tiempo real de Datáfono BAC, Transferencia, SINPE Móvil, Efectivo y comprobantes.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={paymentSearch}
-                onChange={e => setPaymentSearch(e.target.value)}
-                placeholder="Buscar cliente, comprobante..."
-                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-blue outline-none w-48 sm:w-56"
-              />
-            </div>
-            <Link
-              href="/admin/contabilidad/pagos"
-              className="text-xs font-semibold text-[#12435E] hover:underline whitespace-nowrap"
-            >
-              Ver historial →
-            </Link>
-          </div>
-        </div>
-
-        {/* Tarjetas resumen clicables por método de pago */}
-        <div className="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {(
-            [
-              {
-                key: 'todos' as const,
-                label: 'Todos los métodos',
-                icon: DollarSign,
-                totalUSD: paymentsPeriodoData.grandTotalUSD,
-                count: paymentsPeriodoData.inPeriod.length,
-                usd: 0,
-                crc: 0,
-                accent: 'text-[#0B2737] bg-[#0B2737]/10',
-              },
-              {
-                key: 'datafono' as const,
-                label: 'Datáfono BAC',
-                icon: CreditCard,
-                ...paymentsPeriodoData.buckets.datafono,
-                accent: 'text-indigo-700 bg-indigo-50',
-              },
-              {
-                key: 'transferencia' as const,
-                label: 'Transferencia',
-                icon: Building2,
-                ...paymentsPeriodoData.buckets.transferencia,
-                accent: 'text-sky-700 bg-sky-50',
-              },
-              {
-                key: 'sinpe' as const,
-                label: 'SINPE Móvil',
-                icon: Smartphone,
-                ...paymentsPeriodoData.buckets.sinpe,
-                accent: 'text-emerald-700 bg-emerald-50',
-              },
-              {
-                key: 'efectivo' as const,
-                label: 'Efectivo',
-                icon: Banknote,
-                ...paymentsPeriodoData.buckets.efectivo,
-                accent: 'text-amber-700 bg-amber-50',
-              },
-              {
-                key: 'otros' as const,
-                label: 'Otros',
-                icon: Wallet,
-                ...paymentsPeriodoData.buckets.otros,
-                accent: 'text-slate-700 bg-slate-100',
-              },
-            ]
-          ).map(item => {
-            const Icon = item.icon;
-            const active = paymentMethodFilter === item.key;
-            return (
+        {/* Filtro rápido por tipo de reporte */}
+        <div className="flex items-center gap-2 xl:border-l xl:border-slate-200/80 xl:pl-3">
+          <span className="hidden 2xl:inline text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+            Reporte:
+          </span>
+          <div className="grid grid-cols-4 sm:inline-flex w-full sm:w-auto bg-slate-100/90 border border-slate-200/60 rounded-lg p-0.5 gap-0.5">
+            {(
+              [
+                { id: 'todos', label: 'Todo' },
+                { id: 'finanzas', label: 'Finanzas' },
+                { id: 'pagos', label: 'Pagos' },
+                { id: 'operacion', label: 'Operación' },
+              ] as const
+            ).map(tab => (
               <button
-                key={item.key}
+                key={tab.id}
                 type="button"
-                onClick={() => setPaymentMethodFilter(item.key)}
-                className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
-                    : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]/40'
+                onClick={() => setReportSection(tab.id)}
+                className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer text-center whitespace-nowrap ${
+                  reportSection === tab.id
+                    ? 'bg-white text-[#0B2737] shadow-sm'
+                    : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span
-                    className={`text-[11px] font-semibold truncate ${
-                      active ? 'text-slate-200' : 'text-slate-500'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                  <span
-                    className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                      active ? 'bg-white/15 text-[#FACC15]' : item.accent
-                    }`}
-                  >
-                    <Icon size={13} />
-                  </span>
-                </div>
-                <p
-                  className={`text-base font-bold tabular-nums mt-1.5 ${
-                    active ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
-                  ${item.totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-                <p
-                  className={`text-[10.5px] tabular-nums mt-0.5 truncate ${
-                    active ? 'text-slate-300' : 'text-slate-400'
-                  }`}
-                >
-                  {item.count} {item.count === 1 ? 'pago' : 'pagos'}
-                  {item.key !== 'todos' && item.crc > 0
-                    ? ` · ₡${Math.round(item.crc).toLocaleString('es-CR')}`
-                    : ''}
-                </p>
+                {tab.label}
               </button>
-            );
-          })}
-        </div>
-
-        {/* Tabla detallada de pagos con comprobante y descripción */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-2.5 px-4">Cliente / Fecha</th>
-                <th className="py-2.5 px-3">Método</th>
-                <th className="py-2.5 px-3">Comprobante / Descripción</th>
-                <th className="py-2.5 px-3">Facturas</th>
-                <th className="py-2.5 px-4 text-right">Monto</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {paymentsPeriodoData.filteredList.slice(0, 15).map(pay => {
-                const cat = classifyPaymentMethod(pay.payment_method);
-                const isCrc = pay.currency === 'CRC';
-                const amt = Number(pay.amount) || 0;
-                const badgeStyle =
-                  cat === 'datafono'
-                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
-                    : cat === 'transferencia'
-                    ? 'bg-sky-50 text-sky-700 border-sky-200/80'
-                    : cat === 'sinpe'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                    : cat === 'efectivo'
-                    ? 'bg-amber-50 text-amber-800 border-amber-200/80'
-                    : 'bg-slate-100 text-slate-700 border-slate-200';
-                const appliedInvs = (pay.invoice_payments || [])
-                  .map(ip => ip.invoices?.invoice_number)
-                  .filter(Boolean);
-
-                return (
-                  <tr key={pay.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-2.5 px-4">
-                      <p className="font-semibold text-slate-900 truncate max-w-[200px]">
-                        {pay.clients?.name || 'Cliente'}
-                      </p>
-                      <p className="text-[11px] text-slate-400 tabular-nums">
-                        {pay.payment_date?.split('T')[0]}
-                      </p>
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}`}
-                      >
-                        {pay.payment_method || 'Otro'}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 max-w-[300px]">
-                      {pay.reference_number ? (
-                        <p className="font-mono text-[11.5px] font-semibold text-[#0B2737] truncate" title={pay.reference_number}>
-                          Comp: {pay.reference_number}
-                        </p>
-                      ) : (
-                        <p className="text-[11px] text-slate-400">Sin número de comprobante</p>
-                      )}
-                      {pay.notes && (
-                        <p className="text-[11px] text-slate-500 truncate mt-0.5" title={pay.notes}>
-                          {pay.notes}
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      {appliedInvs.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {appliedInvs.slice(0, 3).map((num, idx) => (
-                            <span
-                              key={`${pay.id}-${idx}`}
-                              className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-semibold"
-                            >
-                              #{num}
-                            </span>
-                          ))}
-                          {appliedInvs.length > 3 && (
-                            <span className="text-[10.5px] text-slate-400">+{appliedInvs.length - 3}</span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-slate-300">—</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
-                      <span className="font-bold text-slate-900">
-                        {isCrc
-                          ? `₡${Math.round(amt).toLocaleString('es-CR')}`
-                          : `$${amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                      </span>
-                      {isCrc && (
-                        <span className="block text-[10.5px] text-slate-400">
-                          ≈ ${(amt / (currentExchangeRate || 500)).toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}{' '}
-                          USD
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-              {paymentsPeriodoData.filteredList.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-xs text-slate-400">
-                    No hay pagos registrados con los filtros seleccionados en {periodLabel.toLowerCase()}.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+            ))}
+          </div>
         </div>
       </div>
+
+      {/* ==================== SECCIÓN 1: REPORTE FINANCIERO Y FISCAL ==================== */}
+      {(reportSection === 'todos' || reportSection === 'finanzas') && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-[#0B2737] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <DollarSign size={14} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight truncate">
+                  Reporte Financiero y Fiscal
+                </h2>
+                <p className="text-[11px] text-slate-500 truncate">
+                  Facturación operativa, utilidad neta, cuentas por cobrar e IVA 13% · {periodLabel}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 KPIs Financieros Uniformes */}
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+              {/* 1. Facturado Operativo */}
+              <div className="p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-500 truncate">
+                      Facturado · {periodLabel}
+                    </span>
+                    <DollarSign size={14} className="text-slate-400 shrink-0" />
+                  </div>
+                  <div className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    ${totalFacturadoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
+                    ≈ ₡{Math.round(totalFacturadoUSD * currentExchangeRate).toLocaleString('es-CR')} · sin web
+                  </p>
+                </div>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>
+                    {filteredOperationalInvoices.length}{' '}
+                    {filteredOperationalInvoices.length === 1 ? 'factura' : 'facturas'}
+                  </span>
+                  <span className="font-medium text-emerald-700 tabular-nums">
+                    Cobrado ${cobradoPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+
+              {/* 2. Utilidad Neta (Comparación Factura Proveedor vs Facturado) */}
+              <div className="p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-500 truncate">
+                      Utilidad neta · {customCompareActive ? 'Comparación manual' : periodLabel}
+                    </span>
+                    <Wallet size={14} className="text-slate-400 shrink-0" />
+                  </div>
+                  <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
+                    <span
+                      className={`text-2xl font-semibold tracking-tight tabular-nums ${
+                        activeProfitStats.netUSD >= 0 ? 'text-slate-900' : 'text-red-600'
+                      }`}
+                    >
+                      ${activeProfitStats.netUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md tabular-nums ${
+                        activeProfitStats.netUSD >= 0
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-red-50 text-red-600'
+                      }`}
+                    >
+                      {activeProfitStats.billedUSD > 0
+                        ? `${activeProfitStats.marginPct.toFixed(1)}%`
+                        : '0%'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums truncate">
+                    Facturado ({activeProfitStats.invoiceCount}):{' '}
+                    <strong className="font-semibold text-slate-800">
+                      ${activeProfitStats.billedUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </strong>
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums truncate">
+                    Proveedor ({activeProfitStats.expenseCount}):{' '}
+                    <span className="text-red-600 font-semibold">
+                      -${activeProfitStats.providerUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </p>
+                </div>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  {customCompareActive ? (
+                    <button
+                      type="button"
+                      onClick={() => setCustomCompareActive(false)}
+                      className="font-semibold text-amber-700 hover:underline cursor-pointer"
+                    >
+                      Restablecer ({periodLabel})
+                    </button>
+                  ) : (
+                    <Link href="/admin/gastos" className="text-slate-500 hover:text-slate-800 hover:underline">
+                      Ver gastos
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={openCompareModal}
+                    className="font-semibold text-brand-blue hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <SlidersHorizontal size={11} />
+                    <span>Comparar facturas →</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 3. Pendiente por Cobrar */}
+              <div className="p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-500 truncate">
+                      Por cobrar (operativo)
+                    </span>
+                    <AlertCircle size={14} className="text-slate-400 shrink-0" />
+                  </div>
+                  <div className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    ${totalReceivablesUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
+                    ≈ ₡{Math.round(totalReceivablesUSD * currentExchangeRate).toLocaleString('es-CR')} · sin web
+                  </p>
+                </div>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="font-medium text-amber-700">
+                    {pendientesCount} pendientes
+                  </span>
+                  <Link href="/admin/cuentas-por-cobrar" className="font-medium text-brand-blue hover:underline">
+                    Cobrar →
+                  </Link>
+                </div>
+              </div>
+
+              {/* 4. IVA 13% Facturado */}
+              <div className="p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-500 truncate">
+                      IVA 13% facturado · {periodLabel}
+                    </span>
+                    <Receipt size={14} className="text-brand-blue shrink-0" />
+                  </div>
+                  <div className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-blue tabular-nums">
+                    ${ivaStatsPeriodo.totalTaxUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
+                    {ivaStatsPeriodo.totalTaxCRC > 0
+                      ? `≈ ₡${Math.round(ivaStatsPeriodo.totalTaxCRC).toLocaleString('es-CR')} · `
+                      : ''}
+                    Total gravado: ${ivaStatsPeriodo.totalBilledWithIvaUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                </div>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="tabular-nums">
+                    {ivaStatsPeriodo.invoicesWithIvaCount} de {ivaStatsPeriodo.totalPeriodInvoicesCount} fact. con IVA
+                  </span>
+                  <Link href="/admin/facturacion" className="font-medium text-brand-blue hover:underline">
+                    Ver facturas →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Detalle Financiero: Balance + Compras Web (Izq) y Resumen del Período (Der) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-7 xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Rubro 1: Balance Operativo */}
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
+                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Wallet size={14} className="text-slate-400 shrink-0" />
+                    <h3 className="text-[13px] font-semibold text-slate-900 truncate">
+                      Balance operativo
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-slate-400 shrink-0">{periodLabel}</span>
+                </div>
+
+                <div className="px-4 py-1 divide-y divide-slate-100 text-xs flex-1">
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-600">Facturado operativo (sin web)</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      ${totalFacturadoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-600">Gastos registrados</span>
+                    <span className="font-semibold text-red-600 tabular-nums">
+                      -${totalGastosUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Cobrado / pendiente</span>
+                    <span className="font-semibold tabular-nums">
+                      <span className="text-emerald-700">
+                        ${cobradoPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <span className="text-slate-300 mx-1">/</span>
+                      <span className="text-amber-700">
+                        ${pendientePeriodoOperativoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Total facturado con IVA</span>
+                    <span className="font-semibold text-brand-blue tabular-nums">
+                      ${ivaStatsPeriodo.totalBilledWithIvaUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Rubro 2: Compras en Sitio Web */}
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
+                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShoppingBag size={14} className="text-slate-400 shrink-0" />
+                    <h3 className="text-[13px] font-semibold text-slate-900 truncate">
+                      Compras en sitio web
+                    </h3>
+                  </div>
+                  <Link
+                    href="/admin/compra-en-sitio-web"
+                    className="text-[11px] font-medium text-brand-blue hover:underline shrink-0"
+                  >
+                    Ver detalle →
+                  </Link>
+                </div>
+
+                <div className="px-4 py-1 divide-y divide-slate-100 text-xs flex-1">
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-600">Facturado ({filteredWebInvoices.length} fact.)</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      ${webBilledPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-600">Cobrado en el período</span>
+                    <span className="font-semibold text-emerald-700 tabular-nums">
+                      ${webPaidPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="py-3 flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Saldo por cobrar ({webPendingGlobalCount} pend.)</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      ${webPendingGlobalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Clean JRS Financial Summary Panel */}
+            <div className="lg:col-span-5 xl:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col justify-between">
+              <div>
+                <div className="px-5 py-3.5 bg-[#0B2737] text-white flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-[13px] tracking-tight">Resumen del período</h3>
+                    <p className="text-[11px] text-slate-300 mt-0.5">{periodLabel}</p>
+                  </div>
+                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                </div>
+
+                {/* Dynamic collection ratio bar */}
+                <div className="px-5 pt-3.5 pb-2 border-b border-slate-100">
+                  <div className="flex items-center justify-between text-[11px] mb-1.5">
+                    <span className="text-slate-500">Cobranza operativa</span>
+                    <span className="font-semibold text-[#0B2737] tabular-nums">
+                      {totalFacturadoUSD > 0 ? Math.min(100, Math.round((cobradoPeriodoUSD / totalFacturadoUSD) * 100)) : 0}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#12435E] to-[#F59E0B] transition-all duration-500"
+                      style={{
+                        width: `${totalFacturadoUSD > 0 ? Math.min(100, Math.round((cobradoPeriodoUSD / totalFacturadoUSD) * 100)) : 0}%`
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="px-5 divide-y divide-slate-100 text-xs">
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-1 h-4 rounded-full bg-[#12435E] shrink-0" />
+                      <span className="font-medium text-slate-800 truncate">Facturado operativo</span>
+                    </div>
+                    <span className="font-semibold text-slate-900 tabular-nums shrink-0">
+                      ${totalFacturadoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-1 h-4 rounded-full bg-[#F59E0B] shrink-0" />
+                      <span className="font-medium text-slate-800 truncate">Cobrado del período</span>
+                    </div>
+                    <span className="font-semibold text-[#12435E] tabular-nums shrink-0">
+                      ${cobradoPeriodoUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-1 h-4 rounded-full bg-[#EF4444] shrink-0" />
+                      <span className="font-medium text-slate-800 truncate">Gastos del período</span>
+                    </div>
+                    <span className="font-semibold text-[#EF4444] tabular-nums shrink-0">
+                      -${totalGastosUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-1 h-4 rounded-full bg-[#1C6289] shrink-0" />
+                      <span className="font-medium text-slate-800 truncate">IVA 13% facturado</span>
+                    </div>
+                    <span className="font-semibold text-slate-900 tabular-nums shrink-0">
+                      ${ivaStatsPeriodo.totalTaxUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 px-5 py-3 bg-slate-50/70 border-t border-slate-100">
+                <Link
+                  href="/admin/facturacion"
+                  className="h-9 bg-white border border-slate-200 hover:border-[#12435E] text-slate-700 hover:text-[#0B2737] font-semibold rounded-lg text-center text-xs transition-colors flex items-center justify-center gap-1"
+                >
+                  Facturas <ArrowRight size={13} />
+                </Link>
+                <Link
+                  href="/admin/inventario"
+                  className="h-9 bg-[#0B2737] text-white hover:bg-[#12435E] font-semibold rounded-lg text-center text-xs transition-colors flex items-center justify-center gap-1"
+                >
+                  Inventario <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ==================== SECCIÓN 2: REPORTE DE PAGOS Y COBRANZA ==================== */}
+      {(reportSection === 'todos' || reportSection === 'pagos') && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <CreditCard size={14} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight truncate">
+                  Reporte de Pagos y Cobranza
+                </h2>
+                <p className="text-[11px] text-slate-500 truncate">
+                  Ingresos recibidos por método de pago, comprobantes y facturas aplicadas · {periodLabel}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-1 h-4 rounded-full bg-[#0B2737]" />
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-semibold text-slate-900 text-sm">
+                      Pagos recibidos por método de pago
+                    </h3>
+                    <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
+                      {periodLabel} · {paymentsPeriodoData.inPeriod.length} pagos · $
+                      {paymentsPeriodoData.grandTotalUSD.toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Desglose en tiempo real de Datáfono BAC, Transferencia, SINPE Móvil, Efectivo y comprobantes.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative">
+                  <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={paymentSearch}
+                    onChange={e => setPaymentSearch(e.target.value)}
+                    placeholder="Buscar cliente, comprobante..."
+                    className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-blue outline-none w-48 sm:w-56"
+                  />
+                </div>
+                <Link
+                  href="/admin/contabilidad/pagos"
+                  className="text-xs font-semibold text-[#12435E] hover:underline whitespace-nowrap"
+                >
+                  Ver historial →
+                </Link>
+              </div>
+            </div>
+
+            {/* Tarjetas resumen clicables por método de pago */}
+            <div className="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {(
+                [
+                  {
+                    key: 'todos' as const,
+                    label: 'Todos los métodos',
+                    icon: DollarSign,
+                    totalUSD: paymentsPeriodoData.grandTotalUSD,
+                    count: paymentsPeriodoData.inPeriod.length,
+                    usd: 0,
+                    crc: 0,
+                    accent: 'text-[#0B2737] bg-[#0B2737]/10',
+                  },
+                  {
+                    key: 'datafono' as const,
+                    label: 'Datáfono BAC',
+                    icon: CreditCard,
+                    ...paymentsPeriodoData.buckets.datafono,
+                    accent: 'text-indigo-700 bg-indigo-50',
+                  },
+                  {
+                    key: 'transferencia' as const,
+                    label: 'Transferencia',
+                    icon: Building2,
+                    ...paymentsPeriodoData.buckets.transferencia,
+                    accent: 'text-sky-700 bg-sky-50',
+                  },
+                  {
+                    key: 'sinpe' as const,
+                    label: 'SINPE Móvil',
+                    icon: Smartphone,
+                    ...paymentsPeriodoData.buckets.sinpe,
+                    accent: 'text-emerald-700 bg-emerald-50',
+                  },
+                  {
+                    key: 'efectivo' as const,
+                    label: 'Efectivo',
+                    icon: Banknote,
+                    ...paymentsPeriodoData.buckets.efectivo,
+                    accent: 'text-amber-700 bg-amber-50',
+                  },
+                  {
+                    key: 'otros' as const,
+                    label: 'Otros',
+                    icon: Wallet,
+                    ...paymentsPeriodoData.buckets.otros,
+                    accent: 'text-slate-700 bg-slate-100',
+                  },
+                ]
+              ).map(item => {
+                const Icon = item.icon;
+                const active = paymentMethodFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setPaymentMethodFilter(item.key)}
+                    className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                        : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className={`text-[11px] font-semibold truncate ${
+                          active ? 'text-slate-200' : 'text-slate-500'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                      <span
+                        className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                          active ? 'bg-white/15 text-[#FACC15]' : item.accent
+                        }`}
+                      >
+                        <Icon size={13} />
+                      </span>
+                    </div>
+                    <p
+                      className={`text-base font-bold tabular-nums mt-1.5 ${
+                        active ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      ${item.totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                    <p
+                      className={`text-[10.5px] tabular-nums mt-0.5 truncate ${
+                        active ? 'text-slate-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.count} {item.count === 1 ? 'pago' : 'pagos'}
+                      {item.key !== 'todos' && item.crc > 0
+                        ? ` · ₡${Math.round(item.crc).toLocaleString('es-CR')}`
+                        : ''}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tabla detallada de pagos con comprobante y descripción */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50/80 border-b border-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-2.5 px-4">Cliente / Fecha</th>
+                    <th className="py-2.5 px-3">Método</th>
+                    <th className="py-2.5 px-3">Comprobante / Descripción</th>
+                    <th className="py-2.5 px-3">Facturas</th>
+                    <th className="py-2.5 px-4 text-right">Monto</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {paymentsPeriodoData.filteredList.slice(0, 15).map(pay => {
+                    const cat = classifyPaymentMethod(pay.payment_method);
+                    const isCrc = pay.currency === 'CRC';
+                    const amt = Number(pay.amount) || 0;
+                    const badgeStyle =
+                      cat === 'datafono'
+                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                        : cat === 'transferencia'
+                        ? 'bg-sky-50 text-sky-700 border-sky-200/80'
+                        : cat === 'sinpe'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                        : cat === 'efectivo'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+                        : 'bg-slate-100 text-slate-700 border-slate-200';
+                    const appliedInvs = (pay.invoice_payments || [])
+                      .map(ip => ip.invoices?.invoice_number)
+                      .filter(Boolean);
+
+                    return (
+                      <tr key={pay.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-2.5 px-4">
+                          <p className="font-semibold text-slate-900 truncate max-w-[200px]">
+                            {pay.clients?.name || 'Cliente'}
+                          </p>
+                          <p className="text-[11px] text-slate-400 tabular-nums">
+                            {pay.payment_date?.split('T')[0]}
+                          </p>
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}`}
+                          >
+                            {pay.payment_method || 'Otro'}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 max-w-[300px]">
+                          {pay.reference_number ? (
+                            <p className="font-mono text-[11.5px] font-semibold text-[#0B2737] truncate" title={pay.reference_number}>
+                              Comp: {pay.reference_number}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] text-slate-400">Sin número de comprobante</p>
+                          )}
+                          {pay.notes && (
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5" title={pay.notes}>
+                              {pay.notes}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          {appliedInvs.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {appliedInvs.slice(0, 3).map((num, idx) => (
+                                <span
+                                  key={`${pay.id}-${idx}`}
+                                  className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-semibold"
+                                >
+                                  #{num}
+                                </span>
+                              ))}
+                              {appliedInvs.length > 3 && (
+                                <span className="text-[10.5px] text-slate-400">+{appliedInvs.length - 3}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
+                          <span className="font-bold text-slate-900">
+                            {isCrc
+                              ? `₡${Math.round(amt).toLocaleString('es-CR')}`
+                              : `$${amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          </span>
+                          {isCrc && (
+                            <span className="block text-[10.5px] text-slate-400">
+                              ≈ ${(amt / (currentExchangeRate || 500)).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}{' '}
+                              USD
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {paymentsPeriodoData.filteredList.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-xs text-slate-400">
+                        No hay pagos registrados con los filtros seleccionados en {periodLabel.toLowerCase()}.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ==================== SECCIÓN 3: REPORTE OPERATIVO Y BODEGA ==================== */}
+      {(reportSection === 'todos' || reportSection === 'operacion') && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-[#12435E] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Scale size={14} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight truncate">
+                  Reporte Operativo y Bodega
+                </h2>
+                <p className="text-[11px] text-slate-500 truncate">
+                  Entregas, inventario en bodega CR, tendencias y kilos recibidos (Worldbox) · {periodLabel}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 2 KPIs Operativos */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Paquetes Entregados */}
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 truncate">
+                    Paquetes entregados · {periodLabel}
+                  </span>
+                  <CheckCircle2 size={14} className="text-slate-400 shrink-0" />
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    {paquetesEntregadosPeriodo.length}
+                  </span>
+                  <span className="text-xs text-slate-400">paquetes</span>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
+                  Peso entregado: {pesoEntregadoLbs.toFixed(1)} lbs
+                </p>
+              </div>
+              <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  Recibidos: <strong className="font-semibold text-slate-700">{paquetesRecibidosPeriodo.length}</strong>
+                </span>
+                <Link href="/admin/inventario" className="font-medium text-brand-blue hover:underline">
+                  En bodega: {paquetesEnBodegaActual} →
+                </Link>
+              </div>
+            </div>
+
+            {/* Kilos Recibidos */}
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500 truncate">
+                    Kilos recibidos · {dateFilter === 'mes' ? 'Mes' : periodLabel}
+                  </span>
+                  <Scale size={14} className="text-slate-400 shrink-0" />
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    {(dateFilter === 'mes' ? kilosRecibidosMesSeleccionado.totalKg : kilosRecibidosWorldboxPeriodo).toFixed(1)}
+                  </span>
+                  <span className="text-xs font-medium text-slate-500">kg</span>
+                  <span className="text-[11px] text-slate-400 ml-1 tabular-nums">
+                    ({((dateFilter === 'mes' ? kilosRecibidosMesSeleccionado.totalKg : kilosRecibidosWorldboxPeriodo) * 2.20462).toFixed(1)} lbs)
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
+                  Mes actual: {kilosRecibidosMesSeleccionado.totalKg.toFixed(1)} kg ({kilosRecibidosMesSeleccionado.count} paq.)
+                </p>
+              </div>
+              <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span>
+                  {dateFilter === 'mes' ? kilosRecibidosMesSeleccionado.count : paquetesRecibidosWorldboxPeriodo.length} paq. Worldbox
+                </span>
+                <span className="text-slate-400" title="Solo contempla productos con coincidencia en Worldbox. Compras por sitio web no tomadas en cuenta.">
+                  Sin web
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Gráfico de Tendencias (Ancho completo) */}
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-3.5 sm:p-5 flex flex-col justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4 sm:mb-5 pb-3.5 border-b border-slate-100">
+              <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 bg-slate-100/90 p-1 rounded-lg w-full sm:w-fit">
+                <button
+                  type="button"
+                  onClick={() => setChartMetric('facturacion')}
+                  className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
+                    chartMetric === 'facturacion'
+                      ? 'bg-[#0B2737] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Facturación
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartMetric('paquetes')}
+                  className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
+                    chartMetric === 'paquetes'
+                      ? 'bg-[#0B2737] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Paquetes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartMetric('kilos')}
+                  className={`px-2 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
+                    chartMetric === 'kilos'
+                      ? 'bg-[#0B2737] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Kilos (kg)
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-100/90 rounded-lg p-1 text-xs font-semibold w-full sm:w-fit">
+                <button
+                  type="button"
+                  onClick={() => setChartRange('7d')}
+                  className={`px-2.5 py-1.5 sm:py-1 rounded-md transition-all cursor-pointer whitespace-nowrap text-center ${
+                    chartRange === '7d' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  7 días
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartRange('6m')}
+                  className={`px-2.5 py-1.5 sm:py-1 rounded-md transition-all cursor-pointer whitespace-nowrap text-center ${
+                    chartRange === '6m' ? 'bg-white text-[#0B2737] shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  6 meses
+                </button>
+              </div>
+            </div>
+
+            <div className="h-64 sm:h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                {chartMetric === 'facturacion' ? (
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="jrsBarNavy" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#1C6289" />
+                        <stop offset="100%" stopColor="#0B2737" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={v => `$${v}`} />
+                    <RechartsTooltip
+                      cursor={{ fill: 'rgba(18, 67, 94, 0.06)', radius: 6 }}
+                      formatter={(val: number) => [
+                        `$${Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`,
+                        'Facturado'
+                      ]}
+                      contentStyle={{
+                        backgroundColor: '#0B2737',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                        borderRadius: '10px',
+                        color: '#ffffff',
+                        boxShadow: '0 10px 25px rgba(11, 39, 55, 0.22)',
+                        fontSize: '12px'
+                      }}
+                      labelStyle={{ color: '#F59E0B', fontWeight: 700, marginBottom: '2px' }}
+                      itemStyle={{ color: '#ffffff', fontWeight: 600 }}
+                    />
+                    <Bar dataKey="Facturado" name="Facturado ($ USD)" fill="url(#jrsBarNavy)" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                  </BarChart>
+                ) : chartMetric === 'paquetes' ? (
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
+                    <RechartsTooltip
+                      cursor={{ fill: 'rgba(18, 67, 94, 0.06)', radius: 6 }}
+                      contentStyle={{
+                        backgroundColor: '#0B2737',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                        borderRadius: '10px',
+                        color: '#ffffff',
+                        boxShadow: '0 10px 25px rgba(11, 39, 55, 0.22)',
+                        fontSize: '12px'
+                      }}
+                      labelStyle={{ color: '#F59E0B', fontWeight: 700, marginBottom: '2px' }}
+                      itemStyle={{ color: '#ffffff', fontWeight: 600 }}
+                    />
+                    <Legend iconType="circle" wrapperStyle={{ fontSize: '11.5px', paddingTop: '8px' }} />
+                    <Bar dataKey="Recibidos" name="Recibidos" fill="#12435E" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                    <Bar dataKey="Entregados" name="Entregados" fill="#F59E0B" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                  </BarChart>
+                ) : (
+                  <BarChart data={chartData} margin={{ top: 10, right: 8, left: -8, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="jrsBarGold" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#F59E0B" />
+                        <stop offset="100%" stopColor="#12435E" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={v => `${v} kg`} />
+                    <RechartsTooltip
+                      cursor={{ fill: 'rgba(18, 67, 94, 0.06)', radius: 6 }}
+                      formatter={(val: number) => [
+                        `${val.toFixed(2)} kg (${(val * 2.20462).toFixed(1)} lbs)`,
+                        'Kilos Worldbox'
+                      ]}
+                      contentStyle={{
+                        backgroundColor: '#0B2737',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                        borderRadius: '10px',
+                        color: '#ffffff',
+                        boxShadow: '0 10px 25px rgba(11, 39, 55, 0.22)',
+                        fontSize: '12px'
+                      }}
+                      labelStyle={{ color: '#F59E0B', fontWeight: 700, marginBottom: '2px' }}
+                      itemStyle={{ color: '#ffffff', fontWeight: 600 }}
+                    />
+                    <Bar dataKey="Kilos" name="Kilos Worldbox" fill="url(#jrsBarGold)" radius={[6, 6, 0, 0]} maxBarSize={30} />
+                  </BarChart>
+                )}
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Control Mensual de Kilos Recibidos (Worldbox) */}
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+            <div className="px-4 sm:px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-1 h-7 rounded-full bg-gradient-to-b from-[#0B2737] to-[#EF4444] shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-semibold text-slate-900 tracking-tight">
+                      Kilos recibidos por mes
+                    </h3>
+                    <span className="text-[11px] text-slate-400">· Worldbox · Sin compras web</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Seguimiento mensual de peso ingresado en bodega CR ({worldboxPackages.length > 0 ? `${worldboxPackages.length} paq. indexados` : 'sincronizado'}).
+                  </p>
+                </div>
+              </div>
+
+              {/* Sleek JRS Navy total pill */}
+              <div className="flex items-center justify-between sm:justify-start gap-4 bg-[#0B2737] text-white rounded-xl px-4 py-2.5 shrink-0 w-full sm:w-fit">
+                <div>
+                  <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wider block">
+                    {kilosRecibidosMesSeleccionado.monthLabel}
+                  </span>
+                  <div className="flex items-baseline gap-1 mt-0.5 tabular-nums">
+                    <span className="text-xl font-semibold text-white">
+                      {kilosRecibidosMesSeleccionado.totalKg.toFixed(2)}
+                    </span>
+                    <span className="text-xs font-semibold text-[#F59E0B]">kg</span>
+                    <span className="text-[11px] text-slate-300 ml-1">
+                      ({kilosRecibidosMesSeleccionado.totalLbs.toFixed(1)} lbs)
+                    </span>
+                  </div>
+                </div>
+                <div className="pl-3.5 border-l border-white/15 text-right tabular-nums">
+                  <span className="text-base font-semibold text-white block leading-tight">
+                    {kilosRecibidosMesSeleccionado.count}
+                  </span>
+                  <span className="text-[10px] text-slate-300 block">paquetes</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Dynamic 6-Month Visual Trend Grid */}
+            <div className="p-3.5 sm:p-5">
+              {(() => {
+                const maxKg = Math.max(...historialMensualKilos.map(item => item.kilos), 1);
+                return (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    {historialMensualKilos.map((m, idx) => {
+                      const isCurrent = idx === historialMensualKilos.length - 1;
+                      const pct = Math.max(4, Math.round((m.kilos / maxKg) * 100));
+                      return (
+                        <div
+                          key={m.name}
+                          className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between ${
+                            isCurrent
+                              ? 'bg-[#0B2737] border-[#0B2737] text-white shadow-sm'
+                              : 'bg-white border-slate-200/80 hover:border-[#12435E]/60 text-slate-900'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs mb-2">
+                            <span className={isCurrent ? 'font-semibold text-white' : 'font-medium text-slate-600'}>
+                              {m.name}
+                            </span>
+                            {isCurrent && (
+                              <span className="text-[10px] font-semibold text-[#F59E0B] uppercase tracking-wider">
+                                Actual
+                              </span>
+                            )}
+                          </div>
+
+                          <div>
+                            <div className="text-lg font-semibold tabular-nums leading-tight">
+                              {m.kilos.toFixed(1)}{' '}
+                              <span className={`text-xs font-medium ${isCurrent ? 'text-[#F59E0B]' : 'text-[#12435E]'}`}>
+                                kg
+                              </span>
+                            </div>
+                            <div className={`text-[11px] tabular-nums mt-0.5 ${isCurrent ? 'text-slate-300' : 'text-slate-400'}`}>
+                              {m.libras.toFixed(1)} lbs
+                            </div>
+                          </div>
+
+                          <div className="mt-3">
+                            <div className={`h-1 w-full rounded-full overflow-hidden ${isCurrent ? 'bg-white/15' : 'bg-slate-100'}`}>
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  isCurrent ? 'bg-[#F59E0B]' : 'bg-[#12435E]'
+                                }`}
+                                style={{ width: `${m.kilos > 0 ? pct : 0}%` }}
+                              />
+                            </div>
+                            <div
+                              className={`mt-2 flex items-center justify-between text-[10.5px] tabular-nums ${
+                                isCurrent ? 'text-slate-300' : 'text-slate-400'
+                              }`}
+                            >
+                              <span>{m.paquetes} paq.</span>
+                              <span className={isCurrent ? 'text-white/80 font-medium' : 'text-slate-500 font-medium'}>
+                                {m.kilos > 0 ? `${pct}%` : '—'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ==================== MODAL COMPARADOR: FACTURAS DE PROVEEDOR VS FACTURADO ==================== */}
       {compareModalOpen && (
