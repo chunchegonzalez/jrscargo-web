@@ -37,9 +37,6 @@ import {
   parseLocalDate,
   getLocalTodayDate,
   isCompraSitioWebInvoice,
-  isMaritimoService,
-  parseCubicFeetValue,
-  extractPackageTransportAndNote,
 } from '@/lib/billing';
 import { useModal } from '@/app/components/ModalProvider';
 
@@ -995,82 +992,6 @@ export default function AdminDashboard() {
     };
   }, [payments, filterStart, filterEnd, currentExchangeRate, paymentMethodFilter, paymentSearch]);
 
-  // 5. Reporte de Productos Marítimos del Período Consultado
-  const maritimeStatsPeriodo = useMemo(() => {
-    let totalCubicFeet = 0;
-    let shipmentsCount = 0;
-    let totalBilledUsd = 0;
-    let totalPaidUsd = 0;
-    let totalPendingUsd = 0;
-    const recentLines: Array<{
-      key: string;
-      invoiceId: string;
-      invoiceNumber: string;
-      clientName: string;
-      tracking: string;
-      cubicFeet: number;
-      amountUsd: number;
-      status: string;
-      issueDate: string;
-    }> = [];
-
-    filteredOperationalInvoices.forEach(inv => {
-      const items = Array.isArray(inv.invoice_items) ? inv.invoice_items : [];
-      const marItems = items.filter(it => isMaritimoService(it.service_name, it.weight));
-      if (marItems.length === 0) return;
-
-      const invTotal = Number(inv.total) || 0;
-      const rate = inv.exchange_rate || currentExchangeRate;
-      let invPaid = 0;
-      if (inv.invoice_payments && Array.isArray(inv.invoice_payments)) {
-        invPaid = inv.invoice_payments.reduce((a, p) => a + Number(p.amount_applied), 0);
-      }
-      const isPaid = inv.status === 'Pagada' || (invTotal > 0 && invTotal - invPaid <= 0.01);
-      const paidRatio = isPaid ? 1 : invTotal > 0 ? Math.min(1, invPaid / invTotal) : 0;
-
-      marItems.forEach((it, idx) => {
-        const ft3 = parseCubicFeetValue(it.weight);
-        const rawAmt = Number(it.amount) || 0;
-        const amtUsd = inv.currency === 'CRC' ? rawAmt / rate : rawAmt;
-        const linePaid = amtUsd * paidRatio;
-
-        totalCubicFeet += ft3;
-        shipmentsCount += 1;
-        totalBilledUsd += amtUsd;
-        totalPaidUsd += linePaid;
-        totalPendingUsd += Math.max(0, amtUsd - linePaid);
-
-        recentLines.push({
-          key: `${inv.id}-${idx}`,
-          invoiceId: inv.id,
-          invoiceNumber: inv.invoice_number,
-          clientName: inv.clients?.name || 'Cliente',
-          tracking: String(it.tracking_number || '—'),
-          cubicFeet: ft3,
-          amountUsd: amtUsd,
-          status: isPaid ? 'Pagada' : inv.status || 'Pendiente',
-          issueDate: inv.issue_date,
-        });
-      });
-    });
-
-    const inventoryMaritimoCount = inventory.filter(p => {
-      if (!isDateInRange(getPackageReceivedDate(p))) return false;
-      const meta = extractPackageTransportAndNote(p);
-      return meta.transportType === 'Marítimo';
-    }).length;
-
-    return {
-      totalCubicFeet,
-      shipmentsCount,
-      totalBilledUsd,
-      totalPaidUsd,
-      totalPendingUsd,
-      inventoryMaritimoCount,
-      recentLines: recentLines.slice(0, 6),
-    };
-  }, [filteredOperationalInvoices, inventory, currentExchangeRate, filterStart, filterEnd]);
-
   // Chart Data (7 days or 6 months)
   const chartData = useMemo(() => {
     if (chartRange === '7d') {
@@ -1841,14 +1762,14 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-1 h-5 rounded-full bg-[#1C6289] shrink-0" />
                   <div className="min-w-0">
-                    <span className="font-medium text-slate-800 block truncate">Envíos marítimos</span>
+                    <span className="font-medium text-slate-800 block truncate">IVA 13% facturado</span>
                     <span className="text-[10.5px] text-slate-400 tabular-nums">
-                      {maritimeStatsPeriodo.totalCubicFeet.toFixed(2)} ft³ · {maritimeStatsPeriodo.shipmentsCount} envíos
+                      {ivaStatsPeriodo.invoicesWithIvaCount} fact. gravadas
                     </span>
                   </div>
                 </div>
                 <span className="font-semibold text-slate-900 tabular-nums shrink-0">
-                  ${maritimeStatsPeriodo.totalBilledUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ${ivaStatsPeriodo.totalTaxUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>
@@ -1869,120 +1790,6 @@ export default function AdminDashboard() {
             </Link>
           </div>
         </div>
-      </div>
-
-      {/* ==================== 3.5 REPORTE DE PRODUCTOS Y SERVICIOS MARÍTIMOS ==================== */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-        <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-1 h-7 rounded-full bg-gradient-to-b from-[#12435E] to-[#F59E0B] shrink-0" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-                  Reporte de productos y servicios marítimos
-                </h2>
-                <span className="text-[11px] font-medium text-slate-400">· {periodLabel}</span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Volumen en pies cúbicos (ft³), cantidad de envíos y facturación marítima.
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/admin/reporte-maritimo"
-            className="h-8 px-3.5 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors shrink-0 w-fit"
-          >
-            <span>Reporte completo</span>
-            <ArrowRight size={13} />
-          </Link>
-        </div>
-
-        {/* 4 indicadores clave en barra continua */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-100">
-          <div className="p-3.5 sm:p-4 bg-white">
-            <span className="text-[11px] font-medium text-slate-500 block">Pies cúbicos facturados</span>
-            <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-              <span className="text-xl sm:text-2xl font-semibold text-[#0B2737]">
-                {maritimeStatsPeriodo.totalCubicFeet.toFixed(2)}
-              </span>
-              <span className="text-xs font-semibold text-[#F59E0B]">ft³</span>
-            </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block">Volumen del período</span>
-          </div>
-
-          <div className="p-3.5 sm:p-4 bg-white">
-            <span className="text-[11px] font-medium text-slate-500 block">Envíos / paquetes</span>
-            <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
-              <span className="text-xl sm:text-2xl font-semibold text-slate-900">
-                {maritimeStatsPeriodo.shipmentsCount}
-              </span>
-              <span className="text-xs text-slate-500">facturados</span>
-            </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block">
-              En bodega CR: <strong className="font-semibold text-slate-700">{maritimeStatsPeriodo.inventoryMaritimoCount}</strong>
-            </span>
-          </div>
-
-          <div className="p-3.5 sm:p-4 bg-white">
-            <span className="text-[11px] font-medium text-slate-500 block">Monto facturado</span>
-            <div className="flex items-baseline gap-1 mt-1 tabular-nums">
-              <span className="text-xl sm:text-2xl font-semibold text-slate-900">
-                ${maritimeStatsPeriodo.totalBilledUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              <span className="text-xs text-slate-400">USD</span>
-            </div>
-            <span className="text-[11px] text-slate-400 mt-0.5 block tabular-nums">
-              ≈ ₡{Math.round(maritimeStatsPeriodo.totalBilledUsd * currentExchangeRate).toLocaleString('es-CR')}
-            </span>
-          </div>
-
-          <div className="p-3.5 sm:p-4 bg-white">
-            <span className="text-[11px] font-medium text-slate-500 block">Estado de cobro</span>
-            <div className="text-sm sm:text-base font-semibold text-[#12435E] mt-1.5 truncate">
-              {periodLabel}
-            </div>
-            <span className="text-[11px] text-slate-500 mt-0.5 block tabular-nums">
-              Cobrado <strong className="text-[#12435E]">${maritimeStatsPeriodo.totalPaidUsd.toFixed(2)}</strong> · Pend.{' '}
-              <strong className="text-[#B45309]">${maritimeStatsPeriodo.totalPendingUsd.toFixed(2)}</strong>
-            </span>
-          </div>
-        </div>
-
-        {maritimeStatsPeriodo.recentLines.length > 0 && (
-          <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/40">
-            <p className="text-[11px] font-semibold text-slate-500 mb-2.5">
-              Envíos marítimos recientes · {periodLabel}
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {maritimeStatsPeriodo.recentLines.map(line => (
-                <Link
-                  key={line.key}
-                  href={`/admin/facturacion/${line.invoiceId}`}
-                  className="px-3 py-2.5 rounded-lg bg-white border border-slate-200/80 hover:border-[#12435E] transition-all flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-semibold text-[#0B2737]">#{line.invoiceNumber}</span>
-                      <span className="text-[11px] font-mono font-semibold text-[#B45309]">
-                        {line.cubicFeet.toFixed(2)} ft³
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {line.clientName} · {line.tracking}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <span className="font-semibold text-slate-900 block">
-                      ${line.amountUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                    <span className="text-[10px] text-slate-400">{line.issueDate?.split('T')[0]}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ==================== CONTROL MENSUAL DE KILOS RECIBIDOS (WORLDBOX) ==================== */}

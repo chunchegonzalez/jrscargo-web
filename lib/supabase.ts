@@ -539,8 +539,8 @@ export async function getInvoices(opts?: { includeItems?: boolean }) {
   const includeItems = opts?.includeItems ?? false;
 
   const invoiceSelect = includeItems
-    ? 'id,invoice_number,issue_date,total,status,client_id,currency,email_sent_at,exchange_rate,created_at,clients(id,name,email,address),invoice_items(invoice_id,tracking_number,service_name,amount,weight,rate)'
-    : 'id,invoice_number,issue_date,total,status,client_id,currency,email_sent_at,exchange_rate,created_at,clients(id,name,email,address)';
+    ? 'id,invoice_number,issue_date,subtotal,tax_amount,total,status,client_id,currency,email_sent_at,exchange_rate,created_at,clients(id,name,email,address),invoice_items(invoice_id,tracking_number,service_name,amount,weight,rate)'
+    : 'id,invoice_number,issue_date,subtotal,tax_amount,total,status,client_id,currency,email_sent_at,exchange_rate,created_at,clients(id,name,email,address)';
 
   // Parallel paginated fetch: invoices + payments always, items also fetched with full pagination as fallback
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
