@@ -23,7 +23,14 @@ import {
   ArrowRight,
   Scale,
   ShoppingBag,
-  Anchor
+  Receipt,
+  CreditCard,
+  Banknote,
+  Smartphone,
+  Building2,
+  Search,
+  X,
+  SlidersHorizontal
 } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -57,6 +64,8 @@ interface InvoiceData {
   issue_date: string;
   total: number;
   subtotal?: number;
+  tax_amount?: number;
+  tax_rate?: number;
   discount_amount?: number;
   discount_percent?: number;
   currency?: string;
@@ -93,6 +102,24 @@ interface ExpenseData {
   amount: number | string;
   currency?: string;
   category: string;
+  invoice_number?: string;
+  description?: string;
+}
+
+interface PaymentData {
+  id: string;
+  amount: number | string;
+  currency?: string;
+  payment_date: string;
+  payment_method: string;
+  reference_number?: string;
+  notes?: string;
+  clients?: { id?: string; name?: string; email?: string };
+  invoice_payments?: {
+    amount_applied: number | string;
+    invoice_id: string;
+    invoices?: { invoice_number?: string; currency?: string };
+  }[];
 }
 
 interface WorldboxPackageItem {
@@ -208,8 +235,25 @@ export default function AdminDashboard() {
   const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [expenses, setExpenses] = useState<ExpenseData[]>([]);
+  const [payments, setPayments] = useState<PaymentData[]>([]);
   const [worldboxPackages, setWorldboxPackages] = useState<WorldboxPackageItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Comparador interactivo: Facturas de Proveedor vs Facturado a Clientes
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const [customCompareActive, setCustomCompareActive] = useState(false);
+  const [selectedExpenseIds, setSelectedExpenseIds] = useState<string[]>([]);
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
+  const [compareExpenseScope, setCompareExpenseScope] = useState<'periodo' | 'todas'>('todas');
+  const [compareInvoiceScope, setCompareInvoiceScope] = useState<'periodo' | 'todas'>('periodo');
+  const [compareExpenseSearch, setCompareExpenseSearch] = useState('');
+  const [compareInvoiceSearch, setCompareInvoiceSearch] = useState('');
+
+  // Filtro de Pagos por Método
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<
+    'todos' | 'datafono' | 'transferencia' | 'sinpe' | 'efectivo' | 'otros'
+  >('todos');
+  const [paymentSearch, setPaymentSearch] = useState('');
 
   // Default to 'hoy' so daily billing & delivered packages are immediately visible
   const [dateFilter, setDateFilter] = useState<'hoy' | 'ayer' | 'semana' | 'mes' | 'fecha' | 'periodo'>('hoy');
@@ -239,11 +283,12 @@ export default function AdminDashboard() {
     const fetchAll = async () => {
       try {
         setLoading(true);
-        const [userRes, invRes, pkgRes, expRes, rateRes, wbRes] = await Promise.all([
+        const [userRes, invRes, pkgRes, expRes, payRes, rateRes, wbRes] = await Promise.all([
           fetch('/api/auth/me'),
           fetch('/api/invoices?includeItems=true', { cache: 'no-store' }),
           fetch('/api/inventory', { cache: 'no-store' }),
           fetch('/api/expenses?minimal=true', { cache: 'no-store' }),
+          fetch('/api/payments', { cache: 'no-store' }).catch(() => null),
           fetch('/api/exchange-rate', { cache: 'no-store' }),
           fetch('/api/worldbox/packages', { cache: 'no-store' }).catch(() => null)
         ]);
@@ -263,6 +308,10 @@ export default function AdminDashboard() {
         if (expRes && expRes.ok) {
           const ed = await expRes.json();
           setExpenses(ed.data || []);
+        }
+        if (payRes && payRes.ok) {
+          const payJson = await payRes.json();
+          setPayments(payJson.data || []);
         }
         if (rateRes && rateRes.ok) {
           const rd = await rateRes.json();
@@ -642,18 +691,6 @@ export default function AdminDashboard() {
     }, 0);
   }, [filteredExpenses, currentExchangeRate]);
 
-  // Desglose de gastos por moneda original (dólares y colones)
-  const gastosPorMoneda = useMemo(() => {
-    let usd = 0;
-    let crc = 0;
-    filteredExpenses.forEach(exp => {
-      const val = Number(exp.amount) || 0;
-      if (exp.currency === 'CRC') crc += val;
-      else usd += val;
-    });
-    return { usd, crc };
-  }, [filteredExpenses]);
-
   // 4. Rubros separados: Cuentas por Cobrar (sin web), Compras en Sitio Web y Cobros efectivos del período
   const {
     totalReceivablesUSD,
@@ -731,8 +768,227 @@ export default function AdminDashboard() {
     };
   }, [invoices, currentExchangeRate, filterStart, filterEnd]);
 
-  // Utilidad Neta: Facturado Operativo del período (sin compras en sitio web, incluyendo pendientes) - Gastos del período
-  const utilidadNetaUSD = totalFacturadoUSD - totalGastosUSD;
+  // Helpers para convertir montos a USD
+  const toInvoiceUsd = useCallback(
+    (inv: InvoiceData) => {
+      const rate = Number(inv.exchange_rate) || currentExchangeRate || 500;
+      const tot = Number(inv.total) || 0;
+      return inv.currency === 'CRC' ? tot / rate : tot;
+    },
+    [currentExchangeRate]
+  );
+
+  const toExpenseUsd = useCallback(
+    (exp: ExpenseData) => {
+      const amt = Number(exp.amount) || 0;
+      return exp.currency === 'CRC' ? amt / (currentExchangeRate || 500) : amt;
+    },
+    [currentExchangeRate]
+  );
+
+  // Comparador Proveedor vs Facturado (automático por período o selección manual de facturas)
+  const allNonCancelledOpInvoices = useMemo(
+    () =>
+      invoices
+        .filter(inv => inv.status !== 'Anulada' && !isCompraSitioWebInvoice(inv))
+        .sort((a, b) => (b.issue_date || '').localeCompare(a.issue_date || '')),
+    [invoices]
+  );
+
+  const allSortedExpenses = useMemo(
+    () => [...expenses].sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    [expenses]
+  );
+
+  const openCompareModal = () => {
+    if (!customCompareActive) {
+      setSelectedInvoiceIds(filteredOperationalInvoices.map(i => i.id));
+      setSelectedExpenseIds(filteredExpenses.map(e => e.id));
+    }
+    setCompareModalOpen(true);
+  };
+
+  const toggleCompareExpense = (id: string) => {
+    setSelectedExpenseIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  const toggleCompareInvoice = (id: string) => {
+    setSelectedInvoiceIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  const compareModalExpensesList = useMemo(() => {
+    const base = compareExpenseScope === 'periodo' ? filteredExpenses : allSortedExpenses.slice(0, 80);
+    const q = compareExpenseSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      e =>
+        (e.provider_name || '').toLowerCase().includes(q) ||
+        (e.category || '').toLowerCase().includes(q) ||
+        (e.invoice_number || '').toLowerCase().includes(q) ||
+        (e.description || '').toLowerCase().includes(q) ||
+        (e.date || '').toLowerCase().includes(q)
+    );
+  }, [compareExpenseScope, filteredExpenses, allSortedExpenses, compareExpenseSearch]);
+
+  const compareModalInvoicesList = useMemo(() => {
+    const base =
+      compareInvoiceScope === 'periodo'
+        ? filteredOperationalInvoices
+        : allNonCancelledOpInvoices.slice(0, 100);
+    const q = compareInvoiceSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      inv =>
+        (inv.invoice_number || '').toLowerCase().includes(q) ||
+        (inv.clients?.name || '').toLowerCase().includes(q) ||
+        (inv.issue_date || '').toLowerCase().includes(q)
+    );
+  }, [compareInvoiceScope, filteredOperationalInvoices, allNonCancelledOpInvoices, compareInvoiceSearch]);
+
+  const modalSelectionStats = useMemo(() => {
+    const expSet = new Set(selectedExpenseIds);
+    const invSet = new Set(selectedInvoiceIds);
+    const provUSD = expenses.reduce((sum, e) => (expSet.has(e.id) ? sum + toExpenseUsd(e) : sum), 0);
+    const billedUSD = invoices.reduce((sum, inv) => (invSet.has(inv.id) ? sum + toInvoiceUsd(inv) : sum), 0);
+    const netUSD = billedUSD - provUSD;
+    const marginPct = billedUSD > 0 ? (netUSD / billedUSD) * 100 : 0;
+    return {
+      providerUSD: provUSD,
+      billedUSD,
+      netUSD,
+      marginPct,
+      expenseCount: selectedExpenseIds.length,
+      invoiceCount: selectedInvoiceIds.length,
+    };
+  }, [selectedExpenseIds, selectedInvoiceIds, expenses, invoices, toExpenseUsd, toInvoiceUsd]);
+
+  const activeProfitStats = useMemo(() => {
+    if (customCompareActive) return modalSelectionStats;
+    const netUSD = totalFacturadoUSD - totalGastosUSD;
+    const marginPct = totalFacturadoUSD > 0 ? (netUSD / totalFacturadoUSD) * 100 : 0;
+    return {
+      providerUSD: totalGastosUSD,
+      billedUSD: totalFacturadoUSD,
+      netUSD,
+      marginPct,
+      expenseCount: filteredExpenses.length,
+      invoiceCount: filteredOperationalInvoices.length,
+    };
+  }, [
+    customCompareActive,
+    modalSelectionStats,
+    totalFacturadoUSD,
+    totalGastosUSD,
+    filteredExpenses.length,
+    filteredOperationalInvoices.length,
+  ]);
+
+  // Facturación con IVA del 13% en el período seleccionado
+  const ivaStatsPeriodo = useMemo(() => {
+    let totalTaxUSD = 0;
+    let totalTaxCRC = 0;
+    let totalBilledWithIvaUSD = 0;
+    let invoicesWithIvaCount = 0;
+
+    const allPeriodInvoices = [...filteredOperationalInvoices, ...filteredWebInvoices];
+    allPeriodInvoices.forEach(inv => {
+      const rawTax = Number(inv.tax_amount) || 0;
+      if (rawTax <= 0.001) return;
+      invoicesWithIvaCount++;
+      const rate = Number(inv.exchange_rate) || currentExchangeRate || 500;
+      const taxUSD = inv.currency === 'CRC' ? rawTax / rate : rawTax;
+      const totalUSD = toInvoiceUsd(inv);
+      totalTaxUSD += taxUSD;
+      totalTaxCRC += inv.currency === 'CRC' ? rawTax : rawTax * rate;
+      totalBilledWithIvaUSD += totalUSD;
+    });
+
+    return {
+      totalTaxUSD,
+      totalTaxCRC,
+      totalBilledWithIvaUSD,
+      invoicesWithIvaCount,
+      totalPeriodInvoicesCount: allPeriodInvoices.length,
+    };
+  }, [filteredOperationalInvoices, filteredWebInvoices, currentExchangeRate, toInvoiceUsd]);
+
+  // Clasificación y resumen de Pagos Recibidos por Método en el período
+  const classifyPaymentMethod = (
+    methodRaw?: string
+  ): 'datafono' | 'transferencia' | 'sinpe' | 'efectivo' | 'otros' => {
+    const m = (methodRaw || '').toLowerCase();
+    if (m.includes('datáfono') || m.includes('datafono') || m.includes('bac') || m.includes('tarjeta') || m.includes('pos')) {
+      return 'datafono';
+    }
+    if (m.includes('sinpe')) return 'sinpe';
+    if (m.includes('transfer') || m.includes('depósito') || m.includes('deposito') || m.includes('banco')) {
+      return 'transferencia';
+    }
+    if (m.includes('efectivo') || m.includes('cash')) return 'efectivo';
+    return 'otros';
+  };
+
+  const paymentsPeriodoData = useMemo(() => {
+    const inPeriod = payments
+      .filter(p => {
+        if (!p.payment_date) return false;
+        const d = parseLocalDate(p.payment_date);
+        return d >= filterStart && d <= filterEnd;
+      })
+      .sort((a, b) => (b.payment_date || '').localeCompare(a.payment_date || ''));
+
+    const buckets: Record<
+      'datafono' | 'transferencia' | 'sinpe' | 'efectivo' | 'otros',
+      { totalUSD: number; usd: number; crc: number; count: number }
+    > = {
+      datafono: { totalUSD: 0, usd: 0, crc: 0, count: 0 },
+      transferencia: { totalUSD: 0, usd: 0, crc: 0, count: 0 },
+      sinpe: { totalUSD: 0, usd: 0, crc: 0, count: 0 },
+      efectivo: { totalUSD: 0, usd: 0, crc: 0, count: 0 },
+      otros: { totalUSD: 0, usd: 0, crc: 0, count: 0 },
+    };
+
+    let grandTotalUSD = 0;
+
+    inPeriod.forEach(p => {
+      const cat = classifyPaymentMethod(p.payment_method);
+      const amt = Number(p.amount) || 0;
+      const isCrc = p.currency === 'CRC';
+      const amtUSD = isCrc ? amt / (currentExchangeRate || 500) : amt;
+
+      buckets[cat].count++;
+      buckets[cat].totalUSD += amtUSD;
+      if (isCrc) buckets[cat].crc += amt;
+      else buckets[cat].usd += amt;
+      grandTotalUSD += amtUSD;
+    });
+
+    const q = paymentSearch.trim().toLowerCase();
+    const filteredList = inPeriod.filter(p => {
+      if (paymentMethodFilter !== 'todos' && classifyPaymentMethod(p.payment_method) !== paymentMethodFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const invNums = (p.invoice_payments || [])
+        .map(ip => ip.invoices?.invoice_number || '')
+        .join(' ')
+        .toLowerCase();
+      return (
+        (p.clients?.name || '').toLowerCase().includes(q) ||
+        (p.payment_method || '').toLowerCase().includes(q) ||
+        (p.reference_number || '').toLowerCase().includes(q) ||
+        (p.notes || '').toLowerCase().includes(q) ||
+        invNums.includes(q)
+      );
+    });
+
+    return {
+      inPeriod,
+      buckets,
+      grandTotalUSD,
+      filteredList,
+    };
+  }, [payments, filterStart, filterEnd, currentExchangeRate, paymentMethodFilter, paymentSearch]);
 
   // 5. Reporte de Productos Marítimos del Período Consultado
   const maritimeStatsPeriodo = useMemo(() => {
@@ -1088,41 +1344,70 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* 3. Utilidad Neta */}
+          {/* 3. Utilidad Neta (Comparación Factura Proveedor vs Facturado) */}
           <div className="p-4 flex flex-col justify-between gap-3">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-500 truncate">
-                  Utilidad neta · {periodLabel}
+                  Utilidad neta · {customCompareActive ? 'Comparación manual' : periodLabel}
                 </span>
                 <Wallet size={14} className="text-slate-400 shrink-0" />
               </div>
-              <div
-                className={`mt-1.5 text-2xl font-semibold tracking-tight tabular-nums ${
-                  utilidadNetaUSD >= 0 ? 'text-slate-900' : 'text-red-600'
-                }`}
-              >
-                ${utilidadNetaUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
+                <span
+                  className={`text-2xl font-semibold tracking-tight tabular-nums ${
+                    activeProfitStats.netUSD >= 0 ? 'text-slate-900' : 'text-red-600'
+                  }`}
+                >
+                  ${activeProfitStats.netUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md tabular-nums ${
+                    activeProfitStats.netUSD >= 0
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-red-50 text-red-600'
+                  }`}
+                >
+                  {activeProfitStats.billedUSD > 0
+                    ? `${activeProfitStats.marginPct.toFixed(1)}%`
+                    : '0%'}
+                </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">
-                Gastos:{' '}
-                <span className="text-red-600 font-medium">
-                  -${totalGastosUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <p className="text-[11px] text-slate-500 mt-1 tabular-nums truncate">
+                Facturado ({activeProfitStats.invoiceCount}):{' '}
+                <strong className="font-semibold text-slate-800">
+                  ${activeProfitStats.billedUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </strong>
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums truncate">
+                Proveedor ({activeProfitStats.expenseCount}):{' '}
+                <span className="text-red-600 font-semibold">
+                  -${activeProfitStats.providerUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate" title="Gastos registrados por moneda original">
-                <span className="font-medium text-slate-600">${gastosPorMoneda.usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</span>
-                {' + '}
-                <span className="font-medium text-slate-600">₡{gastosPorMoneda.crc.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} CRC</span>
-              </p>
             </div>
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span title="Facturado operativo del período (incluyendo pendientes) menos gastos. Excluye compras en sitio web.">
-                Operativo (sin web)
-              </span>
-              <Link href="/admin/gastos" className="font-medium text-brand-blue hover:underline">
-                Ver gastos →
-              </Link>
+            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              {customCompareActive ? (
+                <button
+                  type="button"
+                  onClick={() => setCustomCompareActive(false)}
+                  className="font-semibold text-amber-700 hover:underline cursor-pointer"
+                >
+                  Restablecer ({periodLabel})
+                </button>
+              ) : (
+                <Link href="/admin/gastos" className="text-slate-500 hover:text-slate-800 hover:underline">
+                  Ver gastos
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={openCompareModal}
+                className="font-semibold text-brand-blue hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <SlidersHorizontal size={11} />
+                <span>Comparar facturas →</span>
+              </button>
             </div>
           </div>
 
@@ -1267,41 +1552,48 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Rubro 3: Envíos Marítimos */}
+        {/* Rubro 3: Facturado con IVA (13%) */}
         <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden flex flex-col">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Anchor size={14} className="text-slate-400 shrink-0" />
+              <Receipt size={14} className="text-brand-blue shrink-0" />
               <h3 className="text-[13px] font-semibold text-slate-900 truncate">
-                Envíos marítimos
+                Facturado con IVA (13%)
               </h3>
             </div>
             <Link
-              href="/admin/reporte-maritimo"
+              href="/admin/facturacion"
               className="text-[11px] font-medium text-brand-blue hover:underline shrink-0"
             >
-              Ver reporte →
+              Ver facturas →
             </Link>
           </div>
 
           <div className="px-4 py-1 divide-y divide-slate-100 text-xs flex-1">
             <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Pies cúbicos facturados</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                {maritimeStatsPeriodo.totalCubicFeet.toFixed(2)} ft³
+              <span className="text-slate-600">IVA 13% facturado</span>
+              <span className="font-bold text-brand-blue tabular-nums">
+                ${ivaStatsPeriodo.totalTaxUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-600">Envíos / paquetes</span>
+              <span className="text-slate-600">Facturas con IVA</span>
               <span className="font-semibold text-slate-900 tabular-nums">
-                {maritimeStatsPeriodo.shipmentsCount} fact. · {maritimeStatsPeriodo.inventoryMaritimoCount} en bodega
+                {ivaStatsPeriodo.invoicesWithIvaCount} de {ivaStatsPeriodo.totalPeriodInvoicesCount} fact.
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between gap-2">
-              <span className="text-slate-500">Monto facturado</span>
-              <span className="font-semibold text-slate-900 tabular-nums">
-                ${maritimeStatsPeriodo.totalBilledUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-              </span>
+              <span className="text-slate-500">Total facturado con IVA</span>
+              <div className="text-right tabular-nums">
+                <span className="font-semibold text-slate-900 block">
+                  ${ivaStatsPeriodo.totalBilledWithIvaUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                </span>
+                {ivaStatsPeriodo.totalTaxCRC > 0 && (
+                  <span className="text-[10.5px] text-slate-400">
+                    IVA ≈ ₡{Math.round(ivaStatsPeriodo.totalTaxCRC).toLocaleString('es-CR')}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -1801,107 +2093,568 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* ==================== 4. LISTAS DE ACTIVIDAD DEL PERÍODO ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Facturas Operativas del Período */}
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-1 h-4 rounded-full bg-[#12435E]" />
-              <h3 className="font-semibold text-slate-900 text-[13px]">
-                Facturas emitidas
-              </h3>
-              <span className="text-[11px] font-medium text-slate-400 tabular-nums">
-                {periodLabel} · {filteredOperationalInvoices.length}
-              </span>
-            </div>
-            <Link href="/admin/facturacion" className="text-xs font-medium text-[#12435E] hover:underline">
-              Ver todas →
-            </Link>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {filteredOperationalInvoices.slice(0, 6).map(inv => (
-              <Link
-                key={inv.id}
-                href={`/admin/facturacion/${inv.id}`}
-                className="px-3.5 sm:px-5 py-3 flex items-center justify-between hover:bg-slate-50/90 transition-colors"
-              >
-                <div className="min-w-0 pr-2 sm:pr-3">
-                  <div className="font-semibold text-[#0B2737] text-xs font-mono">#{inv.invoice_number}</div>
-                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {inv.clients?.name || 'Cliente'} · {inv.issue_date?.split('T')[0]}
-                  </div>
-                </div>
-                <div className="text-right flex items-center gap-2 sm:gap-3 shrink-0">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
-                      inv.status === 'Pagada' ? 'text-[#12435E]' : 'text-[#B45309]'
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        inv.status === 'Pagada' ? 'bg-[#12435E]' : 'bg-[#F59E0B]'
-                      }`}
-                    />
-                    {inv.status}
-                  </span>
-                  <div className="font-semibold text-slate-900 text-xs tabular-nums min-w-[68px]">
-                    ${Number(inv.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-              </Link>
-            ))}
-            {filteredOperationalInvoices.length === 0 && (
-              <p className="text-xs text-slate-400 py-8 text-center">
-                No hay facturas operativas registradas en {periodLabel.toLowerCase()}.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Paquetes Entregados en el Período */}
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-1 h-4 rounded-full bg-[#F59E0B]" />
-              <h3 className="font-semibold text-slate-900 text-[13px]">
-                Paquetes entregados
-              </h3>
-              <span className="text-[11px] font-medium text-slate-400 tabular-nums">
-                {periodLabel} · {paquetesEntregadosPeriodo.length}
-              </span>
-            </div>
-            <Link href="/admin/inventario" className="text-xs font-medium text-[#12435E] hover:underline">
-              Ver inventario →
-            </Link>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {paquetesEntregadosPeriodo.slice(0, 6).map(pkg => (
-              <div key={pkg.id} className="px-5 py-3 flex items-center justify-between hover:bg-slate-50/90 transition-colors">
-                <div className="min-w-0 pr-3">
-                  <div className="font-semibold font-mono text-[#0B2737] text-xs truncate">
-                    {pkg.tracking_number || pkg.id}
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {pkg.client_name || pkg.client || 'Sin cliente'} · {pkg.weight || '0'}
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#12435E] shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#12435E]" />
-                  Entregado
+      {/* ==================== 4. PAGOS RECIBIDOS POR MÉTODO DE PAGO ==================== */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-1 h-4 rounded-full bg-[#0B2737]" />
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-semibold text-slate-900 text-sm">
+                  Pagos recibidos por método de pago
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
+                  {periodLabel} · {paymentsPeriodoData.inPeriod.length} pagos · $
+                  {paymentsPeriodoData.grandTotalUSD.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
                 </span>
               </div>
-            ))}
-            {paquetesEntregadosPeriodo.length === 0 && (
-              <p className="text-xs text-slate-400 py-8 text-center">
-                No hay paquetes marcados como entregados en {periodLabel.toLowerCase()}.
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Desglose en tiempo real de Datáfono BAC, Transferencia, SINPE Móvil, Efectivo y comprobantes.
               </p>
-            )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="relative">
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={paymentSearch}
+                onChange={e => setPaymentSearch(e.target.value)}
+                placeholder="Buscar cliente, comprobante..."
+                className="h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-blue outline-none w-48 sm:w-56"
+              />
+            </div>
+            <Link
+              href="/admin/contabilidad/pagos"
+              className="text-xs font-semibold text-[#12435E] hover:underline whitespace-nowrap"
+            >
+              Ver historial →
+            </Link>
           </div>
         </div>
+
+        {/* Tarjetas resumen clicables por método de pago */}
+        <div className="p-4 border-b border-slate-100 bg-slate-50/50 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {(
+            [
+              {
+                key: 'todos' as const,
+                label: 'Todos los métodos',
+                icon: DollarSign,
+                totalUSD: paymentsPeriodoData.grandTotalUSD,
+                count: paymentsPeriodoData.inPeriod.length,
+                usd: 0,
+                crc: 0,
+                accent: 'text-[#0B2737] bg-[#0B2737]/10',
+              },
+              {
+                key: 'datafono' as const,
+                label: 'Datáfono BAC',
+                icon: CreditCard,
+                ...paymentsPeriodoData.buckets.datafono,
+                accent: 'text-indigo-700 bg-indigo-50',
+              },
+              {
+                key: 'transferencia' as const,
+                label: 'Transferencia',
+                icon: Building2,
+                ...paymentsPeriodoData.buckets.transferencia,
+                accent: 'text-sky-700 bg-sky-50',
+              },
+              {
+                key: 'sinpe' as const,
+                label: 'SINPE Móvil',
+                icon: Smartphone,
+                ...paymentsPeriodoData.buckets.sinpe,
+                accent: 'text-emerald-700 bg-emerald-50',
+              },
+              {
+                key: 'efectivo' as const,
+                label: 'Efectivo',
+                icon: Banknote,
+                ...paymentsPeriodoData.buckets.efectivo,
+                accent: 'text-amber-700 bg-amber-50',
+              },
+              {
+                key: 'otros' as const,
+                label: 'Otros',
+                icon: Wallet,
+                ...paymentsPeriodoData.buckets.otros,
+                accent: 'text-slate-700 bg-slate-100',
+              },
+            ]
+          ).map(item => {
+            const Icon = item.icon;
+            const active = paymentMethodFilter === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setPaymentMethodFilter(item.key)}
+                className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#0B2737] text-white border-[#0B2737] shadow-sm'
+                    : 'bg-white text-slate-900 border-slate-200/80 hover:border-[#12435E]/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span
+                    className={`text-[11px] font-semibold truncate ${
+                      active ? 'text-slate-200' : 'text-slate-500'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                  <span
+                    className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                      active ? 'bg-white/15 text-[#FACC15]' : item.accent
+                    }`}
+                  >
+                    <Icon size={13} />
+                  </span>
+                </div>
+                <p
+                  className={`text-base font-bold tabular-nums mt-1.5 ${
+                    active ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  ${item.totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p
+                  className={`text-[10.5px] tabular-nums mt-0.5 truncate ${
+                    active ? 'text-slate-300' : 'text-slate-400'
+                  }`}
+                >
+                  {item.count} {item.count === 1 ? 'pago' : 'pagos'}
+                  {item.key !== 'todos' && item.crc > 0
+                    ? ` · ₡${Math.round(item.crc).toLocaleString('es-CR')}`
+                    : ''}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tabla detallada de pagos con comprobante y descripción */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-2.5 px-4">Cliente / Fecha</th>
+                <th className="py-2.5 px-3">Método</th>
+                <th className="py-2.5 px-3">Comprobante / Descripción</th>
+                <th className="py-2.5 px-3">Facturas</th>
+                <th className="py-2.5 px-4 text-right">Monto</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {paymentsPeriodoData.filteredList.slice(0, 15).map(pay => {
+                const cat = classifyPaymentMethod(pay.payment_method);
+                const isCrc = pay.currency === 'CRC';
+                const amt = Number(pay.amount) || 0;
+                const badgeStyle =
+                  cat === 'datafono'
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+                    : cat === 'transferencia'
+                    ? 'bg-sky-50 text-sky-700 border-sky-200/80'
+                    : cat === 'sinpe'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                    : cat === 'efectivo'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+                    : 'bg-slate-100 text-slate-700 border-slate-200';
+                const appliedInvs = (pay.invoice_payments || [])
+                  .map(ip => ip.invoices?.invoice_number)
+                  .filter(Boolean);
+
+                return (
+                  <tr key={pay.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-2.5 px-4">
+                      <p className="font-semibold text-slate-900 truncate max-w-[200px]">
+                        {pay.clients?.name || 'Cliente'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 tabular-nums">
+                        {pay.payment_date?.split('T')[0]}
+                      </p>
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeStyle}`}
+                      >
+                        {pay.payment_method || 'Otro'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 max-w-[300px]">
+                      {pay.reference_number ? (
+                        <p className="font-mono text-[11.5px] font-semibold text-[#0B2737] truncate" title={pay.reference_number}>
+                          Comp: {pay.reference_number}
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-slate-400">Sin número de comprobante</p>
+                      )}
+                      {pay.notes && (
+                        <p className="text-[11px] text-slate-500 truncate mt-0.5" title={pay.notes}>
+                          {pay.notes}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {appliedInvs.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {appliedInvs.slice(0, 3).map((num, idx) => (
+                            <span
+                              key={`${pay.id}-${idx}`}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-semibold"
+                            >
+                              #{num}
+                            </span>
+                          ))}
+                          {appliedInvs.length > 3 && (
+                            <span className="text-[10.5px] text-slate-400">+{appliedInvs.length - 3}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
+                      <span className="font-bold text-slate-900">
+                        {isCrc
+                          ? `₡${Math.round(amt).toLocaleString('es-CR')}`
+                          : `$${amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      </span>
+                      {isCrc && (
+                        <span className="block text-[10.5px] text-slate-400">
+                          ≈ ${(amt / (currentExchangeRate || 500)).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{' '}
+                          USD
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {paymentsPeriodoData.filteredList.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-xs text-slate-400">
+                    No hay pagos registrados con los filtros seleccionados en {periodLabel.toLowerCase()}.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {/* ==================== MODAL COMPARADOR: FACTURAS DE PROVEEDOR VS FACTURADO ==================== */}
+      {compareModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+          onClick={() => setCompareModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[90dvh] flex flex-col overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header del comparador */}
+            <div className="px-5 py-4 bg-[#0B2737] text-white flex items-center justify-between gap-3 shrink-0">
+              <div>
+                <h3 className="font-bold text-base">
+                  Comparador: Facturas de Proveedor vs Facturado
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Marca las facturas de proveedor y las facturas de clientes que deseas comparar para calcular tu utilidad real.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCompareModalOpen(false)}
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* 3 KPIs de resultado en vivo */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50 border-b border-slate-200 shrink-0">
+              <div className="p-3 rounded-xl bg-white border border-slate-200/80">
+                <p className="text-[11px] font-semibold text-slate-500">
+                  Facturado seleccionado ({modalSelectionStats.invoiceCount})
+                </p>
+                <p className="text-xl font-bold text-[#0B2737] tabular-nums mt-0.5">
+                  ${modalSelectionStats.billedUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-white border border-slate-200/80">
+                <p className="text-[11px] font-semibold text-slate-500">
+                  Facturas de proveedor ({modalSelectionStats.expenseCount})
+                </p>
+                <p className="text-xl font-bold text-red-600 tabular-nums mt-0.5">
+                  -${modalSelectionStats.providerUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div
+                className={`p-3 rounded-xl border ${
+                  modalSelectionStats.netUSD >= 0
+                    ? 'bg-emerald-50/80 border-emerald-200'
+                    : 'bg-red-50/80 border-red-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-slate-600">Utilidad neta comparada</p>
+                  <span
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
+                      modalSelectionStats.netUSD >= 0
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-red-600 text-white'
+                    }`}
+                  >
+                    {modalSelectionStats.billedUSD > 0
+                      ? `${modalSelectionStats.marginPct.toFixed(1)}% margen`
+                      : '0%'}
+                  </span>
+                </div>
+                <p
+                  className={`text-xl font-black tabular-nums mt-0.5 ${
+                    modalSelectionStats.netUSD >= 0 ? 'text-emerald-800' : 'text-red-700'
+                  }`}
+                >
+                  ${modalSelectionStats.netUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+
+            {/* 2 Columnas con Checkboxes: Proveedor (Izq) vs Clientes (Der) */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Columna Izquierda: Facturas de Proveedor */}
+              <div className="border border-slate-200 rounded-xl flex flex-col overflow-hidden bg-white">
+                <div className="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900">
+                      Facturas de Proveedor ({selectedExpenseIds.length} sel.)
+                    </span>
+                    <div className="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setCompareExpenseScope('periodo')}
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          compareExpenseScope === 'periodo' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                        }`}
+                      >
+                        {periodLabel}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCompareExpenseScope('todas')}
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          compareExpenseScope === 'todas' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                        }`}
+                      >
+                        Recientes
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={compareExpenseSearch}
+                      onChange={e => setCompareExpenseSearch(e.target.value)}
+                      placeholder="Buscar proveedor, categoría o fecha..."
+                      className="flex-1 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs outline-none focus:border-brand-blue"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExpenseIds(compareModalExpensesList.map(e => e.id))}
+                      className="text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer whitespace-nowrap"
+                    >
+                      Todas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExpenseIds([])}
+                      className="text-[11px] font-semibold text-slate-500 hover:underline cursor-pointer"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                  {compareModalExpensesList.map(exp => {
+                    const checked = selectedExpenseIds.includes(exp.id);
+                    const usdVal = toExpenseUsd(exp);
+                    return (
+                      <label
+                        key={exp.id}
+                        className={`px-3 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
+                          checked ? 'bg-red-50/50' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCompareExpense(exp.id)}
+                            className="mt-0.5 w-4 h-4 rounded accent-[#0B2737] cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 truncate">
+                              {exp.provider_name || 'Proveedor'}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {exp.category || 'Gasto'} · {exp.date?.split('T')[0]}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-bold text-red-600 tabular-nums shrink-0">
+                          -${usdVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {compareModalExpensesList.length === 0 && (
+                    <p className="py-8 text-center text-xs text-slate-400">
+                      No hay facturas de proveedor en esta vista.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Columna Derecha: Facturas a Clientes */}
+              <div className="border border-slate-200 rounded-xl flex flex-col overflow-hidden bg-white">
+                <div className="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900">
+                      Facturas a Clientes ({selectedInvoiceIds.length} sel.)
+                    </span>
+                    <div className="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setCompareInvoiceScope('periodo')}
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          compareInvoiceScope === 'periodo' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                        }`}
+                      >
+                        {periodLabel}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCompareInvoiceScope('todas')}
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          compareInvoiceScope === 'todas' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                        }`}
+                      >
+                        Recientes
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={compareInvoiceSearch}
+                      onChange={e => setCompareInvoiceSearch(e.target.value)}
+                      placeholder="Buscar # factura, cliente o fecha..."
+                      className="flex-1 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs outline-none focus:border-brand-blue"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInvoiceIds(compareModalInvoicesList.map(i => i.id))}
+                      className="text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer whitespace-nowrap"
+                    >
+                      Todas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInvoiceIds([])}
+                      className="text-[11px] font-semibold text-slate-500 hover:underline cursor-pointer"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                  {compareModalInvoicesList.map(inv => {
+                    const checked = selectedInvoiceIds.includes(inv.id);
+                    const usdVal = toInvoiceUsd(inv);
+                    return (
+                      <label
+                        key={inv.id}
+                        className={`px-3 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
+                          checked ? 'bg-brand-blue/[0.05]' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCompareInvoice(inv.id)}
+                            className="mt-0.5 w-4 h-4 rounded accent-[#0B2737] cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#0B2737] font-mono truncate">
+                              #{inv.invoice_number} · <span className="font-sans text-slate-800">{inv.clients?.name || 'Cliente'}</span>
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {inv.issue_date?.split('T')[0]} · {inv.status}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-bold text-slate-900 tabular-nums shrink-0">
+                          ${usdVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {compareModalInvoicesList.length === 0 && (
+                    <p className="py-8 text-center text-xs text-slate-400">
+                      No hay facturas de clientes en esta vista.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer del modal */}
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomCompareActive(false);
+                  setCompareModalOpen(false);
+                }}
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer"
+              >
+                Usar cálculo automático ({periodLabel})
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCompareModalOpen(false)}
+                  className="h-9 px-4 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 cursor-pointer"
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomCompareActive(true);
+                    setCompareModalOpen(false);
+                  }}
+                  className="h-9 px-4 rounded-lg bg-[#0B2737] hover:bg-[#12435E] text-white text-xs font-bold cursor-pointer"
+                >
+                  Aplicar comparación a tarjeta
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
