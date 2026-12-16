@@ -223,6 +223,31 @@ function getPackageDeliveryDate(pkg: InventoryItem): Date {
   return parseFlexibleDate(pkg.updated_at, pkg.received_date || pkg.created_at);
 }
 
+function getCostaRicaDateStringFromTimestamp(isoStr?: string | null): string {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Costa_Rica',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+}
+
+function parseCostaRicaTimestamp(isoStr?: string | null): Date {
+  const ymd = getCostaRicaDateStringFromTimestamp(isoStr);
+  if (!ymd) return new Date(0);
+  return parseLocalDate(ymd);
+}
+
 function getPackageReceivedDate(pkg: InventoryItem): Date {
   return parseFlexibleDate(pkg.received_date || pkg.created_at);
 }
@@ -678,11 +703,11 @@ export default function AdminDashboard() {
     });
   }, [inventory, isWebsitePurchase, hasWorldboxMatch]);
 
-  // 3. Expenses in selected period (por fecha de factura O fecha en que se adjuntó/registró)
+  // 3. Expenses in selected period (por fecha de factura O fecha en que se adjuntó en hora Costa Rica)
   const filteredExpenses = useMemo(() => {
     return expenses.filter(exp => {
       const byInvoiceDate = exp.date ? isDateInRange(parseLocalDate(exp.date)) : false;
-      const byCreatedDate = exp.created_at ? isDateInRange(parseFlexibleDate(exp.created_at)) : false;
+      const byCreatedDate = exp.created_at ? isDateInRange(parseCostaRicaTimestamp(exp.created_at)) : false;
       return byInvoiceDate || byCreatedDate;
     });
   }, [expenses, filterStart, filterEnd]);
@@ -2360,6 +2385,8 @@ export default function AdminDashboard() {
                   {compareModalExpensesList.map(exp => {
                     const checked = selectedExpenseIds.includes(exp.id);
                     const usdVal = toExpenseUsd(exp);
+                    const invYmd = exp.date?.split('T')[0] || '';
+                    const uploadedYmd = getCostaRicaDateStringFromTimestamp(exp.created_at);
                     return (
                       <label
                         key={exp.id}
@@ -2379,7 +2406,8 @@ export default function AdminDashboard() {
                               {exp.provider_name || 'Proveedor'}
                             </p>
                             <p className="text-[11px] text-slate-500 truncate">
-                              {exp.category || 'Gasto'} · {exp.date?.split('T')[0]}
+                              {exp.category || 'Gasto'} · {invYmd}
+                              {uploadedYmd && uploadedYmd !== invYmd ? ` · Adj. ${uploadedYmd}` : ''}
                             </p>
                           </div>
                         </div>
