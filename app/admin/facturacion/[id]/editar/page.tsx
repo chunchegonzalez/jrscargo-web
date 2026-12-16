@@ -207,11 +207,7 @@ export default function EditarFacturaPage() {
         if (!rawWeight || isNaN(rawWeight) || rawWeight <= 0) return;
         const apiUnit = (data.rawData.package.weightUnit || 'lbs').toLowerCase();
 
-        if (field === 'service_name' && isMiaStandardAirService(value) && !taxManualOverrideRef.current) {
-      setTaxPercent(13);
-    }
-
-    setItems(prev => prev.map(item => {
+        setItems(prev => prev.map(item => {
           if (item.id !== itemId) return item;
           // Verificar que el usuario siga teniendo este mismo tracking en la línea
           if ((item.tracking_number || '').trim().toUpperCase() !== upperTracking) return item;
