@@ -473,7 +473,7 @@ export async function deleteService(id: string) {
 export async function getExpenses(opts?: { minimal?: boolean }) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const select = opts?.minimal
-    ? 'select=id,provider_name,date,amount,currency,category&'
+    ? 'select=id,provider_name,date,created_at,amount,currency,category&'
     : '';
   const res = await fetch(`${url}/rest/v1/expenses?${select}order=date.desc`, {
     headers: getHeaders(),

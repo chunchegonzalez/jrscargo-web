@@ -99,6 +99,7 @@ interface ExpenseData {
   id: string;
   provider_name: string;
   date: string;
+  created_at?: string;
   amount: number | string;
   currency?: string;
   category: string;
@@ -679,9 +680,13 @@ export default function AdminDashboard() {
     });
   }, [inventory, isWebsitePurchase, hasWorldboxMatch]);
 
-  // 3. Expenses in selected period
+  // 3. Expenses in selected period (por fecha de factura O fecha en que se adjuntó/registró)
   const filteredExpenses = useMemo(() => {
-    return expenses.filter(exp => isDateInRange(parseLocalDate(exp.date)));
+    return expenses.filter(exp => {
+      const byInvoiceDate = exp.date ? isDateInRange(parseLocalDate(exp.date)) : false;
+      const byCreatedDate = exp.created_at ? isDateInRange(parseFlexibleDate(exp.created_at)) : false;
+      return byInvoiceDate || byCreatedDate;
+    });
   }, [expenses, filterStart, filterEnd]);
 
   const totalGastosUSD = useMemo(() => {
