@@ -53,11 +53,22 @@ export default function NuevaFacturaPage() {
   const trackingTimerRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const invoiceNumberManualRef = useRef(false);
   const currentPrefixRef = useRef<'F' | 'FSW'>('F');
+  const taxManualOverrideRef = useRef(false);
 
   const isWebServiceName = (name?: string) => {
     const u = (name || '').toUpperCase();
     return u.includes('COMPRA') || u.includes('SITIO WEB');
   };
+
+  const isMiaStandardAirService = (name?: string) => {
+    const norm = (name || '')
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return norm.includes('ESTANDAR AEREO') && norm.includes('MIA');
+  };
+
+  const hasMiaStandardAirItem = items.some(it => isMiaStandardAirService(it.service_name));
 
   const isWebPurchaseInvoice =
     items.length > 0 && items.every(it => isWebServiceName(it.service_name));
@@ -97,6 +108,11 @@ export default function NuevaFacturaPage() {
       }
     }
   }, [isWebPurchaseInvoice]);
+
+  useEffect(() => {
+    if (taxManualOverrideRef.current) return;
+    setTaxPercent(hasMiaStandardAirItem ? 13 : 0);
+  }, [hasMiaStandardAirItem]);
 
   const loadDailyExchangeRate = async () => {
     try {
@@ -800,12 +816,20 @@ export default function NuevaFacturaPage() {
                 Descuento
                 <div className="relative">
                   <input 
-                    type="number" 
-                    min="0"
-                    max="100"
-                    value={discountPercent}
-                    onChange={e => setDiscountPercent(Number(e.target.value) || 0)}
-                    className="w-16 h-7 pl-2 pr-5 bg-white border border-slate-200/90 rounded-md text-right text-xs font-semibold focus:outline-none focus:border-brand-blue [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none tabular-nums"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={discountPercent === 0 ? '' : String(discountPercent)}
+                    onChange={e => {
+                      const raw = e.target.value.replace(/[^0-9.]/g, '');
+                      if (raw === '') {
+                        setDiscountPercent(0);
+                        return;
+                      }
+                      const num = Math.min(100, Math.max(0, Number(raw) || 0));
+                      setDiscountPercent(num);
+                    }}
+                    className="w-16 h-7 pl-2 pr-5 bg-white border border-slate-200/90 rounded-md text-right text-xs font-semibold focus:outline-none focus:border-brand-blue placeholder:text-slate-300 tabular-nums"
                   />
                   <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-[11px]">%</span>
                 </div>
@@ -817,7 +841,10 @@ export default function NuevaFacturaPage() {
                 Impuesto (IVA)
                 <button
                   type="button"
-                  onClick={() => setTaxPercent(prev => (prev > 0 ? 0 : 13))}
+                  onClick={() => {
+                    taxManualOverrideRef.current = true;
+                    setTaxPercent(prev => (prev > 0 ? 0 : 13));
+                  }}
                   className={`h-6 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
                     taxPercent > 0
                       ? 'bg-brand-blue/10 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/15'

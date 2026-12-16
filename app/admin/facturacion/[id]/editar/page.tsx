@@ -53,6 +53,15 @@ export default function EditarFacturaPage() {
   const [notes, setNotes] = useState('Gracias por elegir a JRS CARGO.');
   const lastFetchedTrackingRef = useRef<Record<number, string>>({});
   const trackingTimerRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  const taxManualOverrideRef = useRef(false);
+
+  const isMiaStandardAirService = (name?: string) => {
+    const norm = (name || '')
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return norm.includes('ESTANDAR AEREO') && norm.includes('MIA');
+  };
 
   // New client state
   const [newClient, setNewClient] = useState({ name: '', email: '', phone: '', address: 'Costa Rica' });
@@ -198,7 +207,11 @@ export default function EditarFacturaPage() {
         if (!rawWeight || isNaN(rawWeight) || rawWeight <= 0) return;
         const apiUnit = (data.rawData.package.weightUnit || 'lbs').toLowerCase();
 
-        setItems(prev => prev.map(item => {
+        if (field === 'service_name' && isMiaStandardAirService(value) && !taxManualOverrideRef.current) {
+      setTaxPercent(13);
+    }
+
+    setItems(prev => prev.map(item => {
           if (item.id !== itemId) return item;
           // Verificar que el usuario siga teniendo este mismo tracking en la línea
           if ((item.tracking_number || '').trim().toUpperCase() !== upperTracking) return item;
@@ -288,6 +301,10 @@ export default function EditarFacturaPage() {
           handleTrackingBlur(id, trimmed);
         }, 450);
       }
+    }
+
+    if (field === 'service_name' && isMiaStandardAirService(value) && !taxManualOverrideRef.current) {
+      setTaxPercent(13);
     }
 
     setItems(prev => prev.map(item => {
@@ -762,12 +779,20 @@ export default function EditarFacturaPage() {
                 Descuento
                 <div className="relative">
                   <input 
-                    type="number" 
-                    min="0"
-                    max="100"
-                    value={discountPercent}
-                    onChange={e => setDiscountPercent(Number(e.target.value) || 0)}
-                    className="w-16 h-7 pl-2 pr-5 bg-white border border-slate-200/90 rounded-md text-right text-xs font-semibold focus:outline-none focus:border-brand-blue [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none tabular-nums"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={discountPercent === 0 ? '' : String(discountPercent)}
+                    onChange={e => {
+                      const raw = e.target.value.replace(/[^0-9.]/g, '');
+                      if (raw === '') {
+                        setDiscountPercent(0);
+                        return;
+                      }
+                      const num = Math.min(100, Math.max(0, Number(raw) || 0));
+                      setDiscountPercent(num);
+                    }}
+                    className="w-16 h-7 pl-2 pr-5 bg-white border border-slate-200/90 rounded-md text-right text-xs font-semibold focus:outline-none focus:border-brand-blue placeholder:text-slate-300 tabular-nums"
                   />
                   <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-[11px]">%</span>
                 </div>
@@ -779,7 +804,10 @@ export default function EditarFacturaPage() {
                 Impuesto (IVA)
                 <button
                   type="button"
-                  onClick={() => setTaxPercent(prev => (prev > 0 ? 0 : 13))}
+                  onClick={() => {
+                    taxManualOverrideRef.current = true;
+                    setTaxPercent(prev => (prev > 0 ? 0 : 13));
+                  }}
                   className={`h-6 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
                     taxPercent > 0
                       ? 'bg-brand-blue/10 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/15'

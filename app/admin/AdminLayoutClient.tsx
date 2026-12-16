@@ -28,6 +28,7 @@ function getAdminPageTitle(pathname: string): string {
   if (pathname.startsWith('/admin/inventario')) return 'Inventario CR | Panel de JRS';
   if (pathname.startsWith('/admin/prealertas-maritimas')) return 'Prealertas Marítimas | Panel de JRS';
   if (pathname.startsWith('/admin/prealertas-aereas')) return 'Prealertas Aéreas | Panel de JRS';
+  if (pathname.startsWith('/admin/tracking/awb')) return 'Rastreo Aéreo (AWB) | Panel de JRS';
   if (pathname.startsWith('/admin/tracking')) return 'Tracking de Paquetes | Panel de JRS';
   if (pathname.startsWith('/admin/entregas/masivo')) return 'Entregas Masivas | Panel de JRS';
   if (pathname.startsWith('/admin/facturacion/nueva')) return 'Nueva Factura | Facturas a Clientes | Panel de JRS';
@@ -645,8 +646,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div className="flex flex-col gap-0.5 ml-5 pl-3 border-l border-white/15">
                 {[
                   { href: '/admin/tracking', label: 'Tracking de paquetes' },
+                  { href: '/admin/tracking/awb', label: 'Rastreo Aéreo (AWB)' },
                 ].map(link => {
-                  const isActive = activePath.startsWith(link.href);
+                  const isActive =
+                    link.href === '/admin/tracking'
+                      ? activePath === '/admin/tracking'
+                      : activePath.startsWith(link.href);
                   return (
                     <Link
                       key={link.href}
