@@ -4,7 +4,6 @@ import Header from './Header';
 import Footer from './Footer';
 import ChatBotWidget from './ChatBotWidget';
 import PrimeBigDealPopup from './PrimeBigDealPopup';
-import LastFlightPopup from './LastFlightPopup';
 
 function isStandaloneRoute(pathname: string | null): boolean {
   if (!pathname) return false;
@@ -37,12 +36,7 @@ export function ChatBotWrapper() {
 export function PrimeBigDealPopupWrapper() {
   const pathname = usePathname();
   if (isStandaloneRoute(pathname)) return null;
-  return (
-    <>
-      <PrimeBigDealPopup />
-      <LastFlightPopup />
-    </>
-  );
+  return <PrimeBigDealPopup />;
 }
 
 export function MainWrapper({ children }: { children: React.ReactNode }) {
