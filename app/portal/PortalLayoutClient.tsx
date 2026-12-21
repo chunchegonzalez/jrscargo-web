@@ -33,6 +33,9 @@ import { invalidatePortalClientCache } from '@/lib/portal-client-cache';
 import { useChristmasSeason } from '@/lib/holiday';
 import { SantaHatSvg } from '@/components/ui/ChristmasDecor';
 import PortalPwaInstall from '@/components/portal/PortalPwaInstall';
+import ChristmasPackageNoticePopup, {
+  CHRISTMAS_NOTICE_SESSION_KEY,
+} from '@/components/portal/ChristmasPackageNoticePopup';
 
 const SIDEBAR_FLAKES = [
   { left: 10, size: 3, dur: 9, delay: -1 },
@@ -318,6 +321,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     try {
       localStorage.removeItem('jrs_portal_last_activity');
       sessionStorage.removeItem(PORTAL_SESSION_CACHE_KEY);
+      sessionStorage.removeItem(CHRISTMAS_NOTICE_SESSION_KEY);
     } catch {
       // ignore
     }
@@ -732,6 +736,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             {children}
           </PortalSessionProvider>
         </main>
+
+        {/* Pop-up informativo de temporada navideña (una vez por sesión para clientes) */}
+        <ChristmasPackageNoticePopup enabledForCurrentUser={Boolean(client) && !isAdmin} />
 
         {/* Barra de navegación inferior estilo App nativa (solo celular / tablet) */}
         <nav

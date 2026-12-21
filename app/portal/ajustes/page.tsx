@@ -19,7 +19,10 @@ import {
   Phone,
   CheckCheck,
   Save,
+  Megaphone,
+  Eye,
 } from 'lucide-react';
+import ChristmasPackageNoticePopup from '@/components/portal/ChristmasPackageNoticePopup';
 import { PortalAdminSettings, PortalRegistrationEvent } from '@/lib/portal-auth';
 import {
   fetchPortalCached,
@@ -60,6 +63,9 @@ export default function PortalAdminAjustesPage() {
 
   const [paused, setPaused] = useState(false);
   const [togglingPause, setTogglingPause] = useState(false);
+  const [christmasNoticeEnabled, setChristmasNoticeEnabled] = useState(true);
+  const [togglingChristmasNotice, setTogglingChristmasNotice] = useState(false);
+  const [previewNoticeOpen, setPreviewNoticeOpen] = useState(false);
   const [recentRegistrations, setRecentRegistrations] = useState<PortalRegistrationEvent[]>([]);
   const [clients, setClients] = useState<AdminClientSummary[]>([]);
   const [excludedPackages, setExcludedPackages] = useState<Record<string, string[]>>({});
@@ -93,6 +99,7 @@ export default function PortalAdminAjustesPage() {
     setAdminSettings(settings);
     setNotifyNewReg(settings.notifyAdminOnNewRegistration !== false);
     setAdminAlertEmail(settings.adminAlertEmail || 'info@jrscargocr.com');
+    setChristmasNoticeEnabled(settings.christmasPackageNoticeEnabled !== false);
   };
 
   const loadData = async (force = false) => {
@@ -272,6 +279,33 @@ export default function PortalAdminAjustesPage() {
       setToastError('Error de conexión.');
     } finally {
       setTogglingPause(false);
+    }
+  };
+
+  const handleToggleChristmasNotice = async () => {
+    setTogglingChristmasNotice(true);
+    setToast('');
+    setToastError('');
+    try {
+      const nextEnabled = !christmasNoticeEnabled;
+      const res = await fetch('/api/portal/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'toggle_christmas_notice', enabled: nextEnabled }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setChristmasNoticeEnabled(Boolean(data.christmasPackageNoticeEnabled));
+        if (data.adminSettings) setAdminSettings(data.adminSettings as PortalAdminSettings);
+        invalidatePortalClientCache('portal_admin');
+        setToast(data.message || 'Estado del aviso actualizado.');
+      } else {
+        setToastError(data.error || 'No se pudo actualizar el aviso.');
+      }
+    } catch {
+      setToastError('Error de conexión.');
+    } finally {
+      setTogglingChristmasNotice(false);
     }
   };
 
@@ -548,6 +582,76 @@ export default function PortalAdminAjustesPage() {
         </div>
       ) : (
         <div className="space-y-5">
+          {/* 0. Aviso informativo emergente de temporada navideña */}
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm ${
+              christmasNoticeEnabled
+                ? 'bg-amber-50/70 border-amber-200'
+                : 'bg-slate-50/80 border-slate-200'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  christmasNoticeEnabled
+                    ? 'bg-[#0B2737] text-[#FACC15]'
+                    : 'bg-slate-200 text-slate-500'
+                }`}
+              >
+                <Megaphone size={19} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-sm font-extrabold text-[#0B2737]">
+                    Aviso emergente: Registro de paquetes (Temporada Navideña)
+                  </h2>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                      christmasNoticeEnabled
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {christmasNoticeEnabled ? 'Activo' : 'Desactivado'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Se muestra automáticamente una vez por sesión cuando un cliente ingresa al portal (plazo de 1 a 2 semanas y meta antes del 24 de diciembre). Vigente automáticamente hasta el <strong>24 de diciembre a las 23:00</strong> (hora Costa Rica).
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setPreviewNoticeOpen(true)}
+                className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#0B2737] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Eye size={14} />
+                <span>Vista previa</span>
+              </button>
+              <button
+                type="button"
+                disabled={togglingChristmasNotice}
+                onClick={handleToggleChristmasNotice}
+                className={`h-9 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                  christmasNoticeEnabled
+                    ? 'bg-slate-700 hover:bg-slate-800 text-white'
+                    : 'bg-[#0B2737] hover:bg-[#12435E] text-white'
+                }`}
+              >
+                {christmasNoticeEnabled ? <PauseCircle size={14} /> : <PlayCircle size={14} />}
+                <span>
+                  {togglingChristmasNotice
+                    ? 'Actualizando...'
+                    : christmasNoticeEnabled
+                    ? 'Desactivar aviso'
+                    : 'Activar aviso'}
+                </span>
+              </button>
+            </div>
+          </div>
+
           {/* 1. Control maestro de envíos automáticos */}
           <div
             className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm ${
@@ -686,6 +790,11 @@ export default function PortalAdminAjustesPage() {
           </div>
         </div>
       )}
+
+      <ChristmasPackageNoticePopup
+        forceOpen={previewNoticeOpen}
+        onForceClose={() => setPreviewNoticeOpen(false)}
+      />
     </div>
   );
 }

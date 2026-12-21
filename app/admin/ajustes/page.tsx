@@ -4,10 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { 
   Users, Trash2, Eye, EyeOff, Edit2, Save, 
   Bot, Mail, Search, Copy, Check, 
-  Calendar, RefreshCw, UserCheck, Phone, Shield, Plus
+  Calendar, RefreshCw, UserCheck, Phone, Shield, Plus, Megaphone
 } from 'lucide-react';
 import { useModal } from '@/app/components/ModalProvider';
 import { formatCostaRicaDateTime } from '@/lib/billing';
+import ChristmasPackageNoticePopup from '@/components/portal/ChristmasPackageNoticePopup';
 
 interface LeadItem {
   id: string;
@@ -48,6 +49,9 @@ export default function AjustesPage() {
   const [editPasswordValue, setEditPasswordValue] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [christmasNoticeEnabled, setChristmasNoticeEnabled] = useState(true);
+  const [togglingChristmasNotice, setTogglingChristmasNotice] = useState(false);
+  const [previewNoticeOpen, setPreviewNoticeOpen] = useState(false);
 
   const copyPassword = (pwd: string) => {
     navigator.clipboard.writeText(pwd).catch(() => {});
@@ -62,9 +66,10 @@ export default function AjustesPage() {
   const loadData = async () => {
     try {
       setLeadsLoading(true);
-      const [resUsers, resLeads] = await Promise.all([
+      const [resUsers, resLeads, resNotice] = await Promise.all([
         fetch('/api/users').then(res => res.json()),
-        fetch('/api/bot-leads').then(res => res.json())
+        fetch('/api/bot-leads').then(res => res.json()),
+        fetch('/api/admin/portal-notice').then(res => res.json()).catch(() => null),
       ]);
       
       if (resUsers.success) {
@@ -74,6 +79,9 @@ export default function AjustesPage() {
         setIsFullAccess(Boolean(resUsers.isFullAccess || resUsers.isMaster));
       }
       if (resLeads.success) setLeads(resLeads.data || []);
+      if (resNotice && resNotice.success) {
+        setChristmasNoticeEnabled(Boolean(resNotice.enabled));
+      }
     } catch (err) {
       console.error('Error loading data', err);
     } finally {
@@ -174,6 +182,28 @@ export default function AjustesPage() {
     }
   };
 
+  const handleToggleChristmasNotice = async () => {
+    setTogglingChristmasNotice(true);
+    try {
+      const nextEnabled = !christmasNoticeEnabled;
+      const res = await fetch('/api/admin/portal-notice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: nextEnabled }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setChristmasNoticeEnabled(Boolean(data.enabled));
+      } else {
+        await showAlert('Aviso', data?.error || 'No se pudo actualizar el estado del aviso.', 'error');
+      }
+    } catch {
+      await showAlert('Aviso', 'Error de red al actualizar el aviso.', 'error');
+    } finally {
+      setTogglingChristmasNotice(false);
+    }
+  };
+
   const copyEmail = (email: string) => {
     navigator.clipboard.writeText(email);
     setCopiedEmail(email);
@@ -210,6 +240,75 @@ export default function AjustesPage() {
           <RefreshCw size={14} className={leadsLoading ? 'animate-spin text-brand-blue' : 'text-slate-500'} />
           <span>Actualizar Datos</span>
         </button>
+      </div>
+
+      {/* Control de Pop-up Informativo del Portal de Clientes */}
+      <div
+        className={`rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${
+          christmasNoticeEnabled
+            ? 'bg-amber-50/70 border-amber-200/90'
+            : 'bg-white border-slate-200/80'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              christmasNoticeEnabled
+                ? 'bg-[#0B2737] text-[#FACC15]'
+                : 'bg-slate-100 text-slate-500'
+            }`}
+          >
+            <Megaphone size={18} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm font-bold text-slate-900">
+                Aviso emergente en Portal de Clientes (Registro de paquetes)
+              </h2>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  christmasNoticeEnabled
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                }`}
+              >
+                {christmasNoticeEnabled ? 'Activo' : 'Desactivado'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Muestra automáticamente el aviso navideño sobre tiempos de registro en bodega Miami (1 a 2 semanas) una vez por sesión al ingresar al portal. Vigente automáticamente hasta el <strong>24 de diciembre a las 23:00</strong> (hora Costa Rica).
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setPreviewNoticeOpen(true)}
+            className="h-9 px-3.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+          >
+            <Eye size={14} />
+            <span>Vista previa</span>
+          </button>
+          <button
+            type="button"
+            disabled={togglingChristmasNotice}
+            onClick={handleToggleChristmasNotice}
+            className={`h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-60 ${
+              christmasNoticeEnabled
+                ? 'bg-slate-700 hover:bg-slate-800 text-white'
+                : 'bg-[#0B2737] hover:bg-[#12435E] text-white'
+            }`}
+          >
+            <span>
+              {togglingChristmasNotice
+                ? 'Guardando...'
+                : christmasNoticeEnabled
+                ? 'Desactivar aviso'
+                : 'Activar aviso'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Summary Cards (solo Master / Administrador Pro) */}
@@ -657,6 +756,11 @@ export default function AjustesPage() {
         </div>
 
       </div>
+
+      <ChristmasPackageNoticePopup
+        forceOpen={previewNoticeOpen}
+        onForceClose={() => setPreviewNoticeOpen(false)}
+      />
     </div>
   );
 }

@@ -658,6 +658,23 @@ export async function POST(request: Request) {
       });
     }
 
+    if (action === 'toggle_christmas_notice') {
+      const enabled = Boolean(body.enabled);
+      ops.adminSettings = {
+        ...(ops.adminSettings || {}),
+        christmasPackageNoticeEnabled: enabled,
+      };
+      await savePortalOpsState(ops);
+      return NextResponse.json({
+        success: true,
+        christmasPackageNoticeEnabled: enabled,
+        adminSettings: ops.adminSettings,
+        message: enabled
+          ? 'Aviso navideño de registro de paquetes activado en el portal de clientes.'
+          : 'Aviso navideño de registro de paquetes desactivado.',
+      });
+    }
+
     if (action === 'send_notification_group') {
       const to = String(body.to || '').trim().toLowerCase();
       const clientName = String(body.clientName || 'Cliente').trim();

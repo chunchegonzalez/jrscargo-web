@@ -129,10 +129,18 @@ export interface PortalRegistrationEvent {
   seen?: boolean;
 }
 
+export const CHRISTMAS_NOTICE_EXPIRES_AT_ISO = '2026-12-24T23:00:00-06:00';
+export const CHRISTMAS_NOTICE_EXPIRES_AT_MS = Date.parse(CHRISTMAS_NOTICE_EXPIRES_AT_ISO);
+
+export function isChristmasNoticeExpired(nowMs = Date.now()): boolean {
+  return nowMs >= CHRISTMAS_NOTICE_EXPIRES_AT_MS;
+}
+
 export interface PortalAdminSettings {
   notifyAdminOnNewRegistration?: boolean;
   adminAlertEmail?: string;
   lastSeenRegistrationsAtIso?: string;
+  christmasPackageNoticeEnabled?: boolean;
 }
 
 export interface PortalOpsState {
