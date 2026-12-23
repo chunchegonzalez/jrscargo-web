@@ -144,6 +144,14 @@ function normalizeAndDeduplicateTimeline(
     const combined = `${rawStatus} ${rawDesc}`.toLowerCase();
     const date = evt.date || '';
 
+    // Ignore internal Worldbox route-scheduling statuses ("Paquete WR ... fue programado en ruta para despacho ...")
+    if (
+      combined.includes('programado en ruta') ||
+      combined.includes('ruta para despacho')
+    ) {
+      continue;
+    }
+
     // 1. Worldbox central office / nationalized / premature delivery statuses
     if (
       combined.includes('oficina central') ||
@@ -392,7 +400,9 @@ async function fetchTrackingData(trackingNumber: string) {
           } else if (
             !pkg.statusLabel ||
             rawLabel.includes('recibido en bodega') ||
-            rawLabel.includes('bodega miami')
+            rawLabel.includes('bodega miami') ||
+            rawLabel.includes('programado en ruta') ||
+            rawLabel.includes('ruta para despacho')
           ) {
             pkg.statusLabel = originInfo.statusLabel;
           }

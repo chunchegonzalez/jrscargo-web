@@ -2232,7 +2232,15 @@ async function fetchIndividualWorldboxTrackingCached(
     }
     const data = await res.json();
     const pkg = data?.package || data?.data?.package;
-    const timeline = Array.isArray(data?.timeline) ? data.timeline : [];
+    const rawTimeline = Array.isArray(data?.timeline) ? data.timeline : [];
+    const isRouteDispatchNoise = (text: unknown): boolean => {
+      const lower = String(text || '').toLowerCase();
+      return lower.includes('programado en ruta') || lower.includes('ruta para despacho');
+    };
+    const timeline = rawTimeline.filter(
+      (evt: { status?: string; description?: string }) =>
+        !isRouteDispatchNoise(`${evt?.status || ''} ${evt?.description || ''}`)
+    );
     if (!pkg && timeline.length === 0) {
       wbIndividualTrackingCache.set(trkUpper, { found: false, expiresAt: now + WB_INDIVIDUAL_TTL_MS });
       return null;
@@ -2250,15 +2258,20 @@ async function fetchIndividualWorldboxTrackingCached(
       ? pkg.images
       : undefined;
 
+    const rawPkgStatus = pkg?.statusLabel || pkg?.status || '';
+    const safeStatusLabel = !isRouteDispatchNoise(rawPkgStatus) && rawPkgStatus
+      ? rawPkgStatus
+      : timeline[0]?.status
+      ? timeline[0].status
+      : 'Recibido en Bodega Miami';
+
     const snapshot: NonNullable<CachedIndividualTracking['snapshot']> = {
       trackingNumber: String(pkg?.tracking || pkg?.trackingNumber || trkUpper).trim(),
       description: String(pkg?.description || 'Paquete recibido en bodega').trim(),
       weight: pkg?.weight !== undefined && pkg?.weight !== null ? String(pkg.weight) : '0',
       weightUnit: String(pkg?.weightUnit || 'lbs'),
       originWarehouse: String(pkg?.originWarehouse || pkg?.origin || 'Miami, Florida').trim(),
-      statusLabel: String(
-        pkg?.statusLabel || pkg?.status || (timeline[0]?.status ? timeline[0].status : 'Recibido en Bodega Miami')
-      ).trim(),
+      statusLabel: String(safeStatusLabel).trim(),
       updatedAt: latestEventDate || earliestEventDate || new Date().toISOString(),
       images: rawImages,
     };

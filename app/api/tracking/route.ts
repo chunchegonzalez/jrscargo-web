@@ -155,6 +155,14 @@ function normalizeAndDeduplicateTimeline(
     const combined = `${rawStatus} ${rawDesc}`.toLowerCase();
     const date = evt.date || '';
 
+    // Ignore internal Worldbox route-scheduling statuses ("Paquete WR ... fue programado en ruta para despacho ...")
+    if (
+      combined.includes('programado en ruta') ||
+      combined.includes('ruta para despacho')
+    ) {
+      continue;
+    }
+
     // Ignore initial "registrado en el sistema" / "creado" noise
     if (combined.includes('creado') || combined.includes('registrado en el sistema')) {
       if (!originDate && date) originDate = date;
