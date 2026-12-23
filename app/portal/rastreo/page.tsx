@@ -100,6 +100,7 @@ interface TrackingData {
   trackingNumber: string;
   status: 'PENDING_INTEGRATION' | 'SUCCESS' | 'NOT_FOUND';
   error?: string;
+  localItem?: { status?: string } | null;
   rawData?: {
     package?: PackageInfo;
     timeline?: TimelineEvent[];
@@ -108,34 +109,29 @@ interface TrackingData {
 
 const RECENT_KEY = 'jrs_portal_recent_trackings';
 
-function computeActiveStep(statusLabel: string, timeline: TimelineEvent[]): number {
-  const isDeliveredText = (txt: string) => {
-    const s = (txt || '').toLowerCase();
-    return (s.includes('entregad') || s.includes('delivered')) && !s.includes('por entregar') && !s.includes('disponible');
-  };
-
-  if (
-    isDeliveredText(statusLabel) ||
-    (timeline || []).some(e => isDeliveredText(e.status || ''))
-  ) {
+function computeActiveStep(
+  statusLabel: string,
+  timeline: TimelineEvent[],
+  isScannedInCR = false,
+  isDeliveredInCR = false
+): number {
+  if (isDeliveredInCR) {
     return 3;
   }
 
-  const combined = `${statusLabel || ''} ${(timeline || []).map(e => e.status).join(' ')}`.toLowerCase();
-  if (
-    combined.includes('bodega central') ||
-    combined.includes('por entregar') ||
-    combined.includes('bodega costa rica') ||
-    combined.includes('disponible')
-  ) {
+  if (isScannedInCR) {
     return 2;
   }
+
+  const combined = `${statusLabel || ''} ${(timeline || []).map(e => e.status).join(' ')}`.toLowerCase();
   if (
     combined.includes('tránsito') ||
     combined.includes('transito') ||
     combined.includes('camino') ||
     combined.includes('aduana') ||
-    combined.includes('nacionalizad')
+    combined.includes('nacionalizad') ||
+    combined.includes('vuelo') ||
+    combined.includes('manifiesto')
   ) {
     return 1;
   }
@@ -336,7 +332,17 @@ export default function PortalRastreoPage() {
 
   const pkg = result?.rawData?.package;
   const photos = pkg?.fotos && pkg.fotos.length > 0 ? pkg.fotos : pkg?.images || [];
-  const activeStep = pkg ? computeActiveStep(pkg.statusLabel || pkg.status || '', result?.rawData?.timeline || []) : 0;
+  const localStatus = String(result?.localItem?.status || '').trim().toLowerCase();
+  const isScannedInCR = Boolean(result?.localItem && localStatus && localStatus !== 'eliminado');
+  const isDeliveredInCR = Boolean(isScannedInCR && localStatus.includes('entregad'));
+  const activeStep = pkg
+    ? computeActiveStep(
+        pkg.statusLabel || pkg.status || '',
+        result?.rawData?.timeline || [],
+        isScannedInCR,
+        isDeliveredInCR
+      )
+    : 0;
   const isLegacyPackage = (() => {
     const minMs = Date.parse('2026-11-01T00:00:00-06:00');
     const dates = (result?.rawData?.timeline || [])

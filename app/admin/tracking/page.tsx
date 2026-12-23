@@ -418,15 +418,11 @@ function TrackingPageContent() {
     const s = (statusLabel || '').toLowerCase();
     const localStatus = (localItem?.status || '').toLowerCase();
 
-    const isDelivered =
-      (s.includes('entregado') && !s.includes('por entregar')) ||
-      (localStatus.includes('entregad') && !localStatus.includes('por entregar'));
-    const isInCR =
-      isDelivered ||
-      !!localItem ||
-      s.includes('por entregar') ||
-      s.includes('bodega costa rica') ||
-      s.includes('reparto');
+    const isScannedInCR = Boolean(localItem && localStatus && localStatus !== 'eliminado');
+    const isDelivered = Boolean(
+      isScannedInCR && localStatus.includes('entregad') && !localStatus.includes('por entregar')
+    );
+    const isInCR = isDelivered || isScannedInCR;
     const isInTransit =
       isInCR ||
       s.includes('tránsito') ||

@@ -69,6 +69,8 @@ type InlineTrackingResult = {
   status: 'SUCCESS' | 'NOT_FOUND';
   trackingNumber: string;
   error?: string;
+  isScannedInCR?: boolean;
+  isDeliveredInCR?: boolean;
   pkg?: {
     tracking: string;
     statusLabel: string;
@@ -140,22 +142,21 @@ function formatCrFullDate(iso?: string): string {
   }).format(d);
 }
 
-function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
+function computeTrackingStep(
+  statusLabel: string,
+  timeline: TimelineEvent[],
+  isScannedInCR = false,
+  isDeliveredInCR = false
+): {
   activeStep: number; // 0: Recibido, 1: En tránsito, 2: Disponible CR, 3: Entregado
   stepDates: [string, string, string, string];
 } {
   const s = (statusLabel || '').toLowerCase();
   let activeStep = 0;
 
-  if (s.includes('entregad') && !s.includes('por entregar') && !s.includes('disponible')) {
+  if (isDeliveredInCR) {
     activeStep = 3;
-  } else if (
-    s.includes('bodega central') ||
-    s.includes('por entregar') ||
-    s.includes('disponible') ||
-    s.includes('bodega cr') ||
-    s.includes('reparto')
-  ) {
+  } else if (isScannedInCR) {
     activeStep = 2;
   } else if (
     s.includes('tránsito') ||
@@ -163,6 +164,7 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
     s.includes('vuelo') ||
     s.includes('camino') ||
     s.includes('aduana') ||
+    s.includes('nacionalizad') ||
     s.includes('manifiesto')
   ) {
     activeStep = 1;
@@ -175,15 +177,26 @@ function computeTrackingStep(statusLabel: string, timeline: TimelineEvent[]): {
     const t = `${ev.status || ''} ${ev.description || ''}`.toLowerCase();
     const dStr = formatCrShortDate(ev.date);
     if (!dStr) continue;
-    if (t.includes('entregad') && !t.includes('por entregar') && !t.includes('disponible')) {
+    if (isDeliveredInCR && t.includes('entregad') && !t.includes('por entregar') && !t.includes('disponible')) {
       dates[3] = dStr;
-      activeStep = Math.max(activeStep, 3);
-    } else if (t.includes('bodega central') || t.includes('por entregar') || t.includes('disponible') || t.includes('bodega cr')) {
+    } else if (
+      isScannedInCR &&
+      (t.includes('por entregar') || t.includes('bodega costa rica') || t.includes('paquete en bodega central'))
+    ) {
       dates[2] = dStr;
-      activeStep = Math.max(activeStep, 2);
-    } else if (t.includes('tránsito') || t.includes('transito') || t.includes('vuelo') || t.includes('camino') || t.includes('aduana')) {
+    } else if (
+      t.includes('tránsito') ||
+      t.includes('transito') ||
+      t.includes('vuelo') ||
+      t.includes('camino') ||
+      t.includes('aduana') ||
+      t.includes('nacionalizad') ||
+      t.includes('manifiesto')
+    ) {
       dates[1] = dStr;
-      activeStep = Math.max(activeStep, 1);
+      if (!isScannedInCR && !isDeliveredInCR) {
+        activeStep = Math.max(activeStep, 1);
+      }
     } else if (!dates[0]) {
       dates[0] = dStr;
     }
@@ -393,9 +406,15 @@ export default function PortalDashboardPage() {
         const descText = String(p.description || '').toLowerCase();
         const isMaritime = originText.includes('marit') || descText.includes('marit');
 
+        const localStatus = String(data.localItem?.status || '').trim().toLowerCase();
+        const isScannedInCR = Boolean(data.localItem && localStatus && localStatus !== 'eliminado');
+        const isDeliveredInCR = Boolean(isScannedInCR && localStatus.includes('entregad'));
+
         setTrackingResult({
           status: 'SUCCESS',
           trackingNumber: data.trackingNumber || p.tracking || clean,
+          isScannedInCR,
+          isDeliveredInCR,
           pkg: {
             tracking: p.tracking || data.trackingNumber || clean,
             statusLabel: p.statusLabel || p.status || data.localItem?.status || 'En Bodega Miami',
@@ -612,7 +631,12 @@ export default function PortalDashboardPage() {
           ) : trackingResult?.status === 'SUCCESS' && trackingResult.pkg ? (
             (() => {
               const p = trackingResult.pkg!;
-              const { activeStep, stepDates } = computeTrackingStep(p.statusLabel, trackingResult.timeline);
+              const { activeStep, stepDates } = computeTrackingStep(
+                p.statusLabel,
+                trackingResult.timeline,
+                Boolean(trackingResult.isScannedInCR),
+                Boolean(trackingResult.isDeliveredInCR)
+              );
               const steps = [
                 { label: isEn ? 'Received at Warehouse' : 'Recibido en Bodega', date: stepDates[0], icon: Package },
                 { label: isEn ? 'In Transit' : 'En Tránsito', date: stepDates[1], icon: Plane },
