@@ -18,10 +18,10 @@ export default function JrsCinematic3DScene() {
     const isMobile = window.innerWidth < 768;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // 1. Escena limpia en azul corporativo profundo
+    // 1. Escena en el azul corporativo exacto de JRS Cargo (#0F4763)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x061926);
-    scene.fog = new THREE.FogExp2(0x061926, 0.042);
+    scene.background = new THREE.Color(0x0f4763);
+    scene.fog = new THREE.FogExp2(0x0f4763, 0.036);
 
     const camera = new THREE.PerspectiveCamera(
       isMobile ? 52 : 42,
@@ -75,13 +75,13 @@ export default function JrsCinematic3DScene() {
     waveGeo.rotateX(-Math.PI / 2.25);
 
     const waveMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0f4763,
-      roughness: 0.25,
-      metalness: 0.65,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.15,
+      color: 0x165e82,
+      roughness: 0.22,
+      metalness: 0.52,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.14,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.62,
     });
     const waveMesh = new THREE.Mesh(waveGeo, waveMat);
     waveMesh.position.set(0, -3.1, -3.5);
@@ -127,10 +127,10 @@ export default function JrsCinematic3DScene() {
     });
 
     const navyMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0f4763,
-      roughness: 0.22,
-      metalness: 0.55,
-      clearcoat: 0.9,
+      color: 0xffffff,
+      roughness: 0.14,
+      metalness: 0.2,
+      clearcoat: 1.0,
     });
 
     // Anillo principal de vidrio
