@@ -38,6 +38,17 @@ function isPublicPortalPage(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = (request.headers.get('host') || '').toLowerCase().split(':')[0];
+
+  // Subdominio de pruebas: pruebaweb.jrscargocr.com / prubaweb.jrscargocr.com -> /pruebaweb
+  if (
+    (host === 'pruebaweb.jrscargocr.com' || host === 'prubaweb.jrscargocr.com') &&
+    pathname === '/'
+  ) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = '/pruebaweb';
+    return NextResponse.rewrite(rewriteUrl);
+  }
 
   // Permitir imágenes OpenGraph / Twitter para vistas previas en WhatsApp y redes
   if (
@@ -117,6 +128,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
     '/portal/:path*',
     '/admin/:path*',
     '/api/:path*',

@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: ['/', '/portal/registro', '/portal/login'],
-      disallow: ['/api/', '/admin/', '/portal/', '/dashboard', '/estado-cuenta/'],
+      disallow: ['/api/', '/admin/', '/portal/', '/dashboard', '/estado-cuenta/', '/pruebaweb'],
     },
     sitemap: 'https://www.jrscargocr.com/sitemap.xml',
   };
