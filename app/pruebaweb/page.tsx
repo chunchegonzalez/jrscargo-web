@@ -1,12 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  Plane,
-  Ship,
   ArrowRight,
   Phone,
   Mail,
@@ -14,9 +12,10 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Clock,
-  CheckCircle2,
   Package,
-  Sparkles,
+  Plane,
+  Ship,
+  Globe,
   Lock,
 } from 'lucide-react';
 import TrackingSearch from '@/components/sections/TrackingSearch';
@@ -31,31 +30,66 @@ const JrsCinematic3DScene = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="fixed inset-0 z-0 bg-[#04131D]" aria-hidden="true" />
+      <div className="fixed inset-0 z-0 bg-[#061926]" aria-hidden="true" />
     ),
   }
 );
 
-export default function PruebaWeb3DPage() {
+function GlassTiltCard({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [style, setStyle] = useState<React.CSSProperties>({});
+
+  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const rx = (0.5 - y) * 9;
+    const ry = (x - 0.5) * 10;
+    setStyle({
+      transform: `perspective(950px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`,
+    });
+  };
+
+  const onLeave = () => {
+    setStyle({
+      transform: 'perspective(950px) rotateX(0deg) rotateY(0deg) translateY(0px)',
+    });
+  };
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      style={style}
+      className={`transition-transform duration-200 ease-out will-change-transform ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export default function PruebaWebPage() {
   return (
     <div
       id="pruebaweb-scroll-root"
-      className="relative min-h-screen text-white antialiased selection:bg-[#FFCC5A] selection:text-[#04131D]"
+      className="relative min-h-screen text-white antialiased selection:bg-[#FFCC5A] selection:text-[#061926]"
     >
-      {/* Escena 3D Cinematográfica Three.js + GSAP ScrollTrigger */}
+      {/* Fondo 3D Minimalista de Vidrio (Three.js + GSAP ScrollTrigger) */}
       <JrsCinematic3DScene />
 
-      {/* Capa de contenido interactivo sobre el escenario 3D */}
       <div className="relative z-10">
-        {/* Banner discreto de versión de prueba */}
-        <div className="bg-[#0F4763]/90 backdrop-blur-md border-b border-white/10 px-4 py-1.5 text-center text-[11px] font-semibold text-sky-100 flex items-center justify-center gap-2">
-          <Sparkles size={12} className="text-[#FFCC5A] shrink-0" />
-          <span>Versión de prueba 3D · JRS Cargo Costa Rica</span>
-        </div>
-
-        {/* Navbar Glass Corporativa */}
-        <header className="sticky top-0 z-40 bg-[#04131D]/75 backdrop-blur-md border-b border-white/10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Navbar Glass Minimalista */}
+        <header className="sticky top-0 z-40 px-4 sm:px-6 lg:px-8 pt-4">
+          <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 rounded-2xl bg-[#061926]/65 backdrop-blur-xl border border-white/15 ring-1 ring-inset ring-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.35)] flex items-center justify-between gap-4">
             <Link href="/pruebaweb" className="inline-flex items-center gap-2.5 shrink-0">
               <span className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl bg-white shadow-sm">
                 <Image
@@ -63,7 +97,7 @@ export default function PruebaWeb3DPage() {
                   alt="JRS Cargo"
                   width={104}
                   height={34}
-                  className="h-6 sm:h-7 w-auto object-contain"
+                  className="h-6 w-auto object-contain"
                 />
               </span>
               <span className="hidden sm:inline text-sm font-black tracking-tight text-white">
@@ -71,9 +105,8 @@ export default function PruebaWeb3DPage() {
               </span>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-200">
-              <a href="#scene-air" className="hover:text-[#FFCC5A] transition-colors">Aéreo</a>
-              <a href="#scene-sea" className="hover:text-[#FFCC5A] transition-colors">Marítimo</a>
+            <nav className="hidden lg:flex items-center gap-7 text-xs font-semibold text-slate-200">
+              <a href="#tarifas" className="hover:text-[#FFCC5A] transition-colors">Tarifas</a>
               <a href="#tracking" className="hover:text-[#FFCC5A] transition-colors">Rastreo</a>
               <a href="#cotizador" className="hover:text-[#FFCC5A] transition-colors">Cotizador</a>
               <a href="#como-funciona" className="hover:text-[#FFCC5A] transition-colors">Cómo funciona</a>
@@ -83,13 +116,13 @@ export default function PruebaWeb3DPage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/portal/login"
-                className="h-9 px-3 sm:px-3.5 rounded-lg border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white inline-flex items-center transition-colors"
+                className="h-9 px-3.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white inline-flex items-center transition-colors"
               >
                 Iniciar sesión
               </Link>
               <Link
                 href="/portal/registro"
-                className="h-9 px-3 sm:px-4 rounded-lg bg-[#FF5062] hover:bg-[#ff3b4f] text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-md transition-colors"
+                className="h-9 px-4 rounded-xl bg-[#FF5062] hover:bg-[#ff3b4f] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition-colors"
               >
                 <span>Crear casillero</span>
                 <ArrowRight size={13} />
@@ -98,25 +131,22 @@ export default function PruebaWeb3DPage() {
           </div>
         </header>
 
-        {/* ==================== ESCENA 1: HERO CINEMATOGRÁFICO (DESPEGUE) ==================== */}
-        <section
-          id="scene-hero"
-          className="min-h-[88vh] flex items-center py-14 sm:py-20"
-        >
+        {/* ==================== HERO GLASS MINIMALISTA ==================== */}
+        <section className="min-h-[82vh] flex items-center py-14 sm:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div className="max-w-2xl space-y-6 bg-[#04131D]/55 backdrop-blur-md border border-white/12 rounded-3xl p-6 sm:p-10 shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F4763]/70 border border-white/15 text-xs font-bold text-[#FFCC5A]">
+            <div className="max-w-2xl rounded-3xl bg-white/[0.06] backdrop-blur-xl border border-white/15 ring-1 ring-inset ring-white/10 p-7 sm:p-11 shadow-[0_24px_80px_rgba(0,0,0,0.45)] space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0F4763]/70 border border-white/15 text-xs font-semibold text-[#FFCC5A]">
                 <span className="w-2 h-2 rounded-full bg-[#FF5062] animate-pulse" />
-                <span>Casillero Internacional · Miami · Madrid · China → Costa Rica</span>
+                <span>Miami · Madrid · China → Costa Rica</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.06] text-white">
-                Tus compras del mundo,{' '}
-                <span className="text-[#FFCC5A]">directo a Costa Rica.</span>
+                Tu casillero internacional,{' '}
+                <span className="text-[#FFCC5A]">simple y sin complicaciones.</span>
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                Abre tu casillero gratis en Estados Unidos, España y China. Traemos tus paquetes por vía aérea o marítima con tarifas transparentes, trámites aduanales incluidos y rastreo en tiempo real.
+              <p className="text-sm sm:text-base text-slate-200/90 leading-relaxed">
+                Compra en Estados Unidos, España y China. Nosotros recibimos tus paquetes en bodega, gestionamos aduanas y los entregamos en Costa Rica con tarifas claras y rastreo en vivo.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -129,7 +159,7 @@ export default function PruebaWeb3DPage() {
                 </Link>
                 <a
                   href="#tracking"
-                  className="h-12 px-5 rounded-xl bg-[#FFCC5A] hover:bg-[#ffd675] text-[#04131D] font-extrabold text-sm inline-flex items-center gap-2 shadow-lg transition-transform hover:-translate-y-0.5"
+                  className="h-12 px-5 rounded-xl bg-[#FFCC5A] hover:bg-[#ffd675] text-[#061926] font-extrabold text-sm inline-flex items-center gap-2 shadow-lg transition-transform hover:-translate-y-0.5"
                 >
                   <Package size={15} />
                   <span>Rastrear paquete</span>
@@ -138,160 +168,148 @@ export default function PruebaWeb3DPage() {
                   href="https://wa.me/50672601238"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-12 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
+                  className="h-12 px-5 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
                 >
-                  <Phone size={14} className="text-emerald-400" />
+                  <Phone size={14} className="text-[#FFCC5A]" />
                   <span>WhatsApp</span>
                 </a>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/10">
+              <div className="grid grid-cols-3 gap-4 pt-5 border-t border-white/10">
                 <div>
-                  <p className="text-lg sm:text-xl font-black text-[#FFCC5A] tabular-nums">$7 / lb</p>
-                  <p className="text-[11px] text-slate-300">Aéreo Miami → CR</p>
+                  <p className="text-xl sm:text-2xl font-black text-[#FFCC5A] tabular-nums">$7 / lb</p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Aéreo Miami → CR</p>
                 </div>
                 <div>
-                  <p className="text-lg sm:text-xl font-black text-white tabular-nums">3–5 días</p>
-                  <p className="text-[11px] text-slate-300">Tránsito aéreo</p>
+                  <p className="text-xl sm:text-2xl font-black text-white tabular-nums">3–5 días</p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Entrega estimada</p>
                 </div>
                 <div>
-                  <p className="text-lg sm:text-xl font-black text-[#FF5062] tabular-nums">$0</p>
-                  <p className="text-[11px] text-slate-300">Apertura casillero</p>
+                  <p className="text-xl sm:text-2xl font-black text-[#FF5062] tabular-nums">$0</p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Costo de apertura</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ==================== ESCENA 2: TRANSPORTE AÉREO 3D ==================== */}
-        <section
-          id="scene-air"
-          className="min-h-[82vh] flex items-center py-16 sm:py-24"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex justify-end">
-            <div className="w-full max-w-2xl bg-[#04131D]/65 backdrop-blur-md border border-white/15 rounded-3xl p-6 sm:p-9 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F4763]/80 border border-sky-300/25 text-xs font-extrabold uppercase tracking-wider text-[#FFCC5A]">
-                  <Plane size={13} />
-                  <span>Transporte Aéreo Internacional</span>
+        {/* ==================== TARIFAS GLASS CON EFECTO 3D TILT ==================== */}
+        <section id="tarifas" className="py-16 sm:py-24">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#FFCC5A]">
+                  Tarifas transparentes
                 </span>
-                <span className="text-xs font-bold text-[#FF5062]">Vuelos frecuentes</span>
+                <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
+                  Elige la modalidad ideal para tus envíos
+                </h2>
               </div>
+              <a
+                href="#cotizador"
+                className="text-xs font-bold text-[#FFCC5A] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Ir al cotizador interactivo</span>
+                <ArrowUpRight size={14} />
+              </a>
+            </div>
 
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-                Velocidad aérea desde <span className="text-[#FFCC5A]">Miami, Madrid y China</span>
-              </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {[
+                {
+                  icon: Plane,
+                  tag: 'Más popular',
+                  title: 'Aéreo Miami',
+                  price: '$7',
+                  unit: '/ lb',
+                  desc: 'Entregas en 3 a 5 días hábiles desde nuestra bodega en Miami.',
+                  featured: true,
+                },
+                {
+                  icon: Ship,
+                  tag: 'Carga pesada',
+                  title: 'Marítimo Miami',
+                  price: '$25',
+                  unit: '/ pie³',
+                  desc: 'Ideal para cajas grandes, repuestos y compras voluminosas.',
+                  featured: false,
+                },
+                {
+                  icon: Globe,
+                  tag: 'Europa',
+                  title: 'Aéreo España',
+                  price: '$15',
+                  unit: '/ kg',
+                  desc: 'Compras en tiendas de Madrid y Europa directo a Costa Rica.',
+                  featured: false,
+                },
+                {
+                  icon: Globe,
+                  tag: 'Asia',
+                  title: 'Aéreo China',
+                  price: '$17',
+                  unit: '/ lb',
+                  desc: 'Validación previa con agente JRS Cargo antes de despachar.',
+                  featured: false,
+                },
+              ].map(item => {
+                const Icon = item.icon;
+                return (
+                  <GlassTiltCard
+                    key={item.title}
+                    className={`rounded-3xl backdrop-blur-xl p-6 flex flex-col justify-between gap-6 border ring-1 ring-inset ring-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.35)] ${
+                      item.featured
+                        ? 'bg-[#0F4763]/65 border-[#FFCC5A]/45'
+                        : 'bg-white/[0.06] border-white/15 hover:border-white/30'
+                    }`}
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 text-[#FFCC5A] flex items-center justify-center">
+                          <Icon size={18} />
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${
+                            item.featured
+                              ? 'bg-[#FFCC5A] text-[#061926]'
+                              : 'bg-white/10 text-slate-200'
+                          }`}
+                        >
+                          {item.tag}
+                        </span>
+                      </div>
 
-              <p className="text-sm text-slate-200 leading-relaxed">
-                Tus paquetes pasan directamente de nuestra bodega al avión de carga. Recibe notificaciones automáticas en cada etapa hasta llegar a nuestra bodega en Heredia.
-              </p>
+                      <div>
+                        <h3 className="text-base font-bold text-white">{item.title}</h3>
+                        <div className="mt-2 flex items-baseline gap-1">
+                          <span className="text-3xl font-black text-white tabular-nums">{item.price}</span>
+                          <span className="text-xs font-semibold text-slate-300">{item.unit}</span>
+                        </div>
+                      </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-2xl bg-[#0F4763]/55 border border-[#FFCC5A]/40 p-4 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFCC5A]">Estados Unidos</p>
-                  <p className="text-2xl font-black text-white tabular-nums">$7 <span className="text-xs font-semibold text-slate-300">/ lb</span></p>
-                  <p className="text-[11px] text-slate-300">3 a 5 días hábiles desde Miami</p>
-                </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+                    </div>
 
-                <div className="rounded-2xl bg-white/[0.05] border border-white/15 p-4 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">España (Madrid)</p>
-                  <p className="text-2xl font-black text-white tabular-nums">$15 <span className="text-xs font-semibold text-slate-300">/ kg</span></p>
-                  <p className="text-[11px] text-slate-300">Compras de Zara, El Corte Inglés y más</p>
-                </div>
-
-                <div className="rounded-2xl bg-white/[0.05] border border-white/15 p-4 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF5062]">China</p>
-                  <p className="text-2xl font-black text-white tabular-nums">$17 <span className="text-xs font-semibold text-slate-300">/ lb</span></p>
-                  <p className="text-[11px] text-slate-300">Validación previa con agente JRS</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-200">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-[#FFCC5A]" /> Sin cobro por peso volumétrico estándar
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-[#FF5062]" /> Consolidación y prealerta en portal
-                </span>
-              </div>
+                    <Link
+                      href="/portal/registro"
+                      className={`h-10 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                        item.featured
+                          ? 'bg-[#FF5062] hover:bg-[#ff3b4f] text-white'
+                          : 'bg-white/[0.09] hover:bg-white/[0.16] text-white border border-white/15'
+                      }`}
+                    >
+                      <span>Empezar ahora</span>
+                      <ArrowRight size={13} />
+                    </Link>
+                  </GlassTiltCard>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* ==================== ESCENA 3: TRANSPORTE MARÍTIMO 3D (CONTENEDOR ABIERTO) ==================== */}
-        <section
-          id="scene-sea"
-          className="min-h-[82vh] flex items-center py-16 sm:py-24"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div className="w-full max-w-2xl bg-[#04131D]/65 backdrop-blur-md border border-white/15 rounded-3xl p-6 sm:p-9 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F4763]/80 border border-sky-300/25 text-xs font-extrabold uppercase tracking-wider text-[#FFCC5A]">
-                  <Ship size={13} />
-                  <span>Carga Marítima Consolidada</span>
-                </span>
-                <span className="text-xs font-bold text-[#FFCC5A]">Miami → Costa Rica</span>
-              </div>
-
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-                Contenedores seguros para <span className="text-[#FF5062]">carga grande y pesada</span>
-              </h2>
-
-              <p className="text-sm text-slate-200 leading-relaxed">
-                ¿Traes repuestos, mobiliario, equipo comercial o cajas de alto peso? Nuestro servicio marítimo desde Miami optimiza tu costo por pie cúbico con consolidación directa en bodega.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="rounded-2xl bg-[#0F4763]/60 border border-[#FF5062]/45 p-5 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFCC5A]">Tarifa Marítima</p>
-                  <p className="text-3xl font-black text-white tabular-nums">
-                    $25 <span className="text-xs font-semibold text-slate-300">/ pie³</span>
-                  </p>
-                  <p className="text-xs text-slate-300">Ideal para compras voluminosas o pesadas</p>
-                </div>
-
-                <div className="rounded-2xl bg-white/[0.05] border border-white/15 p-5 flex flex-col justify-between gap-3">
-                  <ul className="space-y-2 text-xs text-slate-200">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={13} className="text-[#FFCC5A] shrink-0" />
-                      <span>Salidas semanales consolidadas</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={13} className="text-[#FFCC5A] shrink-0" />
-                      <span>Manejo de carga personal y comercial</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={13} className="text-[#FFCC5A] shrink-0" />
-                      <span>Entrega en bodega Heredia o envío CR</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="#cotizador"
-                  className="h-11 px-5 rounded-xl bg-[#FFCC5A] hover:bg-[#ffd675] text-[#04131D] font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
-                >
-                  <span>Calcular envío marítimo</span>
-                  <ArrowRight size={14} />
-                </a>
-                <Link
-                  href="/casillero"
-                  className="h-11 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
-                >
-                  <span>Ver dirección de casillero</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ==================== ESCENA 4: FUNCIONALIDADES REALES DE JRS CARGO ==================== */}
-        <div
-          id="scene-services"
-          className="relative bg-white/95 backdrop-blur-sm text-slate-900 rounded-t-[2.25rem] shadow-[0_-20px_60px_rgba(4,19,29,0.55)] overflow-hidden"
-        >
+        {/* ==================== SECCIONES REALES DE JRS CARGO ==================== */}
+        <div className="relative bg-white/95 backdrop-blur-md text-slate-900 rounded-t-[2.25rem] shadow-[0_-20px_60px_rgba(4,19,29,0.5)] overflow-hidden">
           <TrackingSearch />
           <QuoteCalculator />
           <HowItWorks />
@@ -300,8 +318,8 @@ export default function PruebaWeb3DPage() {
           <LocationMap />
         </div>
 
-        {/* ==================== FOOTER CORPORATIVO FULL-WIDTH ==================== */}
-        <footer className="bg-[#04131D]/95 backdrop-blur-md border-t border-white/10 text-white">
+        {/* ==================== FOOTER GLASS CLEAN ==================== */}
+        <footer className="bg-[#061926]/90 backdrop-blur-xl border-t border-white/10 text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-white/10">
               <div className="lg:col-span-4 space-y-4">
@@ -340,10 +358,10 @@ export default function PruebaWeb3DPage() {
                   Servicios
                 </h3>
                 <ul className="space-y-2.5 text-sm text-slate-300">
-                  <li><a href="#scene-air" className="hover:text-white transition-colors">Aéreo Estados Unidos</a></li>
-                  <li><a href="#scene-sea" className="hover:text-white transition-colors">Marítimo Estados Unidos</a></li>
-                  <li><a href="#scene-air" className="hover:text-white transition-colors">Aéreo España</a></li>
-                  <li><a href="#scene-air" className="hover:text-white transition-colors">Aéreo China</a></li>
+                  <li><a href="#tarifas" className="hover:text-white transition-colors">Aéreo Estados Unidos</a></li>
+                  <li><a href="#tarifas" className="hover:text-white transition-colors">Marítimo Estados Unidos</a></li>
+                  <li><a href="#tarifas" className="hover:text-white transition-colors">Aéreo España</a></li>
+                  <li><a href="#tarifas" className="hover:text-white transition-colors">Aéreo China</a></li>
                 </ul>
               </div>
 
