@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -28,16 +27,6 @@ import {
   Warehouse,
   Truck,
 } from 'lucide-react';
-
-const JrsCinematic3DScene = dynamic(
-  () => import('@/components/pruebaweb/JrsCinematic3DScene'),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="fixed inset-0 z-0 bg-[#0F4763]" aria-hidden="true" />
-    ),
-  }
-);
 
 const STORE_BRANDS = [
   { name: 'Amazon', src: '/brands/amazon.png' },
@@ -214,11 +203,12 @@ export default function PruebaWebPage() {
   return (
     <div
       id="pruebaweb-scroll-root"
-      className="relative min-h-screen bg-[#0F4763] text-white antialiased selection:bg-[#FFCC5A] selection:text-[#0F4763]"
+      className="relative min-h-screen text-white antialiased selection:bg-[#FFCC5A] selection:text-[#0F4763]"
+      style={{
+        background:
+          'linear-gradient(180deg, #0F4763 0%, #0C3A52 45%, #092B3D 100%)',
+      }}
     >
-      {/* Fondo 3D Minimalista en Azul #0F4763 con Vidrio + Paleta del Logo */}
-      <JrsCinematic3DScene />
-
       <div className="relative z-10">
         {/* ==================== NAVBAR GLASS ==================== */}
         <header className="sticky top-0 z-40 px-4 sm:px-6 lg:px-8 pt-4">
