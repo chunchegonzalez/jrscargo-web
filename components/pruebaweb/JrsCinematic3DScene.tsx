@@ -1214,6 +1214,146 @@ function coralHandleMat(): THREE.Material {
 }
 
 /* ------------------------------------------------------------------ */
+/* Entorno cinematográfico Golden Hour (Cielo, Pista, Mar y Nubes)     */
+/* ------------------------------------------------------------------ */
+
+function paintSunsetSkyDome(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // Gradiente vertical realista de atardecer sobre océano
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0.0, '#04121d');
+  sky.addColorStop(0.24, '#09273b');
+  sky.addColorStop(0.41, '#124663');
+  sky.addColorStop(0.475, '#7e485c');
+  sky.addColorStop(0.505, '#e0676b');
+  sky.addColorStop(0.525, '#ffcc78');
+  sky.addColorStop(0.555, '#1d445c');
+  sky.addColorStop(0.7, '#071b28');
+  sky.addColorStop(1.0, '#04111b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Resplandor solar cálido en el horizonte
+  const sunX = W * 0.28;
+  const sunY = H * 0.51;
+  const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, W * 0.24);
+  sunGlow.addColorStop(0.0, 'rgba(255, 245, 215, 0.95)');
+  sunGlow.addColorStop(0.12, 'rgba(255, 204, 90, 0.72)');
+  sunGlow.addColorStop(0.36, 'rgba(255, 80, 98, 0.28)');
+  sunGlow.addColorStop(1.0, 'rgba(255, 80, 98, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Estrellas muy sutiles en la parte alta del cénit
+  let seed = 42;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 160; i++) {
+    const sx = rnd() * W;
+    const sy = rnd() * H * 0.34;
+    const r = 0.6 + rnd() * 1.3;
+    ctx.fillStyle = `rgba(255, 250, 240, ${(0.18 + rnd() * 0.45).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function paintRunwayAsphalt(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // Base asfalto oscuro realista
+  ctx.fillStyle = '#151e26';
+  ctx.fillRect(0, 0, W, H);
+
+  // Textura fina de grano de asfalto
+  let seed = 97;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 4200; i++) {
+    const x = rnd() * W;
+    const y = rnd() * H;
+    const bright = rnd() > 0.5 ? 255 : 0;
+    ctx.fillStyle = `rgba(${bright},${bright},${bright},${(0.02 + rnd() * 0.04).toFixed(3)})`;
+    ctx.fillRect(x, y, 2 + rnd() * 3, 2 + rnd() * 3);
+  }
+
+  // Huellas sutiles de neumáticos en la zona central
+  const rubber = ctx.createLinearGradient(0, H * 0.28, 0, H * 0.72);
+  rubber.addColorStop(0, 'rgba(6, 10, 14, 0)');
+  rubber.addColorStop(0.5, 'rgba(6, 10, 14, 0.36)');
+  rubber.addColorStop(1, 'rgba(6, 10, 14, 0)');
+  ctx.fillStyle = rubber;
+  ctx.fillRect(0, H * 0.25, W, H * 0.5);
+
+  // Líneas laterales blancas de borde de pista
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+  ctx.fillRect(0, H * 0.07, W, H * 0.022);
+  ctx.fillRect(0, H * 0.908, W, H * 0.022);
+
+  // Marcas de umbral ("piano keys") a ambos extremos
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
+  [0.06, 0.9].forEach(xFrac => {
+    for (let k = 0; k < 6; k++) {
+      const y = H * (0.16 + k * 0.125);
+      ctx.fillRect(W * xFrac, y, W * 0.04, H * 0.055);
+    }
+  });
+
+  // Línea central amarilla discontinua (#FFCC5A)
+  ctx.fillStyle = '#ffcc5a';
+  const dashes = 14;
+  for (let i = 0; i < dashes; i++) {
+    const x = W * (0.13 + (i / dashes) * 0.74);
+    ctx.fillRect(x, H * 0.488, W * 0.032, H * 0.024);
+  }
+}
+
+function paintCloudPuff(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const puffs = [
+    { x: 0.32, y: 0.56, r: 0.28, c1: 'rgba(255,222,190,0.42)', c2: 'rgba(255,140,130,0)' },
+    { x: 0.52, y: 0.46, r: 0.36, c1: 'rgba(255,238,220,0.52)', c2: 'rgba(255,180,150,0)' },
+    { x: 0.7, y: 0.57, r: 0.27, c1: 'rgba(255,190,170,0.38)', c2: 'rgba(255,120,130,0)' },
+  ];
+  puffs.forEach(p => {
+    const g = ctx.createRadialGradient(W * p.x, H * p.y, 4, W * p.x, H * p.y, W * p.r);
+    g.addColorStop(0, p.c1);
+    g.addColorStop(1, p.c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  });
+}
+
+function paintSoftGlowDot(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const g = ctx.createRadialGradient(W / 2, W / 2, 1, W / 2, W / 2, W / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,240,210,0.55)');
+  g.addColorStop(1, 'rgba(255,240,210,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, W);
+}
+
+/* ------------------------------------------------------------------ */
 /* Componente principal                                                */
 /* ------------------------------------------------------------------ */
 
@@ -1234,14 +1374,14 @@ export default function JrsCinematic3DScene() {
 
     // 1. Escena, cámara y renderer WebGL cinematográfico
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x04131d);
-    scene.fog = new THREE.FogExp2(0x04131d, 0.028);
+    scene.background = new THREE.Color(0x092436);
+    scene.fog = new THREE.FogExp2(0x0f2f44, 0.0175);
 
     const camera = new THREE.PerspectiveCamera(
       isMobile ? 54 : 44,
       window.innerWidth / window.innerHeight,
       0.1,
-      140
+      200
     );
     camera.position.set(6.5, 3.2, 9.2);
 
@@ -1255,80 +1395,164 @@ export default function JrsCinematic3DScene() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     mount.appendChild(renderer.domElement);
 
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
-    // 2. Entorno HDR procedural para reflejos realistas en metal y pintura
+    // 2. Domo de cielo Golden Hour + Entorno HDR para reflejos realistas
+    const skyCanvas = makeCanvas(1024, 512);
+    paintSunsetSkyDome(skyCanvas);
+    const skyTex = makeTexture(skyCanvas, maxAniso);
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(95, 36, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    scene.add(skyDome);
+
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envTexture = pmrem.fromScene(roomEnv, 0.04).texture;
     scene.environment = envTexture;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.62;
 
-    // 3. Iluminación realista
-    const hemiLight = new THREE.HemisphereLight(0x88c9ea, 0x061926, 0.4);
+    // 3. Iluminación cinematográfica de atardecer (Golden Hour)
+    const hemiLight = new THREE.HemisphereLight(0xffd7a8, 0x0b2a3e, 0.65);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4df, 2.0);
-    keyLight.position.set(10, 14, 9);
+    const keyLight = new THREE.DirectionalLight(0xffdca8, 2.35);
+    keyLight.position.set(12, 13, 10);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
     keyLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
     keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 50;
-    keyLight.shadow.camera.left = -14;
-    keyLight.shadow.camera.right = 14;
-    keyLight.shadow.camera.top = 14;
-    keyLight.shadow.camera.bottom = -14;
+    keyLight.shadow.camera.far = 55;
+    keyLight.shadow.camera.left = -16;
+    keyLight.shadow.camera.right = 16;
+    keyLight.shadow.camera.top = 16;
+    keyLight.shadow.camera.bottom = -16;
     keyLight.shadow.bias = -0.0004;
     keyLight.shadow.normalBias = 0.03;
     scene.add(keyLight);
 
-    const coralRim = new THREE.PointLight(0xff5062, 6.5, 22);
-    coralRim.position.set(-7, 4.5, -5);
+    const coralRim = new THREE.PointLight(0xff5062, 5.2, 26);
+    coralRim.position.set(-8, 4.5, -5);
     scene.add(coralRim);
 
-    const yellowRim = new THREE.PointLight(0xffcc5a, 5.5, 22);
-    yellowRim.position.set(7, 2.5, -6);
+    const yellowRim = new THREE.PointLight(0xffcc5a, 5.8, 26);
+    yellowRim.position.set(8, 3.2, -6);
     scene.add(yellowRim);
 
-    const blueFill = new THREE.PointLight(0x1f82b5, 4.5, 26);
-    blueFill.position.set(0, 5, 10);
+    const blueFill = new THREE.PointLight(0x2884b8, 3.8, 28);
+    blueFill.position.set(0, 6, 11);
     scene.add(blueFill);
 
-    // 4. Pista / suelo logístico
-    const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 110),
-      new THREE.MeshStandardMaterial({ color: 0x051722, roughness: 0.72, metalness: 0.25 })
-    );
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -2.2;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
+    // 4. Océano 3D animado + Pista de asfalto realista + Muelle portuario (CERO GridHelper)
+    const oceanGeo = new THREE.PlaneGeometry(170, 170, isMobile ? 24 : 44, isMobile ? 24 : 44);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanMat = new THREE.MeshStandardMaterial({
+      color: 0x082a3f,
+      roughness: 0.18,
+      metalness: 0.72,
+    });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.y = -2.42;
+    oceanMesh.receiveShadow = true;
+    scene.add(oceanMesh);
 
-    const grid = new THREE.GridHelper(70, 48, 0x0f4763, 0x092434);
-    grid.position.y = -2.19;
-    scene.add(grid);
-
-    // Franja de pista con línea central discontinua
-    const runway = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 3.4),
-      new THREE.MeshStandardMaterial({ color: 0x0a1a24, roughness: 0.55, metalness: 0.3 })
-    );
-    runway.rotation.x = -Math.PI / 2;
-    runway.position.set(0, -2.195, 0.5);
-    runway.receiveShadow = true;
-    scene.add(runway);
-
-    const dashMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffcc5a).multiplyScalar(0.9) });
-    for (let i = -9; i <= 9; i++) {
-      const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.07), dashMat);
-      dash.rotation.x = -Math.PI / 2;
-      dash.position.set(i * 2.1, -2.19, 0.5);
-      scene.add(dash);
+    const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
+    for (let i = 0; i < oceanGeo.attributes.position.count; i++) {
+      oceanBaseY[i] = oceanGeo.attributes.position.getY(i);
     }
+
+    // Plataforma de pista de aeropuerto con asfalto PBR
+    const runwayCanvas = makeCanvas(2048, 512);
+    paintRunwayAsphalt(runwayCanvas);
+    const runwayTex = makeTexture(runwayCanvas, maxAniso);
+
+    const runwayPlatform = new THREE.Mesh(
+      new THREE.BoxGeometry(56, 0.35, 8.6),
+      new THREE.MeshStandardMaterial({ color: 0x0d1b24, roughness: 0.85, metalness: 0.15 })
+    );
+    runwayPlatform.position.set(0, -2.38, 0.6);
+    runwayPlatform.receiveShadow = true;
+    scene.add(runwayPlatform);
+
+    const runwaySurface = new THREE.Mesh(
+      new THREE.PlaneGeometry(54, 7.6),
+      new THREE.MeshStandardMaterial({
+        map: runwayTex,
+        roughness: 0.42,
+        metalness: 0.28,
+      })
+    );
+    runwaySurface.rotation.x = -Math.PI / 2;
+    runwaySurface.position.set(0, -2.195, 0.6);
+    runwaySurface.receiveShadow = true;
+    scene.add(runwaySurface);
+
+    // Balizas LED luminosas a ambos bordes de la pista
+    const beaconLedGeo = new THREE.SphereGeometry(0.065, 8, 8);
+    const edgeWhiteMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xfff1cc).multiplyScalar(2.4),
+    });
+    const edgeCoralMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xff5062).multiplyScalar(2.6),
+    });
+    for (let i = -8; i <= 8; i++) {
+      const bx = i * 3.1;
+      const isEnd = Math.abs(i) >= 7;
+      const mat = isEnd ? edgeCoralMat : edgeWhiteMat;
+      [-3.35, 4.55].forEach(bz => {
+        const led = new THREE.Mesh(beaconLedGeo, mat);
+        led.position.set(bx, -2.14, bz);
+        scene.add(led);
+      });
+    }
+
+    // Muelle de concreto bajo el contenedor marítimo
+    const dockPlatform = new THREE.Mesh(
+      new THREE.BoxGeometry(11.5, 0.48, 6.2),
+      new THREE.MeshStandardMaterial({ color: 0x1a2630, roughness: 0.78, metalness: 0.18 })
+    );
+    dockPlatform.position.set(1.4, -2.4, -11.0);
+    dockPlatform.receiveShadow = true;
+    scene.add(dockPlatform);
+
+    const dockSafetyTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(11.55, 0.08, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0xffcc5a, roughness: 0.45, metalness: 0.25 })
+    );
+    dockSafetyTrim.position.set(1.4, -2.18, -7.95);
+    scene.add(dockSafetyTrim);
+
+    // Nubes suaves iluminadas por el atardecer
+    const cloudCanvas = makeCanvas(512, 256);
+    paintCloudPuff(cloudCanvas);
+    const cloudTex = makeTexture(cloudCanvas, maxAniso);
+    const cloudMat = new THREE.SpriteMaterial({
+      map: cloudTex,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      fog: false,
+    });
+    const clouds: { sprite: THREE.Sprite; speed: number; baseX: number }[] = [];
+    const cloudConfigs = [
+      [-18, 9.5, -24, 18, 8],
+      [6, 11.5, -30, 22, 9.5],
+      [24, 8.5, -22, 16, 7.5],
+      [-28, 7.2, -16, 15, 7],
+      [15, 13.0, -38, 26, 11],
+      [-6, 14.5, -42, 28, 12],
+    ];
+    cloudConfigs.forEach(([cx, cy, cz, sx, sy], idx) => {
+      const sp = new THREE.Sprite(cloudMat);
+      sp.position.set(cx, cy, cz);
+      sp.scale.set(sx, sy, 1);
+      scene.add(sp);
+      clouds.push({ sprite: sp, speed: 0.18 + (idx % 3) * 0.08, baseX: cx });
+    });
 
     // 5. Modelos 3D principales
     const planeRig = createCargoPlaneRig(maxAniso);
@@ -1404,28 +1628,27 @@ export default function JrsCinematic3DScene() {
       });
     }
 
-    // 7. Partículas atmosféricas sutiles
-    const particleCount = isMobile ? 160 : 380;
+    // 7. Partículas atmosféricas circulares suaves (sin cuadros)
+    const particleCount = isMobile ? 70 : 140;
     const pPositions = new Float32Array(particleCount * 3);
-    const pColors = new Float32Array(particleCount * 3);
-    const palette = [new THREE.Color(0x38bdf8), new THREE.Color(0xffcc5a), new THREE.Color(0xff5062)];
     for (let i = 0; i < particleCount; i++) {
       pPositions[i * 3] = (Math.random() - 0.5) * 34;
-      pPositions[i * 3 + 1] = Math.random() * 14 - 2;
+      pPositions[i * 3 + 1] = Math.random() * 12 - 1;
       pPositions[i * 3 + 2] = (Math.random() - 0.5) * 34 - 4;
-      const c = palette[i % palette.length];
-      pColors[i * 3] = c.r;
-      pColors[i * 3 + 1] = c.g;
-      pColors[i * 3 + 2] = c.b;
     }
+    const dotCanvas = makeCanvas(64, 64);
+    paintSoftGlowDot(dotCanvas);
+    const dotTex = makeTexture(dotCanvas, 1);
+
     const particleGeo = new THREE.BufferGeometry();
     particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    particleGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
     const particleMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.09 : 0.075,
-      vertexColors: true,
+      size: isMobile ? 0.22 : 0.18,
+      map: dotTex,
+      color: 0xffe4b5,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const particles = new THREE.Points(particleGeo, particleMat);
@@ -1672,7 +1895,26 @@ export default function JrsCinematic3DScene() {
         item.mesh.scale.setScalar(Math.max(0.01, fadeScale * 0.85));
       });
 
-      particles.rotation.y = t * 0.025 * motionFactor;
+      // Olas suaves del océano 3D
+      if (motionFactor > 0) {
+        const oPos = oceanGeo.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < oPos.count; i++) {
+          const ox = oPos.getX(i);
+          const oz = oPos.getZ(i);
+          const wave =
+            Math.sin(ox * 0.14 + t * 0.9) * 0.11 +
+            Math.cos(oz * 0.12 + t * 0.7) * 0.09;
+          oPos.setY(i, oceanBaseY[i] + wave);
+        }
+        oPos.needsUpdate = true;
+      }
+
+      // Desplazamiento lento de nubes en el horizonte
+      clouds.forEach(c => {
+        c.sprite.position.x = c.baseX + Math.sin(t * 0.08 * c.speed) * 4.5 * motionFactor;
+      });
+
+      particles.rotation.y = t * 0.015 * motionFactor;
 
       if (composer) {
         composer.render();
@@ -1704,6 +1946,11 @@ export default function JrsCinematic3DScene() {
       });
       particleGeo.dispose();
       particleMat.dispose();
+      dotTex.dispose();
+      cloudTex.dispose();
+      cloudMat.dispose();
+      skyTex.dispose();
+      runwayTex.dispose();
       envTexture.dispose();
       pmrem.dispose();
       if (composer) composer.dispose();
