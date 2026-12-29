@@ -23,7 +23,8 @@
     "recharts": "^2.12.7",
     "resend": "^3.5.0",
     "react-dom": "^18",
-    "react-icons": "^5.7.0"
+    "react-icons": "^5.7.0",
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "@types/estree": "1.0.6",
@@ -31,6 +32,7 @@
     "@types/nodemailer": "^6.4.15",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@types/three": "^0.169.0",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
     "postcss": "^8",
