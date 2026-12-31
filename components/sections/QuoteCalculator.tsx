@@ -4,13 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { MessageCircle, Box, Scale, Calculator } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
-
-const LOCAL_RATES = {
-  usaAir: 7,
-  usaSea: 30,
-  spainAir: 15,
-  chinaAir: 17,
-};
+import { getActiveRates, rates } from '@/data/rates';
 
 type Origin = 'USA' | 'Spain' | 'China';
 type Service = 'Air' | 'Sea';
@@ -21,6 +15,20 @@ export default function QuoteCalculator() {
   const { t, language } = useLanguage();
   const [origin, setOrigin] = useState<Origin>('USA');
   const [service, setService] = useState<Service>('Air');
+  const [activeRates, setActiveRates] = useState(() => ({
+    usaAir: rates.usaAir,
+    usaSea: rates.usaSea,
+    spainAir: rates.spainAir,
+    chinaAir: rates.chinaAir,
+    usaAirIncludesVat: false,
+    usaSeaIncludesVat: false,
+    spainAirIncludesVat: false,
+    chinaAirIncludesVat: false,
+  }));
+
+  useEffect(() => {
+    setActiveRates(getActiveRates());
+  }, []);
   
   // Air state
   const [weight, setWeight] = useState<string>('');
@@ -66,16 +74,16 @@ export default function QuoteCalculator() {
         const w = parseFloat(weight) || 0;
         const weightInLb = weightUnit === 'kg' ? w * 2.20462 : w;
         
-        if (origin === 'USA') rateApplied = LOCAL_RATES.usaAir;
-        if (origin === 'Spain') rateApplied = LOCAL_RATES.spainAir;
-        if (origin === 'China') rateApplied = LOCAL_RATES.chinaAir;
+        if (origin === 'USA') rateApplied = activeRates.usaAir;
+        if (origin === 'Spain') rateApplied = activeRates.spainAir;
+        if (origin === 'China') rateApplied = activeRates.chinaAir;
         
         total = weightInLb * rateApplied;
         appliedDimensionStr = weightUnit === 'kg' 
           ? `${w || 0} kg (≈ ${weightInLb.toFixed(2)} lb)` 
           : `${w || 0} lb`;
       } else if (service === 'Sea' && origin === 'USA') {
-        rateApplied = LOCAL_RATES.usaSea;
+        rateApplied = activeRates.usaSea;
         let calculatedFt3 = 0;
         
         if (seaMethod === 'ft3') {
@@ -103,13 +111,29 @@ export default function QuoteCalculator() {
       appliedDimensionStr,
       isValid: finalTotal > 0,
     };
-  }, [origin, service, weight, weightUnit, seaMethod, ft3, length, width, height]);
+  }, [origin, service, weight, weightUnit, seaMethod, ft3, length, width, height, activeRates]);
 
   const originName = origin === 'USA' 
     ? (language === 'en' ? 'United States' : 'Estados Unidos')
     : origin === 'Spain' ? (language === 'en' ? 'Spain' : 'España') : 'China';
   const serviceName = service === 'Air' ? (language === 'en' ? 'Air Freight' : 'Aéreo') : (language === 'en' ? 'Ocean Freight' : 'Marítimo');
-  const rateLabel = service === 'Air' ? `US$${quoteResult.rateApplied}/lb` : `US$${quoteResult.rateApplied}/ft³`;
+  const includesVat =
+    origin === 'USA'
+      ? service === 'Air'
+        ? activeRates.usaAirIncludesVat
+        : activeRates.usaSeaIncludesVat
+      : false;
+  const vatSuffix = includesVat
+    ? language === 'en'
+      ? 'VAT incl.'
+      : 'IVA incluido'
+    : language === 'en'
+    ? '+ VAT'
+    : 'más IVA';
+  const rateLabel =
+    service === 'Air'
+      ? `US$${quoteResult.rateApplied}/lb (${vatSuffix})`
+      : `US$${quoteResult.rateApplied}/ft³ (${vatSuffix})`;
 
   // WhatsApp Message
   const waMessage = language === 'en'

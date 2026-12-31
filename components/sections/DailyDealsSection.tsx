@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useLanguage } from '@/context/LanguageContext';
+import { getActiveRates, rates } from '@/data/rates';
 
 type DealCategory = 'Tecnología' | 'Moda' | 'Hogar' | 'Deportes' | 'Belleza' | 'General';
 
@@ -145,7 +146,8 @@ export default function DailyDealsSection() {
   };
 
   const renderDealCard = (deal: DailyDealItem, isCarousel = false) => {
-    const estShippingUsd = Math.max(7, deal.estimatedWeightLb * 7);
+    const activeRates = getActiveRates();
+    const estShippingUsd = Math.max(activeRates.usaAir, deal.estimatedWeightLb * activeRates.usaAir);
     const hasImage = Boolean(deal.imageUrl) && !failedImages[deal.id];
 
     return (
@@ -230,7 +232,15 @@ export default function DailyDealsSection() {
               </div>
               <span className="text-[11px] font-semibold text-slate-500">
                 {isEn ? `Est. CR ~US$${estShippingUsd}` : `Envío CR ~US$${estShippingUsd}`}{' '}
-                <span className="text-[10px] text-slate-400">{isEn ? '+ VAT' : 'más IVA'}</span>
+                <span className="text-[10px] text-slate-400">
+                  {activeRates.usaAirIncludesVat
+                    ? isEn
+                      ? 'VAT incl.'
+                      : 'IVA incl.'
+                    : isEn
+                    ? '+ VAT'
+                    : 'más IVA'}
+                </span>
               </span>
             </div>
           </div>
@@ -491,9 +501,17 @@ export default function DailyDealsSection() {
                   <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
                   <span>
                     <strong>3.</strong>{' '}
-                    {isEn
-                      ? 'Submit a quick pre-alert in your portal and track it all the way to Costa Rica ($7/lb + VAT).'
-                      : 'Hacé tu prealerta en el portal y rastreá tu paquete hasta Costa Rica (US$7/lb más IVA).'}
+                    {(() => {
+                      const ar = getActiveRates();
+                      if (ar.usaAirIncludesVat) {
+                        return isEn
+                          ? `Submit a quick pre-alert in your portal and track it all the way to Costa Rica ($${ar.usaAir}/lb VAT included).`
+                          : `Hacé tu prealerta en el portal y rastreá tu paquete hasta Costa Rica (US$${ar.usaAir}/lb IVA incluido).`;
+                      }
+                      return isEn
+                        ? `Submit a quick pre-alert in your portal and track it all the way to Costa Rica ($${rates.usaAir}/lb + VAT).`
+                        : `Hacé tu prealerta en el portal y rastreá tu paquete hasta Costa Rica (US$${rates.usaAir}/lb más IVA).`;
+                    })()}
                   </span>
                 </li>
               </ol>

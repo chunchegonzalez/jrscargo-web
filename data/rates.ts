@@ -1,5 +1,39 @@
+// Cambio programado de tarifas: 1 de enero de 2027 a las 00:00 hora Costa Rica (UTC-6)
+export const RATES_2027_EFFECTIVE_ISO = '2027-01-01T00:00:00-06:00';
+
+export function isRates2027Active(nowMs: number = Date.now()): boolean {
+  const startMs = Date.parse(RATES_2027_EFFECTIVE_ISO);
+  if (Number.isNaN(startMs)) return false;
+  return nowMs >= startMs;
+}
+
+export interface ActiveRatesConfig {
+  usaAir: number;
+  usaSea: number;
+  spainAir: number;
+  chinaAir: number;
+  usaAirIncludesVat: boolean;
+  usaSeaIncludesVat: boolean;
+  spainAirIncludesVat: boolean;
+  chinaAirIncludesVat: boolean;
+}
+
+export function getActiveRates(nowMs: number = Date.now()): ActiveRatesConfig {
+  const is2027 = isRates2027Active(nowMs);
+  return {
+    usaAir: is2027 ? 8 : 7, // USD/lb
+    usaSea: 30, // USD/ft³
+    spainAir: 15, // USD/lb
+    chinaAir: 17, // USD/lb
+    usaAirIncludesVat: is2027,
+    usaSeaIncludesVat: is2027,
+    spainAirIncludesVat: false,
+    chinaAirIncludesVat: false,
+  };
+}
+
 export const rates = {
-  usaAir: 7, // USD/lb
+  usaAir: 7, // USD/lb (base previa al 1 ene 2027)
   usaSea: 30, // USD/ft³
   spainAir: 15, // USD/lb
   chinaAir: 17, // USD/lb

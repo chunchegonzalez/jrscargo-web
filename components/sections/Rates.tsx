@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { rates } from '@/data/rates';
+import { getActiveRates, rates } from '@/data/rates';
 import { Plane, Ship, Calculator, ArrowRight, Info, ChevronRight, Tag } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import gsap from 'gsap';
@@ -18,7 +18,21 @@ export default function Rates() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [filterChanged, setFilterChanged] = useState(false);
   const [selectedRateId, setSelectedRateId] = useState<string>('usa-air');
+  const [activeRates, setActiveRates] = useState(() => ({
+    usaAir: rates.usaAir,
+    usaSea: rates.usaSea,
+    spainAir: rates.spainAir,
+    chinaAir: rates.chinaAir,
+    usaAirIncludesVat: false,
+    usaSeaIncludesVat: false,
+    spainAirIncludesVat: false,
+    chinaAirIncludesVat: false,
+  }));
   const cardsContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setActiveRates(getActiveRates());
+  }, []);
 
   const ratesData = [
     {
@@ -27,7 +41,8 @@ export default function Rates() {
       shortOrigin: language === 'en' ? 'USA' : 'EE. UU.',
       service: language === 'en' ? 'AÉREO' : 'AÉREO',
       serviceType: 'air' as const,
-      price: rates.usaAir,
+      price: activeRates.usaAir,
+      includesVat: activeRates.usaAirIncludesVat,
       unit: t.rates.perLb,
       icon: Plane,
       flagUrl: 'https://flagcdn.com/us.svg',
@@ -43,7 +58,8 @@ export default function Rates() {
       shortOrigin: language === 'en' ? 'USA' : 'EE. UU.',
       service: language === 'en' ? 'MARÍTIMO' : 'MARÍTIMO',
       serviceType: 'sea' as const,
-      price: rates.usaSea,
+      price: activeRates.usaSea,
+      includesVat: activeRates.usaSeaIncludesVat,
       unit: t.rates.perFt3,
       icon: Ship,
       flagUrl: 'https://flagcdn.com/us.svg',
@@ -59,7 +75,8 @@ export default function Rates() {
       shortOrigin: language === 'en' ? 'SPAIN' : 'ESPAÑA',
       service: language === 'en' ? 'AÉREO' : 'AÉREO',
       serviceType: 'air' as const,
-      price: rates.spainAir,
+      price: activeRates.spainAir,
+      includesVat: activeRates.spainAirIncludesVat,
       unit: t.rates.perLb,
       icon: Plane,
       flagUrl: 'https://flagcdn.com/es.svg',
@@ -75,7 +92,8 @@ export default function Rates() {
       shortOrigin: 'CHINA',
       service: language === 'en' ? 'AÉREO' : 'AÉREO',
       serviceType: 'air' as const,
-      price: rates.chinaAir,
+      price: activeRates.chinaAir,
+      includesVat: activeRates.chinaAirIncludesVat,
       unit: t.rates.perLb,
       icon: Plane,
       flagUrl: 'https://flagcdn.com/cn.svg',
@@ -332,8 +350,18 @@ export default function Rates() {
                           <span className="text-4xl sm:text-[44px] font-black text-[#0B2737] tracking-tight leading-none">
                             {rate.price}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
-                            {language === 'en' ? '+ VAT' : 'más IVA'}
+                          <span
+                            className={`text-[11px] font-semibold whitespace-nowrap ${
+                              rate.includesVat ? 'text-emerald-600' : 'text-slate-400'
+                            }`}
+                          >
+                            {rate.includesVat
+                              ? language === 'en'
+                                ? 'VAT included'
+                                : 'IVA incluido'
+                              : language === 'en'
+                              ? '+ VAT'
+                              : 'más IVA'}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 font-medium mt-1">
