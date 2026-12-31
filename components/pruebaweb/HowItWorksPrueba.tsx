@@ -116,7 +116,7 @@ export default function HowItWorksPrueba() {
       icon: Box,
       title: t.howItWorks.step3Title,
       subtitle: isEn ? 'Check-in, inspection & weigh-in.' : 'Ingreso, inspección y pesaje.',
-      tag: isEn ? 'Real-time alert' : 'Notificación en tiempo real',
+      tag: isEn ? 'Real-time alert' : 'Aviso en tiempo real',
       accentHex: '#E5A620',
       tagClass: 'bg-[#FFCC5A]/25 text-[#8A5A00] border-[#FFCC5A]/60',
       iconBg: 'bg-gradient-to-br from-[#FFCC5A] to-[#F2AE2E] text-[#0F4763] shadow-md shadow-[#FFCC5A]/35',
@@ -206,9 +206,9 @@ export default function HowItWorksPrueba() {
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <div className="hidden lg:flex items-center justify-between mb-7 px-14 relative">
+          <div className="hidden lg:flex items-center justify-between pt-6 mb-7 px-14 relative">
             {/* Línea base */}
-            <div className="absolute left-14 right-14 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-slate-200/80 overflow-hidden">
+            <div className="absolute left-14 right-14 top-[calc(50%+12px)] -translate-y-1/2 h-[3px] rounded-full bg-slate-200/80 overflow-hidden">
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-[#0F4763] via-[#FF5062] to-[#FFCC5A]"
                 animate={{ width: `${progressPct}%` }}
@@ -216,17 +216,17 @@ export default function HowItWorksPrueba() {
               />
             </div>
 
-            {/* Avión viajero sobre la línea de progreso */}
+            {/* Avión viajero volando limpio ENCIMA del paso activo (nunca tapado por el nodo) */}
             <motion.div
-              className="pointer-events-none absolute top-1/2 -translate-y-1/2 z-10"
+              className="pointer-events-none absolute -top-1 z-30 flex flex-col items-center"
               animate={{
                 left: `calc(3.5rem + (100% - 7rem) * ${activeStep / (steps.length - 1)})`,
               }}
               transition={{ duration: 0.55, ease: 'easeInOut' }}
-              style={{ marginLeft: '-14px' }}
+              style={{ marginLeft: '-16px' }}
             >
-              <div className="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center">
-                <Plane className="w-3.5 h-3.5 text-[#FF5062] rotate-45" />
+              <div className="w-8 h-8 rounded-full bg-white border border-[#FF5062]/25 shadow-md shadow-[#0F4763]/10 flex items-center justify-center">
+                <Plane className="w-4 h-4 text-[#FF5062] rotate-45" />
               </div>
             </motion.div>
 
@@ -270,7 +270,7 @@ export default function HowItWorksPrueba() {
             <button
               type="button"
               onClick={() => setIsPaused(p => !p)}
-              className="absolute -right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-[#0F4763] hover:border-slate-300 shadow-sm flex items-center justify-center transition"
+              className="absolute -right-1 top-[calc(50%+12px)] -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-[#0F4763] hover:border-slate-300 shadow-sm flex items-center justify-center transition"
               title={isPaused ? 'Reanudar recorrido automático' : 'Pausar recorrido automático'}
               aria-label={isPaused ? 'Reanudar recorrido' : 'Pausar recorrido'}
             >
@@ -327,18 +327,7 @@ export default function HowItWorksPrueba() {
                     }}
                   />
 
-                  {/* Número editorial de fondo */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none select-none absolute top-4 right-5 text-5xl font-black tracking-tighter leading-none transition-colors duration-300"
-                    style={{
-                      color: isCurrent ? 'rgba(15, 71, 99, 0.07)' : 'rgba(15, 71, 99, 0.035)',
-                    }}
-                  >
-                    {step.number}
-                  </span>
-
-                  {/* Fila superior: ícono + tag */}
+                  {/* Fila superior: ícono + tag en 1 sola línea limpia */}
                   <div className="relative z-10 flex items-center justify-between gap-2 mb-4">
                     <motion.div
                       animate={
@@ -353,55 +342,55 @@ export default function HowItWorksPrueba() {
                     </motion.div>
 
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${step.tagClass}`}
+                      className={`text-[10.5px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${step.tagClass}`}
                     >
                       {step.tag}
                     </span>
                   </div>
 
-                  {/* Título y subtítulo */}
-                  <div className="relative z-10 mb-4">
-                    <h3 className="text-lg font-black text-[#0F4763] tracking-tight leading-snug">
+                  {/* Título y subtítulo con altura alineada */}
+                  <div className="relative z-10 mb-4 min-h-[60px]">
+                    <h3 className="text-[17px] font-black text-[#0F4763] tracking-tight leading-snug">
                       {step.title}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1">{step.subtitle}</p>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">{step.subtitle}</p>
                   </div>
 
                   {/* ================= MINI-WIDGET DINÁMICO POR PASO ================= */}
-                  <div className="relative z-10 mb-5 flex-1">
+                  <div className="relative z-10 mb-5 flex-1 flex flex-col">
                     {/* PASO 1: Pase de casillero interactivo */}
                     {idx === 0 && (
-                      <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 transition-colors group-hover:bg-sky-50/40">
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            {isEn ? 'Active instantly' : 'Activo al instante'}
+                      <div className="flex-1 flex flex-col justify-between rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 transition-colors group-hover:bg-sky-50/40">
+                        <div className="flex items-center justify-between gap-1.5 mb-2.5">
+                          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-emerald-700 whitespace-nowrap">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                            {isEn ? 'Instant activation' : 'Activación inmediata'}
                           </span>
                           <button
                             type="button"
                             onClick={handleCopySample}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F4763] bg-white border border-slate-200 hover:border-[#0F4763]/40 px-2 py-0.5 rounded-full transition"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F4763] bg-white border border-slate-200 hover:border-[#0F4763]/40 px-2 py-0.5 rounded-full transition shrink-0"
                           >
                             {copiedLocker ? (
                               <>
                                 <Check className="w-2.5 h-2.5 text-emerald-600" />
-                                <span>{isEn ? 'Copied' : 'Copiado'}</span>
+                                <span>{isEn ? 'Copied' : 'Listo'}</span>
                               </>
                             ) : (
                               <>
                                 <Copy className="w-2.5 h-2.5" />
-                                <span>{isEn ? 'Sample' : 'Ejemplo'}</span>
+                                <span>{isEn ? 'Copy' : 'Copiar'}</span>
                               </>
                             )}
                           </button>
                         </div>
-                        <div className="flex items-start gap-2">
+                        <div className="flex items-start gap-2 pt-2 border-t border-slate-200/60">
                           <MapPin className="w-4 h-4 text-[#0F4763] shrink-0 mt-0.5" />
                           <div className="min-w-0">
                             <p className="text-xs font-extrabold text-[#0F4763] truncate">
                               JRS-XXXXX • Miami, FL
                             </p>
-                            <p className="text-[10px] text-slate-500 leading-relaxed mt-0.5">
+                            <p className="text-[10.5px] text-slate-500 leading-relaxed mt-0.5">
                               8028 NW 14TH ST DORAL
                               <br />
                               MIAMI, FL 33126-1612
@@ -411,23 +400,17 @@ export default function HowItWorksPrueba() {
                       </div>
                     )}
 
-                    {/* PASO 2: Tiendas reales con micro-interacción */}
+                    {/* PASO 2: Tiendas reales en grilla simétrica 3x3 sin huecos */}
                     {idx === 1 && (
-                      <div className="rounded-2xl bg-slate-50/90 border border-slate-200/75 p-2.5">
-                        <div className="flex flex-wrap gap-1.5">
+                      <div className="flex-1 flex items-center rounded-2xl bg-slate-50/90 border border-slate-200/80 p-2.5">
+                        <div className="grid grid-cols-3 gap-1.5 w-full">
                           {POPULAR_BRANDS.map((brand, bIdx) => (
-                            <motion.span
+                            <motion.div
                               key={brand.name}
-                              animate={
-                                isCurrent
-                                  ? { y: [0, -2, 0] }
-                                  : { y: 0 }
-                              }
-                              transition={{
-                                duration: 0.45,
-                                delay: bIdx * 0.04,
-                              }}
-                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-200/80 shadow-sm text-[11px] font-bold text-slate-800 hover:border-[#FF5062]/40 hover:scale-105 transition"
+                              animate={isCurrent ? { y: [0, -2, 0] } : { y: 0 }}
+                              transition={{ duration: 0.4, delay: bIdx * 0.035 }}
+                              title={brand.name}
+                              className="flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl bg-white border border-slate-200/75 shadow-sm hover:border-[#FF5062]/45 hover:scale-105 transition"
                             >
                               <img
                                 src={brand.logoSrc}
@@ -435,8 +418,10 @@ export default function HowItWorksPrueba() {
                                 className={brand.logoClassName}
                                 loading="lazy"
                               />
-                              <span>{brand.name}</span>
-                            </motion.span>
+                              <span className="text-[9.5px] font-bold text-slate-700 leading-none truncate max-w-full">
+                                {brand.name}
+                              </span>
+                            </motion.div>
                           ))}
                         </div>
                       </div>
@@ -444,7 +429,7 @@ export default function HowItWorksPrueba() {
 
                     {/* PASO 3: Escaneo y verificación en bodega en vivo */}
                     {idx === 2 && (
-                      <div className="relative overflow-hidden rounded-2xl bg-amber-50/75 border border-amber-200/80 p-3.5">
+                      <div className="flex-1 flex flex-col justify-between relative overflow-hidden rounded-2xl bg-amber-50/75 border border-amber-200/80 p-3.5">
                         {/* Línea de escaneo animada cuando está activo */}
                         {isCurrent && (
                           <motion.div
@@ -459,16 +444,16 @@ export default function HowItWorksPrueba() {
                             <BellRing className="w-3.5 h-3.5" />
                           </div>
                           <div>
-                            <p className="text-[11px] font-bold text-amber-900/80">
+                            <p className="text-[10.5px] font-bold text-amber-900/80">
                               {isEn ? 'Warehouse status' : 'Estado en bodega'}
                             </p>
-                            <p className="text-xs font-extrabold text-slate-900 mt-0.5">
+                            <p className="text-xs font-extrabold text-slate-900 mt-0.5 leading-snug">
                               {isEn ? 'Package verified & ready' : 'Paquete verificado y listo'}
                             </p>
                           </div>
                         </div>
 
-                        <div className="relative z-10 mt-3 flex flex-wrap gap-1.5">
+                        <div className="relative z-10 mt-3 grid grid-cols-3 gap-1.5">
                           {[
                             isEn ? 'Weight' : 'Pesaje',
                             isEn ? 'Guide' : 'Guía',
@@ -476,44 +461,46 @@ export default function HowItWorksPrueba() {
                           ].map((chip, cIdx) => (
                             <span
                               key={chip}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-all duration-300 ${
+                              className={`inline-flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border transition-all duration-300 whitespace-nowrap ${
                                 isCurrent
                                   ? 'bg-white text-[#0F4763] border-amber-300 shadow-sm'
-                                  : 'bg-white/70 text-slate-600 border-amber-200/70'
+                                  : 'bg-white/75 text-slate-600 border-amber-200/70'
                               }`}
                               style={{ transitionDelay: `${cIdx * 80}ms` }}
                             >
-                              <Check className="w-2.5 h-2.5 text-emerald-600" />
-                              {chip}
+                              <Check className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                              <span>{chip}</span>
                             </span>
                           ))}
                         </div>
                       </div>
                     )}
 
-                    {/* PASO 4: Mini-ruta MIA -> SJO -> Tu puerta */}
+                    {/* PASO 4: Mini-ruta limpia MIA -> SJO -> CR */}
                     {idx === 3 && (
-                      <div className="rounded-2xl bg-emerald-50/75 border border-emerald-200/80 p-3.5">
-                        <div className="flex items-center justify-between text-[10px] font-extrabold text-emerald-900 mb-2">
-                          <span>MIA</span>
-                          <div className="relative flex-1 mx-2 h-px border-t border-dashed border-emerald-400">
+                      <div className="flex-1 flex flex-col justify-between rounded-2xl bg-emerald-50/75 border border-emerald-200/80 p-3.5">
+                        <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-emerald-900">
+                          <span className="px-1.5 py-0.5 rounded bg-white border border-emerald-200">MIA</span>
+                          <div className="relative flex-1 h-4 flex items-center">
+                            <div className="w-full h-0.5 border-t border-dashed border-emerald-400" />
                             <motion.span
-                              className="absolute -top-1.5 w-3 h-3 rounded-full bg-emerald-600 shadow-sm flex items-center justify-center"
-                              animate={isCurrent ? { left: ['0%', '88%'] } : { left: '88%' }}
-                              transition={{ duration: 2.2, repeat: isCurrent ? Infinity : 0, ease: 'easeInOut' }}
+                              className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow-sm"
+                              animate={isCurrent ? { left: ['4%', '88%'] } : { left: '88%' }}
+                              transition={{ duration: 2.4, repeat: isCurrent ? Infinity : 0, ease: 'easeInOut' }}
                             />
                           </div>
-                          <span>SJO</span>
-                          <div className="relative flex-1 mx-2 h-px border-t border-dashed border-emerald-400" />
-                          <span className="text-[#0F4763]">CR</span>
+                          <span className="px-1.5 py-0.5 rounded bg-white border border-emerald-200">SJO</span>
+                          <div className="w-4 h-0.5 border-t border-dashed border-emerald-400" />
+                          <span className="px-1.5 py-0.5 rounded bg-[#0F4763] text-white">CR</span>
                         </div>
-                        <div className="flex items-start gap-2 mt-2.5">
+
+                        <div className="flex items-start gap-2 pt-2.5 mt-2.5 border-t border-emerald-200/60">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                           <div>
-                            <p className="text-[11px] font-bold text-emerald-800">
+                            <p className="text-[10.5px] font-bold text-emerald-800">
                               {isEn ? 'Final destination' : 'Destino final'}
                             </p>
-                            <p className="text-xs font-extrabold text-slate-900">
+                            <p className="text-xs font-extrabold text-slate-900 leading-snug">
                               {isEn ? 'Delivered in your hands' : 'Entregado en tus manos'}
                             </p>
                           </div>
