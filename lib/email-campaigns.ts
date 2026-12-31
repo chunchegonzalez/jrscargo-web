@@ -443,15 +443,15 @@ export function buildCampaignEmailHtml(opts: {
 
   const highlightsHtml =
     validHighlights.length > 0
-      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 22px;background-color:#f8fafc;border:1px solid #e2e8f0;border-left:3px solid #F59E0B;border-radius:8px;">' +
+      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 24px;background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #FF5062;border-radius:10px;">' +
         '<tr><td style="padding:14px 18px;">' +
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
         validHighlights
           .map(
             h =>
               '<tr>' +
-              '<td width="18" valign="top" style="padding:3px 0;font-size:14px;color:#F59E0B;font-weight:700;">&#8226;</td>' +
-              '<td valign="top" style="padding:3px 0;font-size:14px;color:#1e293b;line-height:1.5;">' +
+              '<td width="18" valign="top" style="padding:3px 0;font-size:14px;color:#FF5062;font-weight:800;">&#8226;</td>' +
+              '<td valign="top" style="padding:3px 0;font-size:14px;color:#1e293b;line-height:1.55;">' +
               escapeHtml(h) +
               '</td>' +
               '</tr>'
@@ -460,44 +460,47 @@ export function buildCampaignEmailHtml(opts: {
         '</table></td></tr></table>'
       : '';
 
-  const ctaHtml =
-    resolvedCtaUrl && resolvedCtaText
-      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;">' +
-        '<tr><td align="center">' +
-        '<table role="presentation" cellpadding="0" cellspacing="0">' +
-        '<tr><td align="center" bgcolor="#0B2737" style="border-radius:8px;background-color:#0B2737;">' +
-        '<a href="' +
-        escapeHtml(resolvedCtaUrl) +
-        '" target="_blank" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">' +
-        escapeHtml(resolvedCtaText) +
-        ' &rarr;</a>' +
-        '</td></tr></table>' +
-        '</td></tr></table>'
-      : '';
-
   const showWhatsapp = opts.showWhatsappSecondary !== false;
   const whatsappUrl =
     'https://wa.me/50672601238?text=' +
     encodeURIComponent(`Hola JRS Cargo, tengo una consulta sobre: ${resolvedHeadline}`);
 
-  const secondaryWhatsappHtml = showWhatsapp
-    ? '<p style="margin:18px 0 0;text-align:center;font-size:13.5px;color:#475569;line-height:1.5;">' +
-      '¿Necesitas ayuda? ' +
-      '<a href="' +
-      whatsappUrl +
-      '" target="_blank" style="color:#0B2737;font-weight:700;text-decoration:underline;">Escríbenos por WhatsApp</a>' +
-      '</p>'
-    : '';
+  const ctaAndWhatsappHtml =
+    (resolvedCtaUrl && resolvedCtaText) || showWhatsapp
+      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 4px;">' +
+        '<tr><td align="left">' +
+        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+        (resolvedCtaUrl && resolvedCtaText
+          ? '<td align="center" bgcolor="#0F4763" style="border-radius:10px;background-color:#0F4763;">' +
+            '<a href="' +
+            escapeHtml(resolvedCtaUrl) +
+            '" target="_blank" style="display:inline-block;padding:13px 26px;font-size:14px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:10px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">' +
+            escapeHtml(resolvedCtaText) +
+            ' <span style="color:#FFCC5A;">&rarr;</span></a>' +
+            '</td>'
+          : '') +
+        (resolvedCtaUrl && resolvedCtaText && showWhatsapp ? '<td width="10">&nbsp;</td>' : '') +
+        (showWhatsapp
+          ? '<td align="center" bgcolor="#f1f5f9" style="border-radius:10px;background-color:#f1f5f9;border:1px solid #e2e8f0;">' +
+            '<a href="' +
+            whatsappUrl +
+            '" target="_blank" style="display:inline-block;padding:13px 18px;font-size:13px;font-weight:700;color:#0F4763;text-decoration:none;border-radius:10px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">' +
+            'WhatsApp +506 7260-1238</a>' +
+            '</td>'
+          : '') +
+        '</tr></table>' +
+        '</td></tr></table>'
+      : '';
 
-  const badgeHtml =
+  const headerBadgeHtml =
     opts.badgeText && opts.badgeText.trim()
-      ? '<p style="margin:0 0 8px;text-align:center;font-size:11px;font-weight:700;color:#12435E;text-transform:uppercase;letter-spacing:1px;">' +
+      ? '<span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#fff1f2;color:#FF5062;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;">' +
         escapeHtml(opts.badgeText.trim()) +
-        '</p>'
+        '</span>'
       : '';
 
   const testBanner = opts.isTest
-    ? '<p style="margin:0 0 18px;padding:8px 12px;border-radius:6px;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;font-weight:700;text-align:center;">CORREO DE PRUEBA &middot; Verificación antes del envío a clientes</p>'
+    ? '<p style="margin:0 0 18px;padding:8px 12px;border-radius:8px;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;font-weight:700;text-align:center;">CORREO DE PRUEBA &middot; Verificación antes del envío a clientes</p>'
     : '';
 
   return [
@@ -506,46 +509,63 @@ export function buildCampaignEmailHtml(opts: {
     '<style>',
     '  @media only screen and (max-width: 600px) {',
     '    .email-shell { padding: 12px 8px !important; }',
+    '    .email-header { padding: 18px 20px !important; }',
     '    .email-body { padding: 24px 20px !important; }',
+    '    .email-footer { padding: 18px 20px !important; }',
     '    .email-title { font-size: 21px !important; }',
     '  }',
     '</style>',
     '</head>',
-    '<body class="email-shell" style="margin:0;padding:24px 12px;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">',
+    '<body class="email-shell" style="margin:0;padding:28px 12px;background-color:#eef2f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">',
     '  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#eef2f6;">' +
       escapeHtml(resolvedPreheader) +
       '&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>',
-    '  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;background-color:#ffffff;border:1px solid #dbe4ee;border-radius:12px;overflow:hidden;">',
-    '    <!-- ENCABEZADO COMPACTO JRS CARGO -->',
-    '    <tr><td align="center" bgcolor="#0B2737" style="padding:18px 24px;background-color:#0B2737;border-bottom:4px solid #F59E0B;">',
-    '      <table role="presentation" cellpadding="0" cellspacing="0"><tr>',
-    '        <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;padding:6px 14px;border-radius:8px;">',
-    '          <img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="36" style="height:36px;width:auto;display:block;border:0;" />',
+    '  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #dbe4ee;border-radius:16px;overflow:hidden;">',
+    '    <!-- ENCABEZADO MINIMALISTA EJECUTIVO -->',
+    '    <tr><td class="email-header" style="padding:20px 32px;background-color:#ffffff;">',
+    '      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>',
+    '        <td align="left" valign="middle">',
+    '          <table role="presentation" cellpadding="0" cellspacing="0"><tr>',
+    '            <td valign="middle"><img src="https://www.jrscargocr.com/logo.png" alt="JRS Cargo" height="36" style="height:36px;width:auto;display:block;border:0;" /></td>',
+    '            <td valign="middle" style="padding-left:12px;border-left:1px solid #e2e8f0;">',
+    '              <span style="display:block;font-size:13px;font-weight:900;color:#0F4763;letter-spacing:0.3px;line-height:1.1;">JRS CARGO</span>',
+    '              <span style="display:block;font-size:10.5px;color:#64748b;margin-top:2px;">Logística Internacional</span>',
+    '            </td>',
+    '          </tr></table>',
     '        </td>',
+    '        <td align="right" valign="middle">' + headerBadgeHtml + '</td>',
+    '      </tr></table>',
+    '    </td></tr>',
+    '    <!-- LÍNEA TRICOLOR CORPORATIVA -->',
+    '    <tr><td style="padding:0;line-height:0;font-size:0;">',
+    '      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>',
+    '        <td width="60%" height="4" bgcolor="#0F4763" style="background-color:#0F4763;height:4px;line-height:4px;font-size:0;">&nbsp;</td>',
+    '        <td width="20%" height="4" bgcolor="#FF5062" style="background-color:#FF5062;height:4px;line-height:4px;font-size:0;">&nbsp;</td>',
+    '        <td width="20%" height="4" bgcolor="#FFCC5A" style="background-color:#FFCC5A;height:4px;line-height:4px;font-size:0;">&nbsp;</td>',
     '      </tr></table>',
     '    </td></tr>',
     '    <!-- CUERPO DEL CORREO -->',
-    '    <tr><td class="email-body" style="padding:30px 32px 26px;background-color:#ffffff;">',
+    '    <tr><td class="email-body" style="padding:30px 32px 28px;background-color:#ffffff;">',
     testBanner,
     topImagesHtml,
-    badgeHtml,
-    '      <h1 class="email-title" style="margin:0 0 22px;text-align:center;font-size:24px;font-weight:800;line-height:1.25;color:#0B2737;letter-spacing:-0.3px;">' +
+    '      <h1 class="email-title" style="margin:0 0 20px;text-align:left;font-size:24px;font-weight:900;line-height:1.25;color:#0F4763;letter-spacing:-0.4px;">' +
       escapeHtml(resolvedHeadline) +
       '</h1>',
-    '      <p style="margin:0 0 10px;font-size:16px;font-weight:700;color:#0B2737;">' + greeting + '</p>',
+    '      <p style="margin:0 0 12px;font-size:15px;font-weight:700;color:#0f172a;">' + greeting + '</p>',
     bodyWithMiddleImages,
     highlightsHtml,
     bottomImagesHtml,
-    ctaHtml,
-    secondaryWhatsappHtml,
+    ctaAndWhatsappHtml,
     '    </td></tr>',
-    '    <!-- PIE DE PÁGINA COMPACTO -->',
-    '    <tr><td style="padding:0 32px 24px;background-color:#ffffff;border-bottom:4px solid #F59E0B;">',
-    '      <div style="border-top:1px solid #e2e8f0;padding-top:18px;text-align:center;">',
-    '        <p style="margin:0 0 4px;font-size:13px;font-weight:800;color:#0B2737;letter-spacing:0.3px;">JRS CARGO S.A.</p>',
-    '        <p style="margin:0;font-size:12.5px;color:#475569;line-height:1.6;">San Pablo de Heredia, Costa Rica<br/>+506 7260-1238 &nbsp;&middot;&nbsp; <a href="https://www.jrscargocr.com" style="color:#12435E;text-decoration:none;font-weight:600;">www.jrscargocr.com</a></p>',
-    '        <p style="margin:10px 0 0;font-size:11px;color:#94a3b8;line-height:1.5;">Recibes este correo por ser cliente de JRS Cargo. Si prefieres no recibir avisos informativos, responde con la palabra BAJA.</p>',
-    '      </div>',
+    '    <!-- PIE DE PÁGINA EJECUTIVO -->',
+    '    <tr><td class="email-footer" style="padding:18px 32px 22px;background-color:#f8fafc;border-top:1px solid #e2e8f0;">',
+    '      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>',
+    '        <td align="left" style="font-size:11.5px;color:#64748b;line-height:1.6;">',
+    '          <strong style="color:#0F4763;">JRS CARGO S.A.</strong> &middot; San Pablo de Heredia, Costa Rica<br/>',
+    '          +506 7260-1238 &nbsp;&middot;&nbsp; <a href="https://www.jrscargocr.com" style="color:#0F4763;text-decoration:none;font-weight:700;">www.jrscargocr.com</a>',
+    '        </td>',
+    '      </tr></table>',
+    '      <p style="margin:10px 0 0;font-size:10.5px;color:#94a3b8;line-height:1.5;">Recibes este correo por ser cliente de JRS Cargo. Si prefieres no recibir avisos informativos, responde con la palabra BAJA.</p>',
     '    </td></tr>',
     '  </table>',
     '</body></html>',

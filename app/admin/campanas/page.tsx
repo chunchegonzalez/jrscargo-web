@@ -1778,18 +1778,38 @@ export default function CampanasCorreoPage() {
                 </div>
               </div>
 
-              {/* Tarjeta fiel del correo JRS Cargo */}
+              {/* Tarjeta fiel del correo JRS Cargo (Minimalista Ejecutivo) */}
               <div
-                className={`mx-auto bg-white border border-[#dbe4ee] rounded-xl overflow-hidden shadow-sm transition-all duration-200 ${
-                  previewDevice === 'mobile' ? 'max-w-[360px]' : 'max-w-[560px]'
+                className={`mx-auto bg-white border border-[#dbe4ee] rounded-2xl overflow-hidden shadow-sm transition-all duration-200 ${
+                  previewDevice === 'mobile' ? 'max-w-[360px]' : 'max-w-[580px]'
                 }`}
               >
-                {/* Encabezado compacto azul JRS Cargo + borde inferior ámbar */}
-                <div className="bg-[#0B2737] py-4 px-6 border-b-4 border-[#F59E0B] flex items-center justify-center">
-                  <div className="bg-white px-3.5 py-1.5 rounded-lg inline-flex items-center justify-center">
+                {/* Encabezado minimalista blanco con logo y badge */}
+                <div className={previewDevice === 'mobile' ? 'px-5 py-4 flex items-center justify-between gap-2' : 'px-8 py-5 flex items-center justify-between gap-4'}>
+                  <div className="flex items-center gap-2.5 min-w-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/logo.png" alt="JRS Cargo" className="h-9 w-auto block" />
+                    <img src="/logo.png" alt="JRS Cargo" className="h-9 w-auto block shrink-0" />
+                    <div className="border-l border-slate-200 pl-2.5 min-w-0">
+                      <span className="block text-xs font-black text-[#0F4763] tracking-wide leading-none">
+                        JRS CARGO
+                      </span>
+                      <span className="block text-[10px] text-slate-400 mt-0.5 truncate">
+                        Logística Internacional
+                      </span>
+                    </div>
                   </div>
+                  {badgeText.trim() && (
+                    <span className="px-2.5 py-1 rounded-full bg-[#fff1f2] text-[#FF5062] text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                      {badgeText}
+                    </span>
+                  )}
+                </div>
+
+                {/* Línea tricolor corporativa */}
+                <div className="flex h-1 w-full">
+                  <div className="w-3/5 bg-[#0F4763]" />
+                  <div className="w-1/5 bg-[#FF5062]" />
+                  <div className="w-1/5 bg-[#FFCC5A]" />
                 </div>
 
                 {/* Cuerpo del correo */}
@@ -1809,15 +1829,9 @@ export default function CampanasCorreoPage() {
                       </div>
                     ))}
 
-                  {badgeText.trim() && (
-                    <p className="text-center text-[11px] font-bold uppercase tracking-[0.12em] text-[#12435E]">
-                      {badgeText}
-                    </p>
-                  )}
-
                   {previewHeadline.trim() ? (
                     <h3
-                      className={`text-center font-extrabold text-[#0B2737] leading-snug tracking-tight ${
+                      className={`text-left font-black text-[#0F4763] leading-snug tracking-tight ${
                         previewDevice === 'mobile' ? 'text-xl' : 'text-2xl'
                       }`}
                     >
@@ -1829,7 +1843,7 @@ export default function CampanasCorreoPage() {
                     </p>
                   )}
 
-                  <p className="text-[15.5px] font-bold text-[#0B2737] pt-1">
+                  <p className="text-[15px] font-bold text-slate-900 pt-1">
                     Hola, {previewFirstName}:
                   </p>
 
@@ -1873,11 +1887,11 @@ export default function CampanasCorreoPage() {
                   })()}
 
                   {highlightsArray.length > 0 && (
-                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 border-l-[3px] border-l-[#F59E0B]">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 border-l-4 border-l-[#FF5062]">
                       <ul className="space-y-1.5">
                         {highlightsArray.map((item, idx) => (
                           <li key={idx} className="text-[13.5px] text-slate-800 flex items-start gap-2">
-                            <span className="text-[#F59E0B] font-bold">•</span>
+                            <span className="text-[#FF5062] font-extrabold">•</span>
                             <span>{resolvePreviewVariables(item, previewVarCtx)}</span>
                           </li>
                         ))}
@@ -1900,37 +1914,34 @@ export default function CampanasCorreoPage() {
                       </div>
                     ))}
 
-                  {/* Botón principal (según el propósito del correo) */}
-                  {previewCtaText.trim() && ctaUrl.trim() ? (
-                    <div className="pt-2 text-center">
-                      <span className="inline-block px-7 py-3 rounded-lg bg-[#0B2737] text-white text-sm font-bold">
-                        {previewCtaText} →
+                  {/* Botón principal + Acción secundaria WhatsApp */}
+                  <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                    {previewCtaText.trim() && ctaUrl.trim() ? (
+                      <span className="inline-block px-6 py-3 rounded-xl bg-[#0F4763] text-white text-sm font-extrabold">
+                        {previewCtaText} <span className="text-[#FFCC5A]">→</span>
                       </span>
-                    </div>
-                  ) : (
-                    <p className="text-center text-xs text-red-600 font-semibold py-2 border border-dashed border-red-200 rounded-lg bg-red-50/50">
-                      Falta configurar el botón principal
-                    </p>
-                  )}
+                    ) : (
+                      <p className="text-xs text-red-600 font-semibold py-2 px-3 border border-dashed border-red-200 rounded-lg bg-red-50/50">
+                        Falta configurar el botón principal
+                      </p>
+                    )}
 
-                  {/* Acción secundaria WhatsApp */}
-                  {showWhatsappSecondary && (
-                    <p className="text-center text-[13px] text-slate-600 pt-1">
-                      ¿Necesitas ayuda?{' '}
-                      <span className="text-[#0B2737] font-bold underline">
-                        Escríbenos por WhatsApp
+                    {showWhatsappSecondary && (
+                      <span className="inline-block px-4 py-3 rounded-xl bg-slate-100 border border-slate-200 text-[#0F4763] text-xs font-bold">
+                        WhatsApp +506 7260-1238
                       </span>
-                    </p>
-                  )}
+                    )}
+                  </div>
                 </div>
 
-                {/* Pie compacto con línea inferior ámbar */}
-                <div className="px-8 pb-5 border-b-4 border-[#F59E0B]">
-                  <div className="border-t border-slate-200 pt-4 text-center text-xs text-slate-600 space-y-0.5">
-                    <p className="font-extrabold text-[#0B2737]">JRS CARGO S.A.</p>
-                    <p>San Pablo de Heredia, Costa Rica</p>
-                    <p>+506 7260-1238 &middot; www.jrscargocr.com</p>
-                  </div>
+                {/* Pie ejecutivo limpio */}
+                <div className={previewDevice === 'mobile' ? 'px-5 py-4 bg-slate-50 border-t border-slate-200 text-left text-[11.5px] text-slate-500 space-y-1' : 'px-8 py-5 bg-slate-50 border-t border-slate-200 text-left text-[11.5px] text-slate-500 space-y-1'}>
+                  <p>
+                    <strong className="text-[#0F4763]">JRS CARGO S.A.</strong> &middot; San Pablo de Heredia, Costa Rica
+                  </p>
+                  <p>
+                    +506 7260-1238 &middot; <span className="font-bold text-[#0F4763]">www.jrscargocr.com</span>
+                  </p>
                 </div>
               </div>
             </div>
