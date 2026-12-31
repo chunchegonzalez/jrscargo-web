@@ -55,10 +55,30 @@ export async function getTrackingInvoiceMap(): Promise<Record<string, { number: 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   if (!url) return {};
   try {
-    const invoices = await fetchAllRows(
-      `${url}/rest/v1/invoices?select=id,invoice_number,status,invoice_items(tracking_number)&status=neq.Anulada&order=created_at.desc`,
-      false
-    );
+    // Paginar facturas e invoice_items por separado evita el límite de filas embebidas de PostgREST
+    // y no excluye facturas con status NULL (como ocurría con status=neq.Anulada en SQL).
+    const [invoices, allItems] = await Promise.all([
+      fetchAllRows(
+        `${url}/rest/v1/invoices?select=id,invoice_number,status,created_at&order=created_at.desc`,
+        false
+      ),
+      fetchAllRows(
+        `${url}/rest/v1/invoice_items?select=invoice_id,tracking_number,service_name`,
+        false
+      ),
+    ]);
+
+    const itemsByInvoice = new Map<string, Array<{ tracking_number?: string; service_name?: string }>>();
+    for (const item of allItems) {
+      const invId = item?.invoice_id;
+      if (!invId) continue;
+      let bucket = itemsByInvoice.get(invId);
+      if (!bucket) {
+        bucket = [];
+        itemsByInvoice.set(invId, bucket);
+      }
+      bucket.push(item);
+    }
 
     const map: Record<string, { number: string; id: string }> = {};
 
@@ -72,26 +92,50 @@ export async function getTrackingInvoiceMap(): Promise<Record<string, { number: 
       if (compact && !map[compact]) {
         map[compact] = val;
       }
-      const stripped = compact.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
-      if (stripped && stripped !== compact && stripped.length >= 8 && !map[stripped]) {
+      const alnum = upper.replace(/[^A-Z0-9]/g, '');
+      if (alnum && alnum.length >= 6 && !map[alnum]) {
+        map[alnum] = val;
+      }
+      const base = alnum || compact;
+      const stripped = base.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
+      if (stripped && stripped !== base && stripped.length >= 8 && !map[stripped]) {
         map[stripped] = val;
       }
     };
 
     for (const inv of invoices) {
-      if (!inv || !inv.invoice_items) continue;
-      const invRef = { number: inv.invoice_number, id: inv.id };
-      for (const item of inv.invoice_items) {
-        if (!item?.tracking_number) continue;
-        const rawTrack = String(item.tracking_number).trim().toUpperCase();
-        registerTrackKey(rawTrack, invRef);
+      if (!inv || !inv.id || !inv.invoice_number) continue;
+      if (String(inv.status || '').trim().toLowerCase() === 'anulada') continue;
 
-        const tokens = rawTrack.split(/[,/;\s]+/).map((t: string) => t.replace(/[\s-]+/g, '')).filter((t: string) => t.length >= 6);
-        for (const tok of tokens) {
-          registerTrackKey(tok, invRef);
-          const tokStripped = tok.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
-          if (tokStripped !== tok && tokStripped.length >= 8) {
-            registerTrackKey(tokStripped, invRef);
+      const invItems = itemsByInvoice.get(inv.id);
+      if (!invItems || invItems.length === 0) continue;
+
+      const invRef = { number: inv.invoice_number, id: inv.id };
+      for (const item of invItems) {
+        if (item?.tracking_number) {
+          const rawTrack = String(item.tracking_number).trim().toUpperCase();
+          registerTrackKey(rawTrack, invRef);
+
+          const tokens = rawTrack
+            .split(/[,/;\s|#()[\]:]+/)
+            .map((t: string) => t.replace(/[^A-Z0-9]/g, ''))
+            .filter((t: string) => t.length >= 6);
+          for (const tok of tokens) {
+            registerTrackKey(tok, invRef);
+          }
+        }
+
+        // Respaldo: si el tracking fue escrito dentro de service_name (ej. "Transporte - GFUS01086409256964")
+        if (item?.service_name) {
+          const svcUpper = String(item.service_name).toUpperCase();
+          const matches = svcUpper.match(/[A-Z0-9]{8,}/g);
+          if (matches) {
+            for (const m of matches) {
+              const digitCount = (m.match(/\d/g) || []).length;
+              if (digitCount >= 4) {
+                registerTrackKey(m, invRef);
+              }
+            }
           }
         }
       }

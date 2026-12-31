@@ -253,11 +253,13 @@ export default function BodegaInventario() {
       if (!trackingId) return undefined;
       const clean = trackingId.trim().toUpperCase();
       const compact = clean.replace(/[\s-]+/g, '');
-      const direct = invoiceMap.get(clean) || invoiceMap.get(compact);
+      const alnum = clean.replace(/[^A-Z0-9]/g, '');
+      const direct = invoiceMap.get(clean) || invoiceMap.get(compact) || (alnum ? invoiceMap.get(alnum) : undefined);
       if (direct) return direct;
 
-      const stripped = compact.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
-      if (stripped && stripped !== compact && stripped.length >= 8) {
+      const base = alnum || compact;
+      const stripped = base.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
+      if (stripped && stripped !== base && stripped.length >= 8) {
         return invoiceMap.get(stripped);
       }
       return undefined;
@@ -282,7 +284,10 @@ export default function BodegaInventario() {
           if (rawInvoiceMap[clean]) return rawInvoiceMap[clean];
           const compact = clean.replace(/[\s-]+/g, '');
           if (rawInvoiceMap[compact]) return rawInvoiceMap[compact];
-          const stripped = compact.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
+          const alnum = clean.replace(/[^A-Z0-9]/g, '');
+          if (alnum && rawInvoiceMap[alnum]) return rawInvoiceMap[alnum];
+          const base = alnum || compact;
+          const stripped = base.replace(/^420\d{5,12}(?=9\d{14,})/i, '').replace(/^420\d{5}/i, '');
           if (stripped && rawInvoiceMap[stripped]) return rawInvoiceMap[stripped];
           return undefined;
         };
