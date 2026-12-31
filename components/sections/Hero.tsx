@@ -13,6 +13,7 @@ if (typeof window !== 'undefined') {
 import { useHalloween } from '@/components/ui/HalloweenProvider';
 import { HalloweenHeroBackground } from '@/components/ui/HalloweenHeroDecorations';
 import { useChristmasSeason } from '@/lib/holiday';
+import HeroNewYear2027Backdrop from '@/components/ui/HeroNewYear2027Backdrop';
 import InteractiveBrandLogo from '@/components/ui/InteractiveBrandLogo';
 import {
   AnimatedSnowfall,
@@ -196,6 +197,9 @@ export default function Hero() {
           <SnowDrift />
         </>
       )}
+
+      {/* Fondo interactivo Año Nuevo 2026 -> 2027 (no bloqueante, activo hasta 5 ene 2027 hora CR) */}
+      {!isHalloween && <HeroNewYear2027Backdrop />}
 
       <div className="container-max relative z-10 px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-12 items-center">
