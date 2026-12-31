@@ -5,9 +5,10 @@ import { isNewYear2027Season } from '@/lib/holiday';
 
 const CYCLE_MS = 20000;
 
-type ShapeType = 'package' | 'plane' | 'ship' | 'star';
+type ShapeType = 'package' | 'plane' | 'ship' | 'star' | 'year2027';
 
 interface ShapedSpark {
+  side: 'left' | 'right';
   cx: number;
   cy: number;
   tx: number;
@@ -50,6 +51,7 @@ interface FlashRing {
 }
 
 interface Rocket {
+  side: 'left' | 'right';
   x: number;
   y: number;
   startX: number;
@@ -59,7 +61,7 @@ interface Rocket {
   progress: number;
   duration: number;
   color: string;
-  shape: ShapeType;
+  shape: ShapeType | 'classic';
   flipX: boolean;
   scale: number;
   trail: { x: number; y: number }[];
@@ -136,6 +138,29 @@ function buildShapePoints(shape: ShapeType, flipX: boolean): { x: number; y: num
     sampleSegment(raw, 0.24, -0.52, 0.66, -0.52, 4, '#0F4763');
     sampleSegment(raw, 0.66, -0.52, 0.66, 0.14, 5, '#0F4763');
     sampleSegment(raw, -0.82, 0.84, 0.82, 0.84, 8, '#FFCC5A');
+  } else if (shape === 'year2027') {
+    // Fuego artificial que dibuja "2027" con chispas luminosas (2-0-2 en azul/dorado, 7 en coral/dorado)
+    // Dígito 2 (izquierda)
+    sampleSegment(raw, -1.65, -0.52, -1.05, -0.52, 5, '#0F4763');
+    sampleSegment(raw, -1.05, -0.52, -1.05, 0.0, 4, '#0F4763');
+    sampleSegment(raw, -1.05, 0.0, -1.65, 0.0, 5, '#0F4763');
+    sampleSegment(raw, -1.65, 0.0, -1.65, 0.52, 4, '#0F4763');
+    sampleSegment(raw, -1.65, 0.52, -1.05, 0.52, 5, '#0F4763');
+    // Dígito 0
+    sampleSegment(raw, -0.78, -0.52, -0.22, -0.52, 5, '#E5A620');
+    sampleSegment(raw, -0.22, -0.52, -0.22, 0.52, 7, '#E5A620');
+    sampleSegment(raw, -0.22, 0.52, -0.78, 0.52, 5, '#E5A620');
+    sampleSegment(raw, -0.78, 0.52, -0.78, -0.52, 7, '#E5A620');
+    // Dígito 2 (tercero)
+    sampleSegment(raw, 0.08, -0.52, 0.68, -0.52, 5, '#0F4763');
+    sampleSegment(raw, 0.68, -0.52, 0.68, 0.0, 4, '#0F4763');
+    sampleSegment(raw, 0.68, 0.0, 0.08, 0.0, 5, '#0F4763');
+    sampleSegment(raw, 0.08, 0.0, 0.08, 0.52, 4, '#0F4763');
+    sampleSegment(raw, 0.08, 0.52, 0.68, 0.52, 5, '#0F4763');
+    // Dígito 7 (protagonista coral)
+    sampleSegment(raw, 0.96, -0.52, 1.62, -0.52, 6, '#FF5062');
+    sampleSegment(raw, 1.62, -0.52, 1.15, 0.52, 9, '#FF5062');
+    sampleSegment(raw, 1.12, 0.02, 1.5, 0.02, 4, '#FFCC5A');
   } else {
     // Estrella festiva de 5 puntas
     const outer = 0.96;
@@ -261,13 +286,49 @@ export default function HeroNewYear2027Backdrop() {
     const burstSparks: BurstSpark[] = [];
     const flashRings: FlashRing[] = [];
 
+    const spawnClassicFirework = (cx: number, cy: number, mainColor: string, intensity = 1) => {
+      flashRings.push({
+        x: cx,
+        y: cy,
+        radius: 4,
+        maxRadius: (isMobile ? 42 : 66) * intensity,
+        color: '#FFCC5A',
+        alpha: 0.78,
+      });
+
+      const count = Math.round((isMobile ? 28 : 48) * intensity);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+        const speed = (2.4 + Math.random() * 4.8) * (isMobile ? 0.72 : 1) * intensity;
+        burstSparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: i % 3 === 0 ? '#FFCC5A' : mainColor,
+          size: 1.5 + Math.random() * 1.8,
+          alpha: 0.96,
+          decay: 0.015 + Math.random() * 0.011,
+          gravity: 0.055,
+          drag: 0.955,
+          trail: [],
+        });
+      }
+    };
+
     const spawnPyroBurst = (
+      side: 'left' | 'right',
       cx: number,
       cy: number,
-      shape: ShapeType,
+      shape: ShapeType | 'classic',
       flipX: boolean,
       scale: number
     ) => {
+      if (shape === 'classic') {
+        spawnClassicFirework(cx, cy, side === 'left' ? '#FF5062' : '#0F4763', 1.05);
+        return;
+      }
+
       // 1. Onda expansiva y destello central de explosión
       flashRings.push({
         x: cx,
@@ -279,34 +340,35 @@ export default function HeroNewYear2027Backdrop() {
       });
 
       // 2. Rayos radiales explosivos de fuego artificial real
-      const radialCount = isMobile ? 22 : 38;
+      const radialCount = isMobile ? 20 : 34;
       for (let i = 0; i < radialCount; i++) {
         const angle = (Math.PI * 2 * i) / radialCount + (Math.random() - 0.5) * 0.18;
-        const speed = (2.2 + Math.random() * 4.4) * (isMobile ? 0.72 : 1);
+        const speed = (2.1 + Math.random() * 4.0) * (isMobile ? 0.72 : 1);
         burstSparks.push({
           x: cx,
           y: cy,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           color: i % 3 === 0 ? '#FFCC5A' : i % 3 === 1 ? '#FF5062' : '#0F4763',
-          size: 1.5 + Math.random() * 1.6,
-          alpha: 0.95,
-          decay: 0.017 + Math.random() * 0.012,
+          size: 1.4 + Math.random() * 1.5,
+          alpha: 0.92,
+          decay: 0.018 + Math.random() * 0.012,
           gravity: 0.055,
           drag: 0.955,
           trail: [],
         });
       }
 
-      // 3. Partículas con estela que se disparan y forman la figura logística
+      // 3. Partículas con estela que se disparan y forman la figura (o "2027")
       const pts = buildShapePoints(shape, flipX);
-      const step = isMobile ? 2 : 1;
+      const step = isMobile && shape !== 'year2027' ? 2 : 1;
       for (let i = 0; i < pts.length; i += step) {
         const p = pts[i];
-        const jitterX = (Math.random() - 0.5) * 2.4;
-        const jitterY = (Math.random() - 0.5) * 2.4;
+        const jitterX = (Math.random() - 0.5) * 1.8;
+        const jitterY = (Math.random() - 0.5) * 1.8;
         const outAngle = Math.atan2(p.y, p.x);
         shapedSparks.push({
+          side,
           cx,
           cy,
           tx: cx + p.x * scale + jitterX,
@@ -316,47 +378,74 @@ export default function HeroNewYear2027Backdrop() {
           vx: Math.cos(outAngle) * (0.35 + Math.random() * 0.45),
           vy: 0.3 + Math.random() * 0.6,
           color: p.color,
-          size: isMobile ? 1.85 : 2.15,
+          size: shape === 'year2027' ? (isMobile ? 1.8 : 2.2) : isMobile ? 1.85 : 2.15,
           age: 0,
-          expandDuration: 0.38 + Math.random() * 0.08,
-          holdDuration: 1.25 + Math.random() * 0.2,
-          maxAge: 2.35 + Math.random() * 0.35,
+          expandDuration: 0.36 + Math.random() * 0.08,
+          holdDuration: shape === 'year2027' ? 1.65 : 1.25 + Math.random() * 0.15,
+          maxAge: shape === 'year2027' ? 2.65 : 2.25 + Math.random() * 0.25,
           twinklePhase: Math.random() * Math.PI * 2,
           trail: [],
         });
       }
     };
 
-    // Control estricto para que NUNCA exploten dos juntos ni en la misma esquina
-    const lastLaunchBySide: Record<'left' | 'right', number> = { left: 0, right: 0 };
-    let lastGlobalLaunch = 0;
-
-    const launchFromBottom = (side: 'left' | 'right', shape: ShapeType, force = false) => {
-      const now = performance.now();
-      if (!force) {
-        if (now - lastGlobalLaunch < 2600) return;
-        if (now - lastLaunchBySide[side] < 5200) return;
+    // Verifica estrictamente que NO exista ninguna figura ni cohete activo en esa esquina
+    const isSideBusyWithShape = (side: 'left' | 'right') => {
+      for (let i = 0; i < rockets.length; i++) {
+        if (rockets[i].side === side && rockets[i].shape !== 'classic') return true;
       }
-      lastGlobalLaunch = now;
-      lastLaunchBySide[side] = now;
+      for (let i = 0; i < shapedSparks.length; i++) {
+        if (shapedSparks[i].side === side) return true;
+      }
+      return false;
+    };
 
-      const xRatio =
+    let lastGlobalShapeLaunch = 0;
+
+    const launchFromBottom = (
+      side: 'left' | 'right',
+      shape: ShapeType | 'classic',
+      opts?: { xRatioOverride?: number; yOverride?: number; force?: boolean }
+    ) => {
+      const now = performance.now();
+      if (shape !== 'classic') {
+        // Nunca encimar una figura sobre otra en la misma esquina
+        if (isSideBusyWithShape(side)) return false;
+        if (!opts?.force && now - lastGlobalShapeLaunch < 3200) return false;
+        lastGlobalShapeLaunch = now;
+      }
+
+      const defaultX =
         side === 'left'
           ? isMobile
-            ? 0.14
-            : 0.085 + Math.random() * 0.055
+            ? 0.16
+            : shape === 'year2027'
+            ? 0.15
+            : 0.1 + Math.random() * 0.045
           : isMobile
-          ? 0.86
-          : 0.86 + Math.random() * 0.055;
+          ? 0.84
+          : shape === 'year2027'
+          ? 0.85
+          : 0.855 + Math.random() * 0.045;
 
-      const startX = width * xRatio + (side === 'left' ? -14 : 14);
+      const xRatio = opts?.xRatioOverride ?? defaultX;
+      const startX = width * xRatio + (side === 'left' ? -12 : 12);
       const targetX = width * xRatio;
       const startY = height * 0.98;
-      // Explota en la esquina superior limpia (zona blanca arriba del contenido)
-      const targetY = Math.min(132, Math.max(72, height * 0.14)) + (Math.random() - 0.5) * 20;
-      const scale = isMobile ? 25 : 40;
+      const targetY =
+        opts?.yOverride ??
+        Math.min(128, Math.max(70, height * 0.14)) + (Math.random() - 0.5) * 16;
+      const scale =
+        shape === 'year2027'
+          ? isMobile
+            ? 20
+            : 34
+          : isMobile
+          ? 24
+          : 38;
 
       rockets.push({
+        side,
         x: startX,
         y: startY,
         startX,
@@ -364,19 +453,21 @@ export default function HeroNewYear2027Backdrop() {
         targetX,
         targetY,
         progress: 0,
-        duration: 0.95 + Math.random() * 0.15,
+        duration: shape === 'classic' ? 0.65 + Math.random() * 0.15 : 0.92 + Math.random() * 0.12,
         color: side === 'left' ? '#FF5062' : '#0F4763',
         shape,
         flipX: side === 'right' && shape === 'plane',
         scale,
         trail: [],
       });
+      return true;
     };
 
-    // Secuencia escalonada: uno a la vez, alternando esquina izquierda y esquina derecha
-    const shapeOrder: ShapeType[] = ['package', 'plane', 'ship', 'star'];
+    // Secuencia escalonada: 1 figura limpia a la vez alternando esquinas (incluyendo "2027")
+    const shapeOrder: ShapeType[] = ['package', 'year2027', 'plane', 'ship', 'star'];
     let seqIdx = 0;
     let nextTimer: ReturnType<typeof setTimeout> | null = null;
+    const volleyTimers: ReturnType<typeof setTimeout>[] = [];
 
     const scheduleNext = (delayMs: number) => {
       if (nextTimer) clearTimeout(nextTimer);
@@ -384,23 +475,67 @@ export default function HeroNewYear2027Backdrop() {
         if (!document.hidden) {
           const side = seqIdx % 2 === 0 ? 'left' : 'right';
           const shape = shapeOrder[seqIdx % shapeOrder.length];
-          launchFromBottom(side, shape);
-          seqIdx += 1;
+          const launched = launchFromBottom(side, shape);
+          if (launched) {
+            seqIdx += 1;
+          }
         }
-        scheduleNext(4200);
+        scheduleNext(4400);
       }, delayMs);
     };
 
     // Primer lanzamiento desde abajo apenas carga la página
-    scheduleNext(700);
+    scheduleNext(750);
 
-    // En la transición 6 -> 7: lanzamiento escalonado (izquierda primero, derecha 1.9s después, nunca juntos)
+    // RÁFAGA CELEBRATORIA cuando cambia de 2026 a 2027:
+    // 1) Ráfaga escalonada de fuegos artificiales clásicos en ambos costados (posiciones distintas)
+    // 2) Fuego artificial que escribe "2027" en una esquina limpia (sin encimar ninguna figura)
     burstTriggerRef.current = () => {
-      launchFromBottom('left', 'package', true);
-      setTimeout(() => {
-        launchFromBottom('right', 'plane', true);
-      }, 1900);
-      scheduleNext(5200);
+      while (volleyTimers.length) {
+        const t = volleyTimers.pop();
+        if (t) clearTimeout(t);
+      }
+
+      const volleyPlan: Array<{
+        delay: number;
+        side: 'left' | 'right';
+        xRatio: number;
+        y: number;
+      }> = [
+        { delay: 0, side: 'left', xRatio: isMobile ? 0.14 : 0.09, y: 88 },
+        { delay: 320, side: 'right', xRatio: isMobile ? 0.86 : 0.91, y: 96 },
+        { delay: 680, side: 'left', xRatio: isMobile ? 0.2 : 0.18, y: 120 },
+        { delay: 1020, side: 'right', xRatio: isMobile ? 0.8 : 0.82, y: 118 },
+        { delay: 1380, side: 'left', xRatio: isMobile ? 0.12 : 0.12, y: 74 },
+        { delay: 1720, side: 'right', xRatio: isMobile ? 0.88 : 0.88, y: 78 },
+      ];
+
+      volleyPlan.forEach(v => {
+        volleyTimers.push(
+          setTimeout(() => {
+            if (!document.hidden) {
+              launchFromBottom(v.side, 'classic', {
+                xRatioOverride: v.xRatio,
+                yOverride: v.y,
+                force: true,
+              });
+            }
+          }, v.delay)
+        );
+      });
+
+      // Fuego artificial "2027" justo al consolidarse el nuevo año (espera a que la esquina esté libre)
+      volleyTimers.push(
+        setTimeout(() => {
+          if (document.hidden) return;
+          if (!launchFromBottom('right', 'year2027', { force: true })) {
+            launchFromBottom('left', 'year2027', { force: true });
+          }
+        }, 2150)
+      );
+
+      // Reanudar secuencia normal después de la ráfaga para evitar cualquier encimado
+      scheduleNext(6200);
     };
 
     let rafId = 0;
@@ -473,7 +608,7 @@ export default function HeroNewYear2027Backdrop() {
         ctx.fill();
 
         if (r.progress >= 1) {
-          spawnPyroBurst(r.targetX, r.targetY, r.shape, r.flipX, r.scale);
+          spawnPyroBurst(r.side, r.targetX, r.targetY, r.shape, r.flipX, r.scale);
           rockets.splice(i, 1);
         }
       }
@@ -618,6 +753,10 @@ export default function HeroNewYear2027Backdrop() {
     return () => {
       cancelAnimationFrame(rafId);
       if (nextTimer) clearTimeout(nextTimer);
+      while (volleyTimers.length) {
+        const t = volleyTimers.pop();
+        if (t) clearTimeout(t);
+      }
       window.removeEventListener('resize', resize);
       burstTriggerRef.current = null;
     };
@@ -672,11 +811,11 @@ export default function HeroNewYear2027Backdrop() {
             }}
           >
             <div
-              className="flex items-baseline font-black tracking-tighter leading-none"
+              className="flex items-center font-black tracking-tighter leading-none"
               style={{ fontSize: 'clamp(2.85rem, 6.4vw, 4.75rem)' }}
             >
               <span
-                className="jrs-ny-3d-num transition-colors duration-700"
+                className="jrs-ny-3d-num inline-flex items-center h-[1em] leading-none transition-colors duration-700"
                 style={{
                   color: is2027 ? 'rgba(15, 71, 99, 0.9)' : 'rgba(15, 71, 99, 0.26)',
                 }}
@@ -684,9 +823,9 @@ export default function HeroNewYear2027Backdrop() {
                 202
               </span>
 
-              {/* Dígito 6 -> 7 con rotación 3D cinematográfica */}
+              {/* Dígito 6 -> 7 perfectamente alineado con 202 */}
               <span
-                className="relative inline-block w-[0.66em] h-[1em] align-baseline"
+                className="relative inline-flex items-center justify-center w-[0.66em] h-[1em] leading-none"
                 style={{ perspective: '700px' }}
               >
                 <span
