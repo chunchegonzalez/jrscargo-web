@@ -9,10 +9,12 @@ import ContactSection from '@/components/sections/ContactSection';
 import DailyDealsSection from '@/components/sections/DailyDealsSection';
 import LocationMap from '@/components/sections/LocationMap';
 import ParallaxController from '@/components/ui/ParallaxController';
+import NewYear2027Overlay from '@/components/ui/NewYear2027Overlay';
 
 export default function Home() {
   return (
     <>
+      <NewYear2027Overlay />
       <ParallaxController />
       <Hero />
       <AmazonDeals />
