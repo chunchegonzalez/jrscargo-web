@@ -18,6 +18,7 @@ const PUBLIC_API_ROUTES = [
   '/api/invoices/reminders',
   '/api/cron/portal-notifications',
   '/api/portal/auth',
+  '/api/pruebaweb/auth',
 ];
 
 const PUBLIC_PORTAL_PAGES = [
