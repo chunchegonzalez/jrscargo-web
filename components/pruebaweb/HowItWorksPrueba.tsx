@@ -11,11 +11,8 @@ import {
   Sparkles,
   Globe2,
   BellRing,
-  MapPin,
   Clock,
   ShieldCheck,
-  Plane,
-  Copy,
   Check,
   Pause,
   Play,
@@ -46,7 +43,6 @@ export default function HowItWorksPrueba() {
   const [activeStep, setActiveStep] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [isHovered, setIsHovered] = useState<boolean>(false);
-  const [copiedLocker, setCopiedLocker] = useState<boolean>(false);
 
   const isEn = language === 'en';
 
@@ -61,17 +57,6 @@ export default function HowItWorksPrueba() {
     }, 4800);
     return () => clearInterval(timer);
   }, [isPaused, isHovered]);
-
-  const handleCopySample = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      navigator.clipboard?.writeText('8028 NW 14TH ST DORAL MIAMI, FL 33126-1612');
-    } catch {
-      // ignore clipboard errors
-    }
-    setCopiedLocker(true);
-    setTimeout(() => setCopiedLocker(false), 1800);
-  };
 
   const steps = [
     {
@@ -206,29 +191,15 @@ export default function HowItWorksPrueba() {
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <div className="hidden lg:flex items-center justify-between pt-6 mb-7 px-14 relative">
-            {/* Línea base */}
-            <div className="absolute left-14 right-14 top-[calc(50%+12px)] -translate-y-1/2 h-[3px] rounded-full bg-slate-200/80 overflow-hidden">
+          <div className="hidden lg:flex items-center justify-between mb-7 px-14 relative">
+            {/* Línea base con barra de progreso corporativa */}
+            <div className="absolute left-14 right-14 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-slate-200/80 overflow-hidden">
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-[#0F4763] via-[#FF5062] to-[#FFCC5A]"
                 animate={{ width: `${progressPct}%` }}
                 transition={{ duration: 0.55, ease: 'easeInOut' }}
               />
             </div>
-
-            {/* Avión viajero volando limpio ENCIMA del paso activo (nunca tapado por el nodo) */}
-            <motion.div
-              className="pointer-events-none absolute -top-1 z-30 flex flex-col items-center"
-              animate={{
-                left: `calc(3.5rem + (100% - 7rem) * ${activeStep / (steps.length - 1)})`,
-              }}
-              transition={{ duration: 0.55, ease: 'easeInOut' }}
-              style={{ marginLeft: '-16px' }}
-            >
-              <div className="w-8 h-8 rounded-full bg-white border border-[#FF5062]/25 shadow-md shadow-[#0F4763]/10 flex items-center justify-center">
-                <Plane className="w-4 h-4 text-[#FF5062] rotate-45" />
-              </div>
-            </motion.div>
 
             {/* Nodos de cada paso */}
             {steps.map((step, idx) => {
@@ -246,7 +217,7 @@ export default function HowItWorksPrueba() {
                     {isCurrent && (
                       <motion.span
                         layoutId="howItWorksNodePulse"
-                        className="absolute -inset-1.5 rounded-full bg-[#FF5062]/15 border border-[#FF5062]/30"
+                        className="absolute -inset-2 rounded-full bg-[#0F4763]/10 border border-[#0F4763]/25"
                         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
                       />
                     )}
@@ -270,7 +241,7 @@ export default function HowItWorksPrueba() {
             <button
               type="button"
               onClick={() => setIsPaused(p => !p)}
-              className="absolute -right-1 top-[calc(50%+12px)] -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-[#0F4763] hover:border-slate-300 shadow-sm flex items-center justify-center transition"
+              className="absolute -right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-[#0F4763] hover:border-slate-300 shadow-sm flex items-center justify-center transition"
               title={isPaused ? 'Reanudar recorrido automático' : 'Pausar recorrido automático'}
               aria-label={isPaused ? 'Reanudar recorrido' : 'Pausar recorrido'}
             >
@@ -358,44 +329,61 @@ export default function HowItWorksPrueba() {
 
                   {/* ================= MINI-WIDGET DINÁMICO POR PASO ================= */}
                   <div className="relative z-10 mb-5 flex-1 flex flex-col">
-                    {/* PASO 1: Pase de casillero interactivo */}
+                    {/* PASO 1: Bodegas internacionales activas al instante (sin dirección física) */}
                     {idx === 0 && (
-                      <div className="flex-1 flex flex-col justify-between rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 transition-colors group-hover:bg-sky-50/40">
-                        <div className="flex items-center justify-between gap-1.5 mb-2.5">
+                      <div className="flex-1 flex flex-col justify-between rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 transition-colors group-hover:bg-sky-50/40">
+                        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-200/70">
                           <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-emerald-700 whitespace-nowrap">
                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                            {isEn ? 'Instant activation' : 'Activación inmediata'}
+                            {isEn ? '3 hubs included' : '3 bodegas incluidas'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={handleCopySample}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F4763] bg-white border border-slate-200 hover:border-[#0F4763]/40 px-2 py-0.5 rounded-full transition shrink-0"
-                          >
-                            {copiedLocker ? (
-                              <>
-                                <Check className="w-2.5 h-2.5 text-emerald-600" />
-                                <span>{isEn ? 'Copied' : 'Listo'}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-2.5 h-2.5" />
-                                <span>{isEn ? 'Copy' : 'Copiar'}</span>
-                              </>
-                            )}
-                          </button>
+                          <span className="text-[10px] font-extrabold text-[#0F4763] bg-white border border-slate-200 px-2 py-0.5 rounded-full whitespace-nowrap">
+                            {isEn ? '$0 fee' : '$0 apertura'}
+                          </span>
                         </div>
-                        <div className="flex items-start gap-2 pt-2 border-t border-slate-200/60">
-                          <MapPin className="w-4 h-4 text-[#0F4763] shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-[#0F4763] truncate">
-                              JRS-XXXXX • Miami, FL
-                            </p>
-                            <p className="text-[10.5px] text-slate-500 leading-relaxed mt-0.5">
-                              8028 NW 14TH ST DORAL
-                              <br />
-                              MIAMI, FL 33126-1612
-                            </p>
-                          </div>
+
+                        <div className="space-y-1.5">
+                          {[
+                            {
+                              code: 'US',
+                              hub: 'Miami, EE.UU.',
+                              mode: isEn ? 'Air & Sea' : 'Aéreo y Marítimo',
+                              badge: 'bg-[#0F4763] text-white',
+                            },
+                            {
+                              code: 'ES',
+                              hub: isEn ? 'Madrid, Spain' : 'Madrid, España',
+                              mode: isEn ? 'Air express' : 'Aéreo',
+                              badge: 'bg-[#FFCC5A] text-[#0F4763]',
+                            },
+                            {
+                              code: 'CN',
+                              hub: 'China',
+                              mode: isEn ? 'Air express' : 'Aéreo',
+                              badge: 'bg-[#FF5062] text-white',
+                            },
+                          ].map((item, hIdx) => (
+                            <motion.div
+                              key={item.code}
+                              animate={isCurrent ? { x: [0, 2, 0] } : { x: 0 }}
+                              transition={{ duration: 0.4, delay: hIdx * 0.06 }}
+                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/75 shadow-sm"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`w-6 h-5 rounded-md text-[9.5px] font-black flex items-center justify-center shrink-0 ${item.badge}`}
+                                >
+                                  {item.code}
+                                </span>
+                                <span className="text-[11px] font-extrabold text-[#0F4763] truncate">
+                                  {item.hub}
+                                </span>
+                              </div>
+                              <span className="text-[9.5px] font-semibold text-slate-500 whitespace-nowrap">
+                                {item.mode}
+                              </span>
+                            </motion.div>
+                          ))}
                         </div>
                       </div>
                     )}
