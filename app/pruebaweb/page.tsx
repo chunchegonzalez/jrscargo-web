@@ -16,7 +16,7 @@ import AmazonDeals from '@/components/sections/AmazonDeals';
 import TrackingSearch from '@/components/sections/TrackingSearch';
 import Rates from '@/components/sections/Rates';
 import QuoteCalculator from '@/components/sections/QuoteCalculator';
-import HowItWorksPrueba from '@/components/pruebaweb/HowItWorksPrueba';
+import HowItWorks from '@/components/sections/HowItWorks';
 import CorporateClients from '@/components/sections/CorporateClients';
 import ContactSection from '@/components/sections/ContactSection';
 import DailyDealsSection from '@/components/sections/DailyDealsSection';
@@ -43,7 +43,7 @@ export default async function PruebaWebPage() {
         <TrackingSearch />
         <Rates />
         <QuoteCalculator />
-        <HowItWorksPrueba />
+        <HowItWorks />
         <CorporateClients />
         <ContactSection />
         <DailyDealsSection />
