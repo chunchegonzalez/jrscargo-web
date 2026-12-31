@@ -5,17 +5,36 @@ import { isNewYear2027Season } from '@/lib/holiday';
 
 const CYCLE_MS = 20000;
 
-interface Spark {
+type ShapeType = 'package' | 'plane' | 'ship' | 'star';
+
+interface ShapedSpark {
+  cx: number;
+  cy: number;
+  tx: number;
+  ty: number;
   x: number;
   y: number;
   vx: number;
   vy: number;
   color: string;
-  alpha: number;
-  decay: number;
   size: number;
-  gravity: number;
-  drag: number;
+  age: number;
+  holdDuration: number;
+  maxAge: number;
+  twinklePhase: number;
+  trail: { x: number; y: number }[];
+}
+
+interface Rocket {
+  x: number;
+  y: number;
+  startY: number;
+  targetY: number;
+  progress: number;
+  color: string;
+  shape: ShapeType;
+  flipX: boolean;
+  scale: number;
   trail: { x: number; y: number }[];
 }
 
@@ -29,6 +48,110 @@ interface AmbientGlint {
 }
 
 const BRAND_COLORS = ['#0F4763', '#FF5062', '#FFCC5A', '#E5A620'];
+
+function sampleSegment(
+  pts: { x: number; y: number; color?: string }[],
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  steps: number,
+  color?: string
+) {
+  for (let i = 0; i <= steps; i++) {
+    const t = steps === 0 ? 0 : i / steps;
+    pts.push({
+      x: x1 + (x2 - x1) * t,
+      y: y1 + (y2 - y1) * t,
+      color,
+    });
+  }
+}
+
+function buildShapePoints(shape: ShapeType, flipX: boolean): { x: number; y: number; color: string }[] {
+  const raw: { x: number; y: number; color?: string }[] = [];
+
+  if (shape === 'package') {
+    // Caja / Paquete 3D isométrico con cinta superior
+    const top = { x: 0, y: -0.95 };
+    const left = { x: -0.88, y: -0.45 };
+    const right = { x: 0.88, y: -0.45 };
+    const mid = { x: 0, y: 0.05 };
+    const botLeft = { x: -0.88, y: 0.55 };
+    const botRight = { x: 0.88, y: 0.55 };
+    const bot = { x: 0, y: 1.0 };
+
+    // Cara superior
+    sampleSegment(raw, top.x, top.y, right.x, right.y, 7, '#FFCC5A');
+    sampleSegment(raw, right.x, right.y, mid.x, mid.y, 7, '#FFCC5A');
+    sampleSegment(raw, mid.x, mid.y, left.x, left.y, 7, '#FFCC5A');
+    sampleSegment(raw, left.x, left.y, top.x, top.y, 7, '#FFCC5A');
+    // Aristas verticales y base
+    sampleSegment(raw, left.x, left.y, botLeft.x, botLeft.y, 6, '#0F4763');
+    sampleSegment(raw, right.x, right.y, botRight.x, botRight.y, 6, '#0F4763');
+    sampleSegment(raw, mid.x, mid.y, bot.x, bot.y, 6, '#0F4763');
+    sampleSegment(raw, botLeft.x, botLeft.y, bot.x, bot.y, 7, '#0F4763');
+    sampleSegment(raw, botRight.x, botRight.y, bot.x, bot.y, 7, '#0F4763');
+    // Cinta diagonal coral de sellado sobre la tapa
+    sampleSegment(raw, -0.44, -0.7, 0.44, -0.2, 6, '#FF5062');
+  } else if (shape === 'plane') {
+    // Avión de carga estilizado (inclinado hacia arriba)
+    // Fuselaje
+    sampleSegment(raw, -0.95, 0.25, 0.95, -0.35, 14, '#0F4763');
+    // Ala superior
+    sampleSegment(raw, 0.12, -0.08, -0.32, -0.88, 9, '#FF5062');
+    sampleSegment(raw, -0.32, -0.88, -0.52, -0.76, 3, '#FF5062');
+    sampleSegment(raw, -0.52, -0.76, -0.18, 0.02, 7, '#FF5062');
+    // Ala inferior
+    sampleSegment(raw, 0.08, -0.05, 0.46, 0.68, 9, '#FF5062');
+    sampleSegment(raw, 0.46, 0.68, 0.24, 0.78, 3, '#FF5062');
+    sampleSegment(raw, 0.24, 0.78, -0.16, 0.04, 7, '#FF5062');
+    // Cola vertical
+    sampleSegment(raw, -0.76, 0.19, -0.98, -0.22, 5, '#FFCC5A');
+    sampleSegment(raw, -0.98, -0.22, -0.62, 0.12, 4, '#FFCC5A');
+  } else if (shape === 'ship') {
+    // Barco porta-contenedores minimalista
+    // Casco
+    sampleSegment(raw, -0.98, 0.18, 0.98, 0.18, 12, '#0F4763');
+    sampleSegment(raw, -0.98, 0.18, -0.72, 0.62, 5, '#0F4763');
+    sampleSegment(raw, 0.98, 0.18, 0.76, 0.62, 5, '#0F4763');
+    sampleSegment(raw, -0.72, 0.62, 0.76, 0.62, 10, '#0F4763');
+    // Contenedores apilados (coral y amarillo)
+    sampleSegment(raw, -0.68, 0.14, -0.68, -0.28, 4, '#FF5062');
+    sampleSegment(raw, -0.68, -0.28, -0.08, -0.28, 5, '#FF5062');
+    sampleSegment(raw, -0.08, -0.28, -0.08, 0.14, 4, '#FF5062');
+    sampleSegment(raw, -0.52, -0.28, -0.52, -0.62, 3, '#FFCC5A');
+    sampleSegment(raw, -0.52, -0.62, 0.06, -0.62, 5, '#FFCC5A');
+    sampleSegment(raw, 0.06, -0.62, 0.06, -0.28, 3, '#FFCC5A');
+    // Cabina / puente
+    sampleSegment(raw, 0.24, 0.14, 0.24, -0.52, 5, '#0F4763');
+    sampleSegment(raw, 0.24, -0.52, 0.66, -0.52, 4, '#0F4763');
+    sampleSegment(raw, 0.66, -0.52, 0.66, 0.14, 5, '#0F4763');
+    // Ola sutil debajo
+    sampleSegment(raw, -0.82, 0.84, 0.82, 0.84, 8, '#E5A620');
+  } else {
+    // Estrella festiva de Año Nuevo (5 puntas)
+    const outer = 0.96;
+    const inner = 0.4;
+    const verts: { x: number; y: number }[] = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = -Math.PI / 2 + (Math.PI * i) / 5;
+      verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+    for (let i = 0; i < 10; i++) {
+      const p1 = verts[i];
+      const p2 = verts[(i + 1) % 10];
+      sampleSegment(raw, p1.x, p1.y, p2.x, p2.y, 4, i % 2 === 0 ? '#FFCC5A' : '#FF5062');
+    }
+  }
+
+  return raw.map((p, idx) => ({
+    x: flipX ? -p.x : p.x,
+    y: p.y,
+    color: p.color || BRAND_COLORS[idx % BRAND_COLORS.length],
+  }));
+}
 
 export default function HeroNewYear2027Backdrop() {
   const [active, setActive] = useState(false);
@@ -63,7 +186,7 @@ export default function HeroNewYear2027Backdrop() {
     return () => window.removeEventListener('pointermove', onMove);
   }, [active, reducedMotion]);
 
-  // Ciclo automático cada 20 segundos: 2026 -> transición 6->7 + fuegos -> 2027 + ¡Feliz Año Nuevo! -> reinicio
+  // Ciclo automático cada 20 segundos: 2026 -> transición 6->7 + gran final -> 2027 + ¡Feliz Año Nuevo! -> reinicio
   useEffect(() => {
     if (!active || reducedMotion) return;
 
@@ -74,18 +197,15 @@ export default function HeroNewYear2027Backdrop() {
     const runCycle = () => {
       setPhase('2026');
 
-      // Al segundo 8.5 (primera vez más ágil) o 11.0 inicia la transformación 6 -> 7
       tMorph = setTimeout(() => {
         setPhase('morph');
         burstTriggerRef.current?.();
       }, 10500);
 
-      // Segundo 12.1: consolidar 2027 + "¡Feliz Año Nuevo!"
       t2027 = setTimeout(() => {
         setPhase('2027');
       }, 12100);
 
-      // Segundo 18.8: transición suave de regreso antes de cerrar el ciclo de 20s
       tReset = setTimeout(() => {
         setPhase('2026');
       }, 18800);
@@ -102,7 +222,7 @@ export default function HeroNewYear2027Backdrop() {
     };
   }, [active, reducedMotion]);
 
-  // Motor Canvas liviano para partículas luminosas y explosiones en los extremos del Hero
+  // Motor Canvas para fuegos artificiales continuos en las esquinas formando paquetes, aviones, barcos y estrellas
   useEffect(() => {
     if (!active || reducedMotion) return;
     const canvas = canvasRef.current;
@@ -113,12 +233,12 @@ export default function HeroNewYear2027Backdrop() {
 
     const isMobile = window.innerWidth < 768;
     let width = wrapper.clientWidth || window.innerWidth;
-    let height = wrapper.clientHeight || 128;
+    let height = wrapper.clientHeight || 144;
     let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
 
     const resize = () => {
       width = wrapper.clientWidth || window.innerWidth;
-      height = wrapper.clientHeight || 128;
+      height = wrapper.clientHeight || 144;
       dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -129,76 +249,162 @@ export default function HeroNewYear2027Backdrop() {
     resize();
     window.addEventListener('resize', resize);
 
-    const sparks: Spark[] = [];
+    const rockets: Rocket[] = [];
+    const sparks: ShapedSpark[] = [];
     const glints: AmbientGlint[] = [];
 
-    // Destellos dorados suaves distribuidos en los lados libres de la franja superior
-    const glintCount = isMobile ? 14 : 28;
+    // Destellos suaves en los extremos
+    const glintCount = isMobile ? 12 : 24;
     for (let i = 0; i < glintCount; i++) {
       const isLeft = i % 2 === 0;
-      const xRatio = isLeft ? 0.04 + Math.random() * 0.34 : 0.62 + Math.random() * 0.34;
+      const xRatio = isLeft ? 0.03 + Math.random() * 0.28 : 0.69 + Math.random() * 0.28;
       glints.push({
         x: xRatio * width,
         y: Math.random() * height,
-        vy: -0.14 - Math.random() * 0.22,
-        size: 1.6 + Math.random() * 2.2,
+        vy: -0.12 - Math.random() * 0.18,
+        size: 1.4 + Math.random() * 1.8,
         color: BRAND_COLORS[i % BRAND_COLORS.length],
         phase: Math.random() * Math.PI * 2,
       });
     }
 
-    const spawnBurst = (cx: number, cy: number, mainColor: string, count: number) => {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
-        const speed = (1.3 + Math.random() * 2.8) * (isMobile ? 0.72 : 1);
+    const spawnShapedBurst = (
+      cx: number,
+      cy: number,
+      shape: ShapeType,
+      flipX: boolean,
+      scale: number
+    ) => {
+      const pts = buildShapePoints(shape, flipX);
+      const step = isMobile ? 2 : 1;
+      for (let i = 0; i < pts.length; i += step) {
+        const p = pts[i];
+        const jitterX = (Math.random() - 0.5) * 2.2;
+        const jitterY = (Math.random() - 0.5) * 2.2;
         sparks.push({
+          cx,
+          cy,
+          tx: cx + p.x * scale + jitterX,
+          ty: cy + p.y * scale + jitterY,
           x: cx,
           y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          color: i % 3 === 0 ? '#FFCC5A' : mainColor,
-          alpha: 0.95,
-          decay: 0.015 + Math.random() * 0.012,
-          size: 1.5 + Math.random() * 1.9,
-          gravity: 0.035,
-          drag: 0.958,
+          vx: (Math.random() - 0.5) * 0.55,
+          vy: 0.25 + Math.random() * 0.55,
+          color: p.color,
+          size: isMobile ? 1.8 : 2.1,
+          age: 0,
+          holdDuration: 1.35 + Math.random() * 0.2,
+          maxAge: 2.35 + Math.random() * 0.35,
+          twinklePhase: Math.random() * Math.PI * 2,
+          trail: [],
+        });
+      }
+
+      // Chispas de destello alrededor de la figura
+      const haloCount = isMobile ? 10 : 18;
+      for (let i = 0; i < haloCount; i++) {
+        const angle = (Math.PI * 2 * i) / haloCount + Math.random() * 0.3;
+        const r = scale * (1.05 + Math.random() * 0.35);
+        sparks.push({
+          cx,
+          cy,
+          tx: cx + Math.cos(angle) * r,
+          ty: cy + Math.sin(angle) * r,
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * 0.4,
+          vy: 0.3 + Math.random() * 0.4,
+          color: i % 2 === 0 ? '#FFCC5A' : '#FF5062',
+          size: 1.4,
+          age: 0,
+          holdDuration: 0.9,
+          maxAge: 1.85,
+          twinklePhase: Math.random() * Math.PI * 2,
           trail: [],
         });
       }
     };
 
-    // Secuencia de explosiones en la franja superior limpia cuando el 6 pasa a 7
+    const launchCornerFirework = (side: 'left' | 'right', shape: ShapeType) => {
+      const xRatio =
+        side === 'left'
+          ? isMobile
+            ? 0.14
+            : 0.1 + Math.random() * 0.08
+          : isMobile
+          ? 0.86
+          : 0.82 + Math.random() * 0.08;
+      const targetY = height * (0.44 + (Math.random() - 0.5) * 0.1);
+      const scale = isMobile
+        ? Math.min(24, height * 0.2)
+        : Math.min(36, height * 0.28);
+
+      rockets.push({
+        x: width * xRatio,
+        y: height * 0.96,
+        startY: height * 0.96,
+        targetY,
+        progress: 0,
+        color: side === 'left' ? '#FF5062' : '#0F4763',
+        shape,
+        flipX: side === 'right' && shape === 'plane',
+        scale,
+        trail: [],
+      });
+    };
+
+    // Secuencia continua en las esquinas (alternando izquierda y derecha)
+    const shapeOrder: ShapeType[] = ['package', 'plane', 'ship', 'star'];
+    let seqIdx = 0;
+
+    const firstTimeout = setTimeout(() => {
+      launchCornerFirework('left', 'package');
+      setTimeout(() => launchCornerFirework('right', 'plane'), 1100);
+      seqIdx = 2;
+    }, 650);
+
+    const continuousTimer = setInterval(() => {
+      if (document.hidden) return;
+      const side = seqIdx % 2 === 0 ? 'left' : 'right';
+      const shape = shapeOrder[seqIdx % shapeOrder.length];
+      launchCornerFirework(side, shape);
+      seqIdx += 1;
+    }, 3200);
+
+    // Gran final simultáneo en ambas esquinas al transformar 6 -> 7
     burstTriggerRef.current = () => {
-      const burstCount = isMobile ? 24 : 42;
-      // 1. Destello justo alrededor del dígito 6 -> 7
-      spawnBurst(width * 0.55, height * 0.45, '#FF5062', burstCount);
-      // 2. Lados izquierdo y derecho libres
-      setTimeout(() => spawnBurst(width * 0.18, height * 0.48, '#FFCC5A', burstCount - 6), 200);
-      setTimeout(() => spawnBurst(width * 0.82, height * 0.46, '#0F4763', burstCount - 6), 400);
-      // 3. Ráfagas secundarias simétricas
-      setTimeout(() => spawnBurst(width * 0.31, height * 0.36, '#FF5062', burstCount - 10), 720);
-      setTimeout(() => spawnBurst(width * 0.69, height * 0.38, '#FFCC5A', burstCount - 10), 940);
-      // 4. Destello dorado final en el centro
-      setTimeout(() => spawnBurst(width * 0.5, height * 0.44, '#FFCC5A', burstCount), 1300);
+      launchCornerFirework('left', 'package');
+      launchCornerFirework('right', 'plane');
+      setTimeout(() => {
+        launchCornerFirework('left', 'star');
+        launchCornerFirework('right', 'ship');
+      }, 950);
     };
 
     let rafId = 0;
+    let lastTime = performance.now();
     let tick = 0;
 
-    const render = () => {
+    const render = (now: number) => {
       rafId = requestAnimationFrame(render);
-      if (document.hidden) return;
-      tick += 0.025;
+      if (document.hidden) {
+        lastTime = now;
+        return;
+      }
+
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      tick += dt * 3;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Destellos ambientales sutiles en bordes
+      // 1. Destellos ambientales suaves
       for (let i = 0; i < glints.length; i++) {
         const g = glints[i];
         g.y += g.vy;
         if (g.y < -8) g.y = height + 8;
 
-        const twinkle = 0.22 + 0.38 * ((Math.sin(tick * 2.2 + g.phase) + 1) * 0.5);
+        const twinkle = 0.2 + 0.35 * ((Math.sin(tick * 1.4 + g.phase) + 1) * 0.5);
         ctx.globalAlpha = twinkle;
         ctx.fillStyle = g.color;
         ctx.beginPath();
@@ -206,38 +412,90 @@ export default function HeroNewYear2027Backdrop() {
         ctx.fill();
       }
 
-      // Chispas y estelas de fuegos artificiales (diseñadas para verse nítidas sobre blanco)
+      // 2. Cohetes subiendo en las esquinas
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.progress += dt / 0.42;
+        const ease = 1 - Math.pow(1 - Math.min(r.progress, 1), 3);
+        r.y = r.startY + (r.targetY - r.startY) * ease;
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 7) r.trail.shift();
+
+        if (r.trail.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(r.trail[0].x, r.trail[0].y);
+          for (let j = 1; j < r.trail.length; j++) {
+            ctx.lineTo(r.trail[j].x, r.trail[j].y);
+          }
+          ctx.strokeStyle = '#FFCC5A';
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (r.progress >= 1) {
+          spawnShapedBurst(r.x, r.targetY, r.shape, r.flipX, r.scale);
+          rockets.splice(i, 1);
+        }
+      }
+
+      // 3. Partículas formando las figuras logísticas y cayendo con estela
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
-        s.trail.push({ x: s.x, y: s.y });
-        if (s.trail.length > 7) s.trail.shift();
-
-        s.vx *= s.drag;
-        s.vy *= s.drag;
-        s.vy += s.gravity;
-        s.x += s.vx;
-        s.y += s.vy;
-        s.alpha -= s.decay;
-
-        if (s.alpha <= 0.02) {
+        s.age += dt;
+        if (s.age >= s.maxAge) {
           sparks.splice(i, 1);
           continue;
         }
 
-        if (s.trail.length > 1) {
+        let alpha = 1;
+
+        if (s.age < 0.34) {
+          // Expansión rápida formando la figura
+          const t = s.age / 0.34;
+          const ease = 1 - Math.pow(1 - t, 3);
+          s.x = s.cx + (s.tx - s.cx) * ease;
+          s.y = s.cy + (s.ty - s.cy) * ease;
+          alpha = 0.95;
+        } else if (s.age < s.holdDuration) {
+          // Mantener la figura nítida con leve destello
+          const drift = (s.age - 0.34) * 3.2;
+          s.x = s.tx + Math.sin(tick * 2 + s.twinklePhase) * 0.45;
+          s.y = s.ty + drift;
+          alpha = 0.72 + 0.28 * ((Math.sin(tick * 4 + s.twinklePhase) + 1) * 0.5);
+        } else {
+          // Caída suave con gravedad y desvanecimiento
+          const fallT = (s.age - s.holdDuration) / (s.maxAge - s.holdDuration);
+          s.vy += 1.9 * dt;
+          s.x += s.vx;
+          s.y += s.vy;
+          alpha = Math.max(0, (1 - fallT) * 0.85);
+        }
+
+        s.trail.push({ x: s.x, y: s.y });
+        if (s.trail.length > 5) s.trail.shift();
+
+        if (s.trail.length > 1 && s.age >= s.holdDuration * 0.9) {
           ctx.beginPath();
           ctx.moveTo(s.trail[0].x, s.trail[0].y);
           for (let j = 1; j < s.trail.length; j++) {
             ctx.lineTo(s.trail[j].x, s.trail[j].y);
           }
           ctx.strokeStyle = s.color;
-          ctx.globalAlpha = s.alpha * 0.55;
-          ctx.lineWidth = s.size * 0.9;
+          ctx.globalAlpha = alpha * 0.45;
+          ctx.lineWidth = s.size * 0.85;
           ctx.lineCap = 'round';
           ctx.stroke();
         }
 
-        ctx.globalAlpha = s.alpha * 0.9;
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = s.color;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
@@ -251,6 +509,8 @@ export default function HeroNewYear2027Backdrop() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      clearTimeout(firstTimeout);
+      clearInterval(continuousTimer);
       window.removeEventListener('resize', resize);
       burstTriggerRef.current = null;
     };
@@ -265,7 +525,7 @@ export default function HeroNewYear2027Backdrop() {
     <div
       ref={wrapperRef}
       aria-hidden="true"
-      className="pointer-events-none relative z-10 w-full overflow-hidden select-none bg-white pt-1 pb-4 sm:pt-2 sm:pb-5 mb-4 sm:mb-6"
+      className="pointer-events-none relative z-10 w-full overflow-hidden select-none bg-white min-h-[126px] sm:min-h-[144px] flex flex-col justify-center pt-1 pb-3 sm:pt-2 sm:pb-4 mb-4 sm:mb-6"
     >
       <style jsx>{`
         .jrs-ny-3d-num {
@@ -285,7 +545,7 @@ export default function HeroNewYear2027Backdrop() {
         }
       `}</style>
 
-      {/* Canvas de partículas luminosas y fuegos artificiales en los espacios laterales libres */}
+      {/* Canvas de fuegos artificiales continuos en esquinas (paquetes, aviones, barcos y estrellas) */}
       {!reducedMotion && (
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
       )}
@@ -374,7 +634,7 @@ export default function HeroNewYear2027Backdrop() {
       </div>
 
       {/* Línea divisoria muy sutil para separar la franja del contenido del Hero */}
-      <div className="mt-3 sm:mt-4 max-w-4xl mx-auto h-px bg-gradient-to-r from-transparent via-slate-200/80 to-transparent" />
+      <div className="mt-3 sm:mt-4 max-w-4xl mx-auto w-full h-px bg-gradient-to-r from-transparent via-slate-200/80 to-transparent" />
     </div>
   );
 }
