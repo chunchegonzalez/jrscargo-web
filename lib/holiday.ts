@@ -19,8 +19,8 @@ export function useChristmasSeason(): boolean {
   return active;
 }
 
-// Experiencia de Año Nuevo 2027: se desactiva automáticamente el 5 de enero de 2027 (00:00 hora Costa Rica, UTC-6)
-export const NEW_YEAR_2027_END_ISO = '2027-01-05T00:00:00-06:00';
+// Experiencia de Año Nuevo 2027: activa hasta el 2 de enero de 2027 inclusive (se desactiva el 3 ene 2027 00:00 hora Costa Rica, UTC-6)
+export const NEW_YEAR_2027_END_ISO = '2027-01-03T00:00:00-06:00';
 
 export function isNewYear2027Season(nowMs: number = Date.now()): boolean {
   const endMs = Date.parse(NEW_YEAR_2027_END_ISO);

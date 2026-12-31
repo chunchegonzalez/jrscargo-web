@@ -198,7 +198,7 @@ export default function Hero() {
         </>
       )}
 
-      {/* Fondo interactivo Año Nuevo 2026 -> 2027 (no bloqueante, activo hasta 5 ene 2027 hora CR) */}
+      {/* Fondo interactivo Año Nuevo 2026 -> 2027 (no bloqueante, activo hasta el 2 ene 2027 hora CR) */}
       {!isHalloween && <HeroNewYear2027Backdrop />}
 
       <div className="container-max relative z-10 px-4 sm:px-6 lg:px-8">
