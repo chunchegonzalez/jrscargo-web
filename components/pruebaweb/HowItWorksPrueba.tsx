@@ -332,13 +332,10 @@ export default function HowItWorksPrueba() {
                     {/* PASO 1: Bodegas internacionales activas al instante (sin dirección física) */}
                     {idx === 0 && (
                       <div className="flex-1 flex flex-col justify-between rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3 transition-colors group-hover:bg-sky-50/40">
-                        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-200/70">
+                        <div className="flex items-center pb-2 mb-2 border-b border-slate-200/70">
                           <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-emerald-700 whitespace-nowrap">
                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                             {isEn ? '3 hubs included' : '3 bodegas incluidas'}
-                          </span>
-                          <span className="text-[10px] font-extrabold text-[#0F4763] bg-white border border-slate-200 px-2 py-0.5 rounded-full whitespace-nowrap">
-                            {isEn ? '$0 fee' : '$0 apertura'}
                           </span>
                         </div>
 
