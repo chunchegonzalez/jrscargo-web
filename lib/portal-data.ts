@@ -540,7 +540,8 @@ export function matchesClientOwner(
 
   const clientTokens = extractPersonTokens(session.name);
   const pkgTokens = extractPersonTokens(candidateName);
-  if (clientTokens.length === 0 || pkgTokens.length === 0) return false;
+  // Nunca asignar automáticamente paquetes con solo 1 nombre (ej. "Jose", "Maria")
+  if (clientTokens.length < 2 || pkgTokens.length < 2) return false;
 
   const clientJoined = clientTokens.join(' ');
   const pkgJoined = pkgTokens.join(' ');
