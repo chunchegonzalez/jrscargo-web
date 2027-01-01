@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { isNewYear2027Season } from '@/lib/holiday';
+import { useLanguage } from '@/context/LanguageContext';
 
 const CYCLE_MS = 20000;
 
@@ -186,6 +187,7 @@ function buildShapePoints(shape: ShapeType, flipX: boolean): { x: number; y: num
 }
 
 export default function HeroNewYear2027Backdrop() {
+  const { language } = useLanguage();
   const [active, setActive] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [phase, setPhase] = useState<'2026' | 'morph' | '2027'>('2026');
@@ -875,7 +877,7 @@ export default function HeroNewYear2027Backdrop() {
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FF5062]" />
                 <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.2em] text-[#0F4763]">
-                  ¡Feliz Año Nuevo!
+                  {language === 'en' ? 'Happy New Year!' : '¡Feliz Año Nuevo!'}
                 </span>
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FFCC5A]" />
               </div>
